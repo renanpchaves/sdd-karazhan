@@ -63,3 +63,11 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 ## 2026-12-07 · Architect · emenda da WP-03 com telas medidas
 - O Orchestrator capturou no `maestri check` a tela de hooks do Codex e as linhas de pronto do Codex e do Claude Code. `pronto` ganha `shift+tab to cycle` (o Claude Code ocioso não mostra `? for shortcuts`; trabalhando, a mesma linha traz `esc to interrupt`, e a prioridade ocupado > pronto resolve).
 - `hooks_codex` passa a casar `Hooks need review` + `Continue without trusting`, com a tecla `\e[B\e[B\n` (opção 3, segue sem confiar). A regra de nunca aceitar hooks continua. O trecho solto `hook` saiu porque casaria com a saída normal de quem trabalha neste repo. Tela de hooks sem a opção de continuar sem confiar cai como desconhecida (sai 4, sem tecla). Fixtures do oráculo com os textos reais.
+
+## 2026-12-07 · Orchestrator · rodada 1 da WP-03 reprovada
+- Reviewer devolveu quatro pontos. Três voltam ao Builder como defeito: nome final lido também do stderr (recrutar.sh:68, a spec diz stdout); tela de hooks sem "Continue without trusting" pode sair 0 se houver marcador de pronto (maestri.sh:107, o aceite diz sair 4 sem tecla); leitura feita depois do prazo pode declarar ocioso (maestri.sh:147, a spec diz ler até o timeout).
+- O quarto (maestri.sh:77, linhas em branco finais removidas antes do recorte da janela) não é defeito: o `maestri check` real termina com dezenas de linhas em branco, e sem o corte a janela nunca vê o pronto. O Architect explicita isso na spec. Custo de reverter: baixo.
+- Primeira reprovação: o mesmo Builder corrige.
+
+## 2026-12-07 · Architect · janela da tela sem brancos finais (decisão do Orchestrator)
+- Na revisão da WP-03, o Reviewer apontou que lib/maestri.sh corta as linhas em branco finais antes de pegar as últimas `janela` linhas. O Orchestrator decidiu que o Builder está certo: o `maestri check` real termina com dezenas de linhas em branco (medido no Codex) e, sem o corte, a janela só teria brancos. A spec da WP-03 passa a dizer "sem CR e sem as linhas em branco finais". O oráculo não muda: nenhuma fixture depende de brancos finais.
