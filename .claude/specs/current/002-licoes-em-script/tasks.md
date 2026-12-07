@@ -23,13 +23,13 @@
 - Depende de: nenhuma
 
 ### WP-02 — nota do agente por script
-- Lane: fazendo
+- Lane: pronto
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/nota.sh, tests/test_nota.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/tasks.sh, skills/sdd-karazhan/lib/common.sh, skills/sdd-karazhan/scripts/wp-check.sh
 - Objetivo: `scripts/nota.sh` imprime no stdout o texto da nota `tasks-<Nome>`. O Orchestrator continua quem cria a nota no Maestri.
 - Aceite: `tests/aceite/test_wp02_nota.py` passa inteiro e `bash tests/run.sh` sai 0 (contrato na seção da spec).
-- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`.
+- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: aprovada (Reviewer, 89dc089; aceite 140/140 com regressão, run.sh 15/15)
 - Depende de: WP-01
 
 ### WP-03 — recrutar e esperar por script
@@ -43,7 +43,7 @@
 - Depende de: nenhuma
 
 ### WP-04 — documentação, migração e versão 0.1.4
-- Lane: planejado
+- Lane: fazendo
 - Dono: Builder
 - Possui: skills/sdd-karazhan/references/recrutamento.md, skills/sdd-karazhan/references/ciclo.md, README.md, CHANGELOG.md, .claude-plugin/**, tests/test_manifests.sh, tests/test_docs.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/agents/**, skills/sdd-karazhan/SKILL.md, skills/sdd-karazhan/references/convocacao.md
