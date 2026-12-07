@@ -33,3 +33,25 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 ## 2026-11-16 · Orchestrator · segunda devolução da WP-01
 - Reviewer: ponto 1 (glob/chaves sem aspas no alvo) é DEFEITO: com paths=tests/**, `tee tests/{aceite,outro}/x.py` passa e grava em tests/aceite. Pontos 2 ($, crase, ~, $'...'), 3 ($(...), crases, xargs, find -exec) e 4 (symlink) são LIMITE.
 - Decisão: o mesmo Builder corrige o ponto 1 (defeitos distintos a cada rodada, não o mesmo erro duas vezes; regra dos dois erros não se aplica) e documenta em guardrails.md os limites 2 a 4 com exemplos. Se a próxima revisão devolver de novo, Builder novo com contexto limpo.
+
+## 2026-12-07 · Orchestrator · folha da 002-licoes-em-script
+- Pedido: o usuário aprovou levar ao código as lições repetidas do Maestri, em versão Pequena, com três itens: recrutamento por script (trust, tela de update, nome da nota, `.maestri/` no exclude, espera por ocioso), nota do agente com a seção da spec copiada literalmente, e raiz da skill estável nos roles (hoje os roles gravam o caminho da versão do cache, que some na atualização).
+- Tamanho Pequena, nível 1: uma área (scripts de recrutamento + references + tests + manifests); os três itens mexem juntos em `references/recrutamento.md`. Sem banco, integração nova ou auth.
+- Architect subagente e Git Manager subagente (Pequena); Builder terminal claude/capaz; Reviewer terminal Codex.
+- Recon não convocado: repo pequeno e conhecido.
+- Desvio (mesmo da 001): o inventário diz `repo: novo` e `testes: não` porque só reconhece Python; o repo é bash com suíte em tests/run.sh. Oráculo em tests/aceite/test_wp<NN>_*.py (pytest chamando bash) e .venv com pytest por worktree no lugar do setup.sh; `bash tests/run.sh` é evidência obrigatória a mais.
+- Fora do andar, por decisão do usuário: Reviewer Codex sem terminal (fica como alternativa futura; o terminal segue padrão), Git Manager como script, métricas de custo, suporte a bash/Lovable no inventário, validação do `Possui` e detecção do Codex no inventário.
+
+## 2026-12-07 · Architect · fatiamento e contrato da 002-licoes-em-script
+- Quatro WPs: WP-01 link estável (inventario.sh, `sk_link` em lib/common.sh, tests/lib.sh exporta SDD_SK_LINK no TMP para a suíte nunca tocar o HOME real); WP-02 nota.sh (depende da WP-01 por `sk_link`); WP-03 recrutar.sh + espera.sh + lib/maestri.sh + chave `maestri` no config.json (paths disjuntos, sem dependência); WP-04 documentação, CHANGELOG com migração e versão 0.1.4 (depende das três). Arquivos compartilhados (recrutamento.md, ciclo.md, README, CHANGELOG, manifests, test_docs.sh) ficam só na WP-04.
+- Alvo do link = caminho físico da skill (`pwd -P`), para o inventário chamado pelo próprio link não apontar o link para si mesmo. Caminho que existe e não é link não é tocado.
+- Telas: tabela fechada em config.json (hooks_codex sem tecla, trust_claude, trust_codex, update_codex), lida só nas últimas 25 linhas do `maestri check`, com prioridade tela > ocupado > pronto > nada. Ocioso exige um trecho positivo de `pronto` em duas leituras seguidas; sem ele, tela estável vira "desconhecida" (sai 4) em vez de sucesso falso. Os textos reais não foram capturados: os trechos são conservadores e configuráveis. A tecla do trust do Codex (Enter na opção 1) não veio medida das lições; fica na tabela para o usuário corrigir sem código.
+- Recrutar cria nota e connect antes de tratar as telas: tela desconhecida deixa o agente já ligado à nota, só esperando a decisão do Orchestrator.
+- Conflito para o pouso: tests/aceite/test_wp01_guarda_bash.py (da 001) fixa a versão 0.1.3, roda na `--regressao` da WP-04 (glob test_wp01_*) e no `--tudo`, e quebra depois do salto para 0.1.4. A delegação proíbe o Architect de tocá-lo; decisão do Orchestrator antes da WP-04 (proposta: aposentar o arquivo para .claude/specs/archive/hooks/001-guarda-bash/, já que tests/test_bash_guard.sh cobre o hook na suíte).
+
+## 2026-12-07 · Orchestrator · checkpoint da spec 002
+- O usuário aprovou a spec (4 WPs) e a recomendação sobre o oráculo da 001: o Architect tira de `tests/aceite/test_wp01_guarda_bash.py` só as checagens de versão 0.1.3 (sem skip); o resto da guarda continua na regressão. Alternativa (aposentar o arquivo) rejeitada para manter a cobertura do hook no `--tudo`. Custo de reverter: baixo.
+- Execução: WP-01 e WP-03 em paralelo (paths disjuntos), WP-02 depois da WP-01, WP-04 por último. Cada Builder é dispensado, com a nota, assim que a WP dele entra em `feat/002-licoes-em-script` (o usuário não quer agente parado no canvas).
+
+## 2026-12-07 · Architect · emenda no oráculo da 001
+- Com o ok do usuário no checkpoint, saiu de tests/aceite/test_wp01_guarda_bash.py o teste `test_versao_013_e_changelog` inteiro (só conferia versão 0.1.3 nos manifests e no CHANGELOG). Sem skip nem xfail; as demais checagens da guarda ficam. A versão passa a ser coberta por test_wp04_docs_versao.py. Custo de reverter: baixo.
