@@ -1,4 +1,4 @@
-. "$(dirname "$0")/lib.sh"; SK=$PWD/skills/sdd-karazhan; I=$SK/scripts/inventario.sh
+. "$(dirname -- "$0")/lib.sh"; SK=$PWD/skills/sdd-karazhan; I=$SK/scripts/inventario.sh
 # PATH sem um codex real da máquina: só o stub em $TMP/bin decide se há Codex. Diretórios com
 # codex saem do PATH; as ferramentas necessárias que moravam neles ganham wrapper em $TMP/ferr.
 mkdir -p "$TMP/bin" "$TMP/ferr"
@@ -161,3 +161,67 @@ assert_eq "repo: novo" "$(printf '%s\n' "$out" | sed -n 1p)" "repo sem código �
 assert_exit 0 bash $I --help
 assert_exit 2 bash $I "pedido qualquer"
 cd $R; echo '{quebrado' > .claude/specs/karazhan.json; assert_exit 2 bash $I
+
+# --- link estável para a raiz física da skill ($SDD_SK_LINK vem do lib.sh, dentro do $TMP) ---
+FIS=$(CDPATH='' cd -- $SK >/dev/null && pwd -P); cd $N
+fisico() { (CDPATH='' cd -- "$1" >/dev/null 2>&1 && pwd -P); }
+assert_eq "$TMP/sdd-karazhan/sk" "$(. $SK/lib/common.sh; sk_link)" "sk_link lê SDD_SK_LINK"
+assert_eq "$HOME/.claude/sdd-karazhan/sk" "$(SDD_SK_LINK= bash -c ". $SK/lib/common.sh; sk_link")" "sk_link vazio usa o padrão"
+L=$TMP/lk/a/sk
+assert_eq 8 "$(SDD_SK_LINK=$L bash $I | wc -l | tr -d ' ')" "oito linhas criando o link"
+[ -L $L ] || fail "link não criado com os pais"
+assert_eq "$FIS" "$(fisico $L)" "link aponta para a raiz física"
+SDD_SK_LINK=$L bash $L/scripts/inventario.sh >/dev/null
+assert_eq "$FIS" "$(readlink $L)" "invocado pelo link, o alvo segue físico"
+mkdir -p $TMP/outro; rm $L; ln -s $TMP/outro $L; SDD_SK_LINK=$L bash $I >/dev/null
+assert_eq "$FIS" "$(fisico $L)" "troca link para outro diretório"
+[ -d $TMP/outro ] || fail "apagou o diretório antigo"
+rm $L; ln -s $TMP/sumiu $L; SDD_SK_LINK=$L bash $I >/dev/null
+assert_eq "$FIS" "$(fisico $L)" "troca link quebrado"
+D=$TMP/lk/dir; mkdir -p $D
+err=$(SDD_SK_LINK=$D bash $I 2>&1 >/dev/null); [ -n "$err" ] || fail "sem aviso para não-link"
+! [ -L $D ] || fail "tocou no diretório que não é link"
+mkdir -p $TMP/tranca; chmod 500 $TMP/tranca
+out=$(SDD_SK_LINK=$TMP/tranca/sub/sk bash $I 2>$TMP/err); code=$?; chmod 755 $TMP/tranca
+assert_eq 0 $code "exit 0 sem permissão"
+assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "oito linhas sem permissão"
+[ -s $TMP/err ] || fail "sem aviso sem permissão"
+# sk_link imprime valor que parece opção do echo
+assert_eq "-n" "$(SDD_SK_LINK=-n bash -c ". $SK/lib/common.sh; sk_link")" "sk_link com SDD_SK_LINK=-n"
+# com CDPATH=. e link relativo que já resolve para a raiz (por um apelido), não toca
+mkdir -p $TMP/cdp; ln -s $FIS $TMP/apelido; ln -s $TMP/apelido $TMP/cdp/sk
+(cd $TMP/cdp && CDPATH=. SDD_SK_LINK=sk bash $I >/dev/null)
+assert_eq "$TMP/apelido" "$(readlink $TMP/cdp/sk)" "CDPATH=.: não recria link que já resolve para a raiz"
+# hífen inicial no caminho do link (SDD_SK_LINK=-n, relativo ao cwd): criar, trocar obsoleto, trocar quebrado
+H=$TMP/hifen; mkdir -p $H; cd $H
+assert_eq 8 "$(SDD_SK_LINK=-n bash $I 2>/dev/null | wc -l | tr -d ' ')" "oito linhas com SDD_SK_LINK=-n"
+[ -L ./-n ] || fail "SDD_SK_LINK=-n: link ausente não criado"
+assert_eq "$FIS" "$(readlink ./-n)" "SDD_SK_LINK=-n: cria link para a raiz física"
+rm ./-n; ln -s $TMP/outro ./-n; SDD_SK_LINK=-n bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-n)" "SDD_SK_LINK=-n: troca link obsoleto"
+rm ./-n; ln -s $TMP/sumiu ./-n; SDD_SK_LINK=-n bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-n)" "SDD_SK_LINK=-n: troca link quebrado"
+# executado pelo próprio link, com caminho relativo e CDPATH=.: ROOT é uma linha só e o config.json é lido
+C=$TMP/cdp2; mkdir -p $C; ln -s $FIS $C/sk; cd $C
+assert_eq "$C/sk" "$(CDPATH=. bash -c '. sk/lib/common.sh; printf "%s\n" "$ROOT"')" "CDPATH=.: ROOT de uma linha"
+out=$(CDPATH=. SDD_SK_LINK=$TMP/lk2/sk bash sk/scripts/inventario.sh); code=$?
+assert_eq 0 $code "CDPATH=.: exit 0 pelo próprio link"
+assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "CDPATH=.: oito linhas pelo próprio link"
+assert_eq "bld_max: 3" "$(linha "$out" bld_max)" "CDPATH=.: config.json lido pelo próprio link"
+assert_eq "$FIS" "$(readlink $TMP/lk2/sk)" "CDPATH=.: link aponta para a raiz física"
+# SDD_SK_LINK=- (relativo ao cwd): "cd -- -" iria para OLDPWD; o link é lido como ./-
+M=$TMP/menos; mkdir -p $M; cd $M
+SDD_SK_LINK=- bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-)" "SDD_SK_LINK=-: cria link para a raiz física"
+rm ./-; ln -s $TMP/apelido ./-
+OLDPWD=$TMP/outro SDD_SK_LINK=- bash $I >/dev/null 2>&1
+assert_eq "$TMP/apelido" "$(readlink ./-)" "SDD_SK_LINK=-: com OLDPWD em outro lugar, não toca link que já resolve para a raiz"
+rm ./-; ln -s $TMP/outro ./-
+OLDPWD=$FIS SDD_SK_LINK=- bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-)" "SDD_SK_LINK=-: com OLDPWD na raiz, troca link para outro diretório"
+# script num diretório chamado "-" (bash -- -/inventario.sh): SCRIPTS não vira OLDPWD
+cp -R $SK $R5/skc; mv $R5/skc/scripts $R5/skc/-; cd $R5/skc
+esperado=$(bash $I 2>/dev/null)
+assert_contains "$esperado" "esqueleto: padrao" "referência lê o mapa-check"
+assert_eq "$esperado" "$(OLDPWD=$TMP/outro bash -- -/inventario.sh 2>/dev/null)" "diretório do script chamado -: mesma saída"
+cd $R5; rm -rf $R5/skc
