@@ -209,3 +209,19 @@ assert_eq 0 $code "CDPATH=.: exit 0 pelo próprio link"
 assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "CDPATH=.: oito linhas pelo próprio link"
 assert_eq "bld_max: 3" "$(linha "$out" bld_max)" "CDPATH=.: config.json lido pelo próprio link"
 assert_eq "$FIS" "$(readlink $TMP/lk2/sk)" "CDPATH=.: link aponta para a raiz física"
+# SDD_SK_LINK=- (relativo ao cwd): "cd -- -" iria para OLDPWD; o link é lido como ./-
+M=$TMP/menos; mkdir -p $M; cd $M
+SDD_SK_LINK=- bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-)" "SDD_SK_LINK=-: cria link para a raiz física"
+rm ./-; ln -s $TMP/apelido ./-
+OLDPWD=$TMP/outro SDD_SK_LINK=- bash $I >/dev/null 2>&1
+assert_eq "$TMP/apelido" "$(readlink ./-)" "SDD_SK_LINK=-: com OLDPWD em outro lugar, não toca link que já resolve para a raiz"
+rm ./-; ln -s $TMP/outro ./-
+OLDPWD=$FIS SDD_SK_LINK=- bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-)" "SDD_SK_LINK=-: com OLDPWD na raiz, troca link para outro diretório"
+# script num diretório chamado "-" (bash -- -/inventario.sh): SCRIPTS não vira OLDPWD
+cp -R $SK $R5/skc; mv $R5/skc/scripts $R5/skc/-; cd $R5/skc
+esperado=$(bash $I 2>/dev/null)
+assert_contains "$esperado" "esqueleto: padrao" "referência lê o mapa-check"
+assert_eq "$esperado" "$(OLDPWD=$TMP/outro bash -- -/inventario.sh 2>/dev/null)" "diretório do script chamado -: mesma saída"
+cd $R5; rm -rf $R5/skc

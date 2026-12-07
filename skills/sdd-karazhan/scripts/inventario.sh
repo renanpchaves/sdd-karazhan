@@ -3,8 +3,11 @@
 # Lista fatos do repo atual, em oito linhas fixas. Não lê o pedido nem decide time:
 # quem decide é o Orchestrator, com estes fatos e a régua da skill. Exit 0 sempre que a saída sai.
 # Fora de repo git, ou em repo sem código nem pacote, a primeira linha é "repo: novo".
-. "$(dirname -- "$0")/../lib/common.sh"
-. "$(dirname -- "$0")/../lib/tasks.sh"
+# Diretório do script; relativo vira ./<dir>: um "-" inicial seria opção do "." (bash 3.2) e "cd -- -" iria para OLDPWD.
+DIR0="$(dirname -- "$0")"
+case "$DIR0" in /*) ;; *) DIR0="./$DIR0" ;; esac
+. "$DIR0/../lib/common.sh"
+. "$DIR0/../lib/tasks.sh"
 
 AJUDA='uso: inventario.sh (sem argumentos), executado no diretório do projeto'
 case "${1:-}" in
@@ -14,7 +17,7 @@ case "${1:-}" in
 esac
 need jq
 
-SCRIPTS="$(CDPATH='' cd -- "$(dirname -- "$0")" >/dev/null && pwd)"
+SCRIPTS="$(CDPATH='' cd -- "$DIR0" >/dev/null && pwd)"
 cfg="$ROOT/config.json"
 tmpd="$(mktemp -d)"
 trap 'rm -rf "$tmpd"' EXIT
@@ -26,8 +29,10 @@ garante_link() {
   local fis link atual
   # CDPATH vazio e stdout do cd descartado: com CDPATH, cd imprime o destino e suja a comparação.
   # "--" antes de todo caminho: um $SDD_SK_LINK como "-n" é caminho, não opção.
-  fis="$(CDPATH='' cd -- "$(dirname -- "$0")/.." >/dev/null && pwd -P)" || return 0
+  fis="$(CDPATH='' cd -- "$DIR0/.." >/dev/null && pwd -P)" || return 0
   link="$(sk_link)"
+  # Relativo vira ./<caminho>: "cd -- -" iria para OLDPWD, e ./ também desliga a busca no CDPATH.
+  case "$link" in /*) ;; *) link="./$link" ;; esac
   if [ -L "$link" ]; then
     atual="$(CDPATH='' cd -- "$link" >/dev/null 2>&1 && pwd -P || true)"
     [ "$atual" = "$fis" ] && return 0
