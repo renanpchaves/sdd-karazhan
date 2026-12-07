@@ -83,3 +83,7 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 ## 2026-12-07 · Orchestrator · rodada 1 da WP-01 reprovada
 - Dois defeitos aceitos, ambos baratos: `sk_link` com `echo` não imprime valor que começa com hífen (common.sh:13); com `CDPATH` definido, o `cd` imprime o caminho e o inventário recria um link que já estava certo (inventario.sh:31). O mesmo Builder corrige.
 - Limite do contrato para as próximas rodadas: outros valores patológicos de ambiente (além de hífen no início e `CDPATH`) ficam fora de contrato e vão em observações.
+
+## 2026-12-07 · Orchestrator · rodada 2 da WP-01 reprovada: Builder novo
+- Reviewer devolveu as mesmas duas classes de defeito da rodada 1, em pontos que a correção não cobriu: valor de `SDD_SK_LINK` com hífen inicial ainda chega como opção a `dirname`, `ln` e `rm` (inventario.sh:34 e 39); `CDPATH` ainda afeta o `cd` que monta `ROOT` em lib/common.sh:6 na chamada pelo link. Dentro do contrato (as duas classes foram aceitas na rodada 1).
+- Segunda reprovação da WP-01: regra dos dois erros. Builder novo, de contexto limpo, no mesmo worktree, com a instrução de varrer as duas classes em todo o Possui. O antigo sai do canvas com a nota.
