@@ -13,17 +13,17 @@
 -->
 
 ### WP-01 — raiz estável da skill no inventário
-- Lane: fazendo
+- Lane: pronto
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/inventario.sh, skills/sdd-karazhan/lib/common.sh, tests/lib.sh, tests/test_inventario.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/hooks/**, hooks/**, skills/sdd-karazhan/agents/**, skills/sdd-karazhan/scripts/wp-check.sh
 - Objetivo: `inventario.sh` cria ou corrige o link estável para a raiz da skill; `lib/common.sh` expõe o caminho do link para os outros scripts.
 - Aceite: `tests/aceite/test_wp01_raiz_estavel.py` passa inteiro e `bash tests/run.sh` sai 0 (contrato na seção da spec).
-- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: reprovada (Reviewer, 2dc1e2c): SDD_SK_LINK começando com hífen lido como opção do echo (common.sh:13); CDPATH faz o cd imprimir caminho e recriar link correto (inventario.sh:31) · rodada 2: reprovada (Reviewer, 258aa23): hífen inicial ainda quebra dirname, ln e rm (inventario.sh:34,39); CDPATH no cd do ROOT pela chamada via link (common.sh:6) · rodada 3: reprovada (Reviewer, 1b82937): SDD_SK_LINK igual a hífen solto vira cd para OLDPWD (inventario.sh:32)
+- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: reprovada (Reviewer, 2dc1e2c): SDD_SK_LINK começando com hífen lido como opção do echo (common.sh:13); CDPATH faz o cd imprimir caminho e recriar link correto (inventario.sh:31) · rodada 2: reprovada (Reviewer, 258aa23): hífen inicial ainda quebra dirname, ln e rm (inventario.sh:34,39); CDPATH no cd do ROOT pela chamada via link (common.sh:6) · rodada 3: reprovada (Reviewer, 1b82937): SDD_SK_LINK igual a hífen solto vira cd para OLDPWD (inventario.sh:32) · rodada 4: aprovada (Reviewer, 62c80d1; aceite 89/89 com regressão, run.sh 12/12)
 - Depende de: nenhuma
 
 ### WP-02 — nota do agente por script
-- Lane: planejado
+- Lane: fazendo
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/nota.sh, tests/test_nota.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/tasks.sh, skills/sdd-karazhan/lib/common.sh, skills/sdd-karazhan/scripts/wp-check.sh
@@ -33,7 +33,7 @@
 - Depende de: WP-01
 
 ### WP-03 — recrutar e esperar por script
-- Lane: fazendo
+- Lane: revisão
 - Dono: Builder
 - Possui: skills/sdd-karazhan/config.json, skills/sdd-karazhan/lib/maestri.sh, skills/sdd-karazhan/scripts/recrutar.sh, skills/sdd-karazhan/scripts/espera.sh, tests/test_recrutar.sh, tests/test_espera.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/common.sh, skills/sdd-karazhan/references/**, maestri real
