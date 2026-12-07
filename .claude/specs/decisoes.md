@@ -55,3 +55,11 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 
 ## 2026-12-07 · Architect · emenda no oráculo da 001
 - Com o ok do usuário no checkpoint, saiu de tests/aceite/test_wp01_guarda_bash.py o teste `test_versao_013_e_changelog` inteiro (só conferia versão 0.1.3 nos manifests e no CHANGELOG). Sem skip nem xfail; as demais checagens da guarda ficam. A versão passa a ser coberta por test_wp04_docs_versao.py. Custo de reverter: baixo.
+
+## 2026-12-07 · Orchestrator · roles e telas reais no recrutamento da 002
+- Roles: o `Reviewer` global está igual ao `agents/reviewer.md`; o `Builder` difere numa palavra ("Você implementa" × "Implementa", o corte de palavras da 001), sem mudança de regra. Recrutado com o role como está; a reescrita fica para a migração da WP-04, com o ok do usuário.
+- Telas medidas no recrutamento: Claude Code ocioso mostra `shift+tab to cycle` e não `? for shortcuts`; o Codex abre na tela "Hooks need review" e segue sem confiar nos hooks com a opção 3. O contrato da WP-03 foi emendado pelo Architect antes de o Builder da WP-03 começar.
+
+## 2026-12-07 · Architect · emenda da WP-03 com telas medidas
+- O Orchestrator capturou no `maestri check` a tela de hooks do Codex e as linhas de pronto do Codex e do Claude Code. `pronto` ganha `shift+tab to cycle` (o Claude Code ocioso não mostra `? for shortcuts`; trabalhando, a mesma linha traz `esc to interrupt`, e a prioridade ocupado > pronto resolve).
+- `hooks_codex` passa a casar `Hooks need review` + `Continue without trusting`, com a tecla `\e[B\e[B\n` (opção 3, segue sem confiar). A regra de nunca aceitar hooks continua. O trecho solto `hook` saiu porque casaria com a saída normal de quem trabalha neste repo. Tela de hooks sem a opção de continuar sem confiar cai como desconhecida (sai 4, sem tecla). Fixtures do oráculo com os textos reais.

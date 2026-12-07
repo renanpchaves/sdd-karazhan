@@ -42,8 +42,14 @@ if [ -f "$d/rc.$sub" ]; then exit "$(cat "$d/rc.$sub")"; fi
 exit 0
 """
 
-PRONTO = "╭──────────────╮\n│ >            │\n╰──────────────╯\n  ? for shortcuts\n"
-OCUPADO = "✻ Pensando… (3s · esc to interrupt)\n"
+# Medidos no maestri check em 2026-12-07.
+PRONTO = "› \n\n  ← for agents · ? for shortcuts\n"  # Codex ocioso
+PRONTO_CLAUDE = (
+    "◐ medium · /effort\n"
+    "❯ Try \"fix lint errors\"\n"
+    "⏵⏵ auto mode on (shift+tab to cycle) · ← 2 agents\n"
+)
+OCUPADO = "✻ Pensando…\n⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt · ← 2 agents\n"
 TRUST_CLAUDE = (
     "Do you trust the files in this folder?\n"
     "  1. Yes, proceed\n❯ 2. No, exit\nMARCA-TRUST-CLAUDE\n"
@@ -53,7 +59,23 @@ TRUST_CODEX = (
     "› 1. Yes, continue\n  2. No, quit\nPress enter to continue\n"
 )
 UPDATE_CODEX = "✨ Update available! 0.9 -> 1.0\n› 1. Update now\n  2. Skip\n  3. Skip until next version\n"
-HOOKS = "Codex found global hooks in ~/.codex\n› 1. Enable hooks\n  2. Disable\nMARCA-HOOKS\n"
+HOOKS = (
+    "Hooks need review\n"
+    "2 hooks are new or changed.\n"
+    "Hooks can run outside the sandbox after you trust them.\n"
+    "› 1. Review hooks\n"
+    "  2. Trust all and continue\n"
+    "  3. Continue without trusting (hooks won't run)\n"
+    "enter confirm · esc skip\n"
+    "MARCA-HOOKS\n"
+)
+HOOKS_SEM_SAIDA = (
+    "Hooks need review\n"
+    "Hooks can run outside the sandbox after you trust them.\n"
+    "› 1. Review hooks\n"
+    "  2. Trust all and continue\n"
+    "MARCA-HOOKS-SEM-SAIDA\n"
+)
 DESCONHECIDA = "Choose the text style\n› 1. Dark mode\n  2. Light mode\nMARCA-DESCONHECIDA\n"
 
 ICONES = {
@@ -134,10 +156,10 @@ def test_tabela_do_config():
     m = json.loads(CFG.read_text())["maestri"]
     assert (m["janela"], m["intervalo"], m["timeout_recrutar"], m["timeout_espera"]) == (25, 2, 90, 900)
     assert m["ocupado"] == ["esc to interrupt", "Working"]
-    assert m["pronto"] == ["? for shortcuts", "context left"]
+    assert m["pronto"] == ["? for shortcuts", "context left", "shift+tab to cycle"]
     telas = [(t["id"], t["todos"], t["teclas"]) for t in m["telas"]]
     assert telas == [
-        ("hooks_codex", ["hook"], None),
+        ("hooks_codex", ["Hooks need review", "Continue without trusting"], "\\e[B\\e[B\\n"),
         ("trust_claude", ["trust", "No, exit"], "\\e[B\\n"),
         ("trust_codex", ["trust", "No, quit"], "\\n"),
         ("update_codex", ["Update available", "Skip"], "\\e[B\\n"),
@@ -225,13 +247,28 @@ def test_update_e_trust_do_codex_mandam_as_teclas_da_tabela(amb):
     assert amb.asks() == [["ask", "Uther", "--raw", "\\e[B\\n"], ["ask", "Uther", "--raw", "\\n"]]
 
 
-def test_hooks_sai_4_sem_tecla(amb):
-    amb.telas(HOOKS)
+def test_hooks_do_codex_segue_sem_confiar(amb):
+    amb.telas(HOOKS, PRONTO)
     r = amb.recrutar(papel="Reviewer", nome="Uther")
+    rc(r, 0)
+    assert amb.asks() == [["ask", "Uther", "--raw", "\\e[B\\e[B\\n"]]
+
+
+def test_hooks_sem_continuar_sem_confiar_sai_4_sem_tecla(amb):
+    amb.telas(HOOKS_SEM_SAIDA)
+    r = amb.recrutar(papel="Reviewer", nome="Uther", timeout="1")
     rc(r, 4)
     assert amb.asks() == []
     assert r.stdout.splitlines()[0] == "Uther"
-    assert "MARCA-HOOKS" in r.stderr
+    assert "MARCA-HOOKS-SEM-SAIDA" in r.stderr
+
+
+def test_claude_ocioso_pelo_shift_tab_e_ocupado_vence(amb):
+    amb.telas(OCUPADO, OCUPADO, PRONTO_CLAUDE)
+    r = amb.recrutar()
+    rc(r, 0)
+    assert amb.asks() == []
+    assert len([c for c in amb.chamadas() if c[0] == "check"]) >= 4
 
 
 def test_tela_desconhecida_sai_4_sem_tecla_com_as_linhas(amb):

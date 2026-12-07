@@ -127,16 +127,16 @@ Levar ao código três lições repetidas do Maestri. (A) Raiz da skill estável
 ## WP-03 — recrutar e esperar por script
 
 - Objetivo: `scripts/recrutar.sh` e `scripts/espera.sh`, com a tabela de telas em `config.json` e as funções comuns em `lib/maestri.sh`.
-- Tabela, chave nova `maestri` do `config.json`: `janela` 25, `intervalo` 2, `timeout_recrutar` 90, `timeout_espera` 900; `ocupado` com `esc to interrupt` e `Working`; `pronto` com `? for shortcuts` e `context left`; `telas`, nesta ordem, cada uma com `id`, `todos` (lista de trechos) e `teclas` (texto passado ao `--raw`, com a barra invertida literal, ou `null`):
+- Tabela, chave nova `maestri` do `config.json`: `janela` 25, `intervalo` 2, `timeout_recrutar` 90, `timeout_espera` 900; `ocupado` com `esc to interrupt` e `Working`; `pronto` com `? for shortcuts`, `context left` e `shift+tab to cycle`; `telas`, nesta ordem, cada uma com `id`, `todos` (lista de trechos) e `teclas` (texto passado ao `--raw`, com a barra invertida literal, ou `null`):
 
   | id | todos | teclas |
   |---|---|---|
-  | `hooks_codex` | `hook` | `null` (nunca aceita hooks) |
+  | `hooks_codex` | `Hooks need review`, `Continue without trusting` | `\e[B\e[B\n` (opção 3, segue sem confiar nos hooks) |
   | `trust_claude` | `trust`, `No, exit` | `\e[B\n` |
   | `trust_codex` | `trust`, `No, quit` | `\n` |
   | `update_codex` | `Update available`, `Skip` | `\e[B\n` |
 
-  Os textos reais das telas não foram capturados. Os trechos são conservadores e configuráveis; mudar a tabela não exige código.
+  Medido em 2026-12-07 no `maestri check`: a tela de hooks do Codex e as linhas de pronto do Codex (`? for shortcuts`) e do Claude Code (`shift+tab to cycle`, sem `? for shortcuts`). Os textos de trust e update não foram capturados: trechos conservadores. Tudo é configurável; mudar a tabela não exige código. Hooks nunca são aceitos: a tecla escolhe continuar sem confiar, e tela de hooks sem esse trecho cai como desconhecida.
 - Leitura da tela: `maestri check "<Nome>"`, sem CR, só as últimas `janela` linhas. Trecho é substring literal, com maiúsculas. Classe, nesta prioridade: a primeira tela da tabela com todos os trechos; `ocupado` (algum trecho de `ocupado`); `pronto` (algum de `pronto`); `nada`. Ocioso = duas leituras seguidas em `pronto`.
 - `recrutar.sh <Papel> <Nome> --preset <p> --dir <dir> --nota <arquivo> [--timeout s] [--intervalo s]`. Papel: `Architect`, `Builder`, `Reviewer` ou `Git Manager`. Segundos aceitam fração e zero. Passos, nesta ordem:
   1. Valida tudo (papel, `--nota` legível, `--dir` dentro de um repo git, números) antes de chamar o `maestri`.
@@ -165,7 +165,9 @@ Levar ao código três lições repetidas do Maestri. (A) Raiz da skill estável
   - `.maestri/` uma vez no exclude comum, também de worktree
   - trust do Claude manda `\e[B\n` uma vez
   - update e trust do Codex mandam as teclas da tabela
-  - hooks sai 4 sem tecla
+  - hooks do Codex manda `\e[B\e[B\n` e segue sem confiar
+  - tela de hooks sem `Continue without trusting` sai 4 sem tecla
+  - Claude ocioso pelo `shift+tab to cycle`, com `ocupado` vencendo `pronto`
   - tela desconhecida sai 4 sem tecla, com as linhas
   - tela tratada que volta sai 4
   - ocupado até o timeout sai 5
