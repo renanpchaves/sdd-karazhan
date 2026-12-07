@@ -87,3 +87,7 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 ## 2026-12-07 · Orchestrator · rodada 2 da WP-01 reprovada: Builder novo
 - Reviewer devolveu as mesmas duas classes de defeito da rodada 1, em pontos que a correção não cobriu: valor de `SDD_SK_LINK` com hífen inicial ainda chega como opção a `dirname`, `ln` e `rm` (inventario.sh:34 e 39); `CDPATH` ainda afeta o `cd` que monta `ROOT` em lib/common.sh:6 na chamada pelo link. Dentro do contrato (as duas classes foram aceitas na rodada 1).
 - Segunda reprovação da WP-01: regra dos dois erros. Builder novo, de contexto limpo, no mesmo worktree, com a instrução de varrer as duas classes em todo o Possui. O antigo sai do canvas com a nota.
+
+## 2026-12-07 · Orchestrator · rodada 3 da WP-01 reprovada
+- Defeito: `SDD_SK_LINK` igual a `-` faz o `cd -- -` ir para `OLDPWD` (inventario.sh:32). Efeito pequeno (o link correto é recriado), mas está na classe "hífen no início" aceita na rodada 1. Primeira reprovação do Builder novo: ele mesmo corrige (caminho relativo prefixado com `./`).
+- Daqui em diante, para a WP-01: qualquer outro caso de borda de ambiente vai em observações; a WP só volta por critério do aceite que falhe.
