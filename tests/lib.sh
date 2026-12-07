@@ -8,6 +8,16 @@ cd "$PWD_PLUGIN"
 TMP="$(mktemp -d)"
 export TMP
 trap 'rm -rf "$TMP"' EXIT
+# Link estável da skill (inventario.sh) dentro do $TMP: nenhum teste cria o link no HOME real.
+SDD_SK_LINK="$TMP/sdd-karazhan/sk"
+export SDD_SK_LINK
+# maestri falso na frente do PATH: nenhum teste consulta o canvas real (lista vazia, exit 0).
+# Testes que precisam de outro comportamento põem o próprio stub antes deste.
+mkdir -p "$TMP/maestri-falso"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/maestri-falso/maestri"
+chmod +x "$TMP/maestri-falso/maestri"
+PATH="$TMP/maestri-falso:$PATH"
+export PATH
 
 fail() {
   echo "FAIL: $*" >&2

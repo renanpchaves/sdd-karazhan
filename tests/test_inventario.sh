@@ -161,3 +161,28 @@ assert_eq "repo: novo" "$(printf '%s\n' "$out" | sed -n 1p)" "repo sem código �
 assert_exit 0 bash $I --help
 assert_exit 2 bash $I "pedido qualquer"
 cd $R; echo '{quebrado' > .claude/specs/karazhan.json; assert_exit 2 bash $I
+
+# --- link estável para a raiz física da skill ($SDD_SK_LINK vem do lib.sh, dentro do $TMP) ---
+FIS=$(cd $SK && pwd -P); cd $N
+fisico() { (cd "$1" 2>/dev/null && pwd -P); }
+assert_eq "$TMP/sdd-karazhan/sk" "$(. $SK/lib/common.sh; sk_link)" "sk_link lê SDD_SK_LINK"
+assert_eq "$HOME/.claude/sdd-karazhan/sk" "$(SDD_SK_LINK= bash -c ". $SK/lib/common.sh; sk_link")" "sk_link vazio usa o padrão"
+L=$TMP/lk/a/sk
+assert_eq 8 "$(SDD_SK_LINK=$L bash $I | wc -l | tr -d ' ')" "oito linhas criando o link"
+[ -L $L ] || fail "link não criado com os pais"
+assert_eq "$FIS" "$(fisico $L)" "link aponta para a raiz física"
+SDD_SK_LINK=$L bash $L/scripts/inventario.sh >/dev/null
+assert_eq "$FIS" "$(readlink $L)" "invocado pelo link, o alvo segue físico"
+mkdir -p $TMP/outro; rm $L; ln -s $TMP/outro $L; SDD_SK_LINK=$L bash $I >/dev/null
+assert_eq "$FIS" "$(fisico $L)" "troca link para outro diretório"
+[ -d $TMP/outro ] || fail "apagou o diretório antigo"
+rm $L; ln -s $TMP/sumiu $L; SDD_SK_LINK=$L bash $I >/dev/null
+assert_eq "$FIS" "$(fisico $L)" "troca link quebrado"
+D=$TMP/lk/dir; mkdir -p $D
+err=$(SDD_SK_LINK=$D bash $I 2>&1 >/dev/null); [ -n "$err" ] || fail "sem aviso para não-link"
+! [ -L $D ] || fail "tocou no diretório que não é link"
+mkdir -p $TMP/tranca; chmod 500 $TMP/tranca
+out=$(SDD_SK_LINK=$TMP/tranca/sub/sk bash $I 2>$TMP/err); code=$?; chmod 755 $TMP/tranca
+assert_eq 0 $code "exit 0 sem permissão"
+assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "oito linhas sem permissão"
+[ -s $TMP/err ] || fail "sem aviso sem permissão"

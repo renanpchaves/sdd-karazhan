@@ -6,6 +6,16 @@ set -eu
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export ROOT
 
+# sk_link: caminho do link estável para a raiz da skill (o inventario.sh o mantém).
+# $SDD_SK_LINK se definida e não vazia; senão $HOME/.claude/sdd-karazhan/sk.
+sk_link() {
+  if [ -n "${SDD_SK_LINK:-}" ]; then
+    echo "$SDD_SK_LINK"
+  else
+    echo "$HOME/.claude/sdd-karazhan/sk"
+  fi
+}
+
 # die <msg> [código=2]: mensagem em stderr e sai.
 die() {
   echo "${1:-erro}" >&2

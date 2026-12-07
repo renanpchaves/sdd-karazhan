@@ -19,6 +19,28 @@ cfg="$ROOT/config.json"
 tmpd="$(mktemp -d)"
 trap 'rm -rf "$tmpd"' EXIT
 
+# --- link estável para a raiz física da skill (só stderr; nunca muda o stdout nem o exit) ---
+# Ausente: cria com os pais. Já resolve para a raiz: não toca. Outro alvo ou quebrado: troca.
+# Existe e não é link: não toca e avisa. Falha ao criar: avisa.
+garante_link() {
+  local fis link atual
+  fis="$(cd "$(dirname "$0")/.." && pwd -P)" || return 0
+  link="$(sk_link)"
+  if [ -L "$link" ]; then
+    atual="$(cd "$link" 2>/dev/null && pwd -P || true)"
+    [ "$atual" = "$fis" ] && return 0
+    { rm -f "$link" && ln -s "$fis" "$link"; } 2>/dev/null ||
+      echo "aviso: não consegui trocar o link $link para $fis" >&2
+  elif [ -e "$link" ]; then
+    echo "aviso: $link existe e não é link; não toquei" >&2
+  else
+    { mkdir -p "$(dirname "$link")" && ln -s "$fis" "$link"; } 2>/dev/null ||
+      echo "aviso: não consegui criar o link $link para $fis" >&2
+  fi
+  return 0
+}
+garante_link
+
 top=""
 if command -v git >/dev/null 2>&1 && top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
   cd "$top"
