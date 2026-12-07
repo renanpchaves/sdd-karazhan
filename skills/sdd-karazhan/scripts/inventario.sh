@@ -24,10 +24,11 @@ trap 'rm -rf "$tmpd"' EXIT
 # Existe e não é link: não toca e avisa. Falha ao criar: avisa.
 garante_link() {
   local fis link atual
-  fis="$(cd "$(dirname "$0")/.." && pwd -P)" || return 0
+  # CDPATH vazio e stdout do cd descartado: com CDPATH, cd imprime o destino e suja a comparação.
+  fis="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd -P)" || return 0
   link="$(sk_link)"
   if [ -L "$link" ]; then
-    atual="$(cd "$link" 2>/dev/null && pwd -P || true)"
+    atual="$(CDPATH= cd -- "$link" >/dev/null 2>&1 && pwd -P || true)"
     [ "$atual" = "$fis" ] && return 0
     { rm -f "$link" && ln -s "$fis" "$link"; } 2>/dev/null ||
       echo "aviso: não consegui trocar o link $link para $fis" >&2

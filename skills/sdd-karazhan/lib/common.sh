@@ -10,9 +10,9 @@ export ROOT
 # $SDD_SK_LINK se definida e não vazia; senão $HOME/.claude/sdd-karazhan/sk.
 sk_link() {
   if [ -n "${SDD_SK_LINK:-}" ]; then
-    echo "$SDD_SK_LINK"
+    printf '%s\n' "$SDD_SK_LINK"
   else
-    echo "$HOME/.claude/sdd-karazhan/sk"
+    printf '%s\n' "$HOME/.claude/sdd-karazhan/sk"
   fi
 }
 

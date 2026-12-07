@@ -186,3 +186,9 @@ out=$(SDD_SK_LINK=$TMP/tranca/sub/sk bash $I 2>$TMP/err); code=$?; chmod 755 $TM
 assert_eq 0 $code "exit 0 sem permissão"
 assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "oito linhas sem permissão"
 [ -s $TMP/err ] || fail "sem aviso sem permissão"
+# sk_link imprime valor que parece opção do echo
+assert_eq "-n" "$(SDD_SK_LINK=-n bash -c ". $SK/lib/common.sh; sk_link")" "sk_link com SDD_SK_LINK=-n"
+# com CDPATH=. e link relativo que já resolve para a raiz (por um apelido), não toca
+mkdir -p $TMP/cdp; ln -s $FIS $TMP/apelido; ln -s $TMP/apelido $TMP/cdp/sk
+(cd $TMP/cdp && CDPATH=. SDD_SK_LINK=sk bash $I >/dev/null)
+assert_eq "$TMP/apelido" "$(readlink $TMP/cdp/sk)" "CDPATH=.: não recria link que já resolve para a raiz"
