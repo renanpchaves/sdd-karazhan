@@ -104,6 +104,24 @@ m_classe() {
     fi
     i=$((i + 1))
   done
+  # Tela parcial: o primeiro trecho de uma tela da tabela, sem os outros, é tela desconhecida (nada),
+  # e nem ocupado nem pronto a mascaram (ex.: hooks sem `Continue without trusting`). Vale só para
+  # primeiro trecho exclusivo de uma tela (`trust` abre duas e é palavra comum demais).
+  local j primeiro outros
+  i=0
+  while [ "$i" -lt "${#T_ID[@]}" ]; do
+    primeiro="${T_TODOS[$i]%%"$SEP"*}"
+    outros=0
+    j=0
+    while [ "$j" -lt "${#T_ID[@]}" ]; do
+      [ "$j" -ne "$i" ] && [ "${T_TODOS[$j]%%"$SEP"*}" = "$primeiro" ] && outros=1
+      j=$((j + 1))
+    done
+    if [ "$outros" -eq 0 ] && [ "$primeiro" != "${T_TODOS[$i]}" ] && tem_trecho "$primeiro"; then
+      return 0
+    fi
+    i=$((i + 1))
+  done
   for t in "${OCUPADO[@]}"; do
     if tem_trecho "$t"; then CLASSE=ocupado; return 0; fi
   done
@@ -114,7 +132,8 @@ m_classe() {
 }
 
 # m_esperar <nome> <timeout> <intervalo> <teclas: 1 manda as teclas da tabela, 0 nunca manda>
-# Lê a tela a cada intervalo até ocioso (duas leituras seguidas em pronto) ou timeout.
+# Lê a tela a cada intervalo até ocioso (duas leituras seguidas em pronto) ou timeout; nenhuma
+# leitura passa do prazo.
 # Retorna 0 ocioso, 4 tela que pede decisão, 5 timeout; TELA fica com a última leitura.
 # Sai 3 se um comando do maestri falhar.
 m_esperar() {
@@ -140,7 +159,8 @@ m_esperar() {
         ;;
       *) prontos=0 ;;
     esac
-    if maior_igual "$(agora)" "$fim"; then
+    # A próxima leitura cairia depois do prazo: timeout agora, sem dormir nem ler de novo.
+    if maior_igual "$(somar "$(agora)" "$intervalo")" "$fim"; then
       [ "$CLASSE" = nada ] && return 4
       return 5
     fi

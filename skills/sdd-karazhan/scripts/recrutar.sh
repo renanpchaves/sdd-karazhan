@@ -65,8 +65,17 @@ if ! grep -qxF '.maestri/' "$exclude" 2>/dev/null; then
   printf '.maestri/\n' >> "$exclude"
 fi
 
-out="$(maestri recruit "$nome" --preset "$preset" --role "$papel" --dir "$dir" --icon "$icone" --color "$cor" 2>&1)" \
-  || m_falhou "$out"
+# Nome final só pelo stdout do recruit: o stderr não decide para qual agente vão nota, connect e check.
+errf="$(mktemp)"
+rrc=0
+out="$(maestri recruit "$nome" --preset "$preset" --role "$papel" --dir "$dir" --icon "$icone" --color "$cor" 2>"$errf")" \
+  || rrc=$?
+err="$(cat "$errf")"
+rm -f "$errf"
+if [ "$rrc" -ne 0 ]; then
+  [ -n "$out" ] && [ -n "$err" ] && out="$out"$'\n'
+  m_falhou "$out$err"
+fi
 
 final="$(printf '%s\n' "$out" | grep -oE "$(re_escape "$nome") #[0-9]+" | head -n 1 || true)"
 if [ -z "$final" ]; then

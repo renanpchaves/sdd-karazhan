@@ -5,7 +5,7 @@ SK="$PWD_PLUGIN/skills/sdd-karazhan"
 RECRUTAR="$SK/scripts/recrutar.sh"
 
 # maestri falso: registra cada chamada (uma linha, argumentos separados por |) em $FAKE/calls;
-# check devolve $FAKE/telas/NNN, um por chamada, repetindo o último; rc.<sub> força o código de saída.
+# recruit.err vai para o stderr do recruit; check devolve $FAKE/telas/NNN, um por chamada, repetindo o último; rc.<sub> força o código de saída.
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/maestri" <<'EOF'
 #!/bin/bash
@@ -20,6 +20,7 @@ case "$1" in
     ;;
   recruit)
     if [ -f "$d/recruit.out" ]; then cat "$d/recruit.out"; else echo "Recruited $2"; fi
+    if [ -f "$d/recruit.err" ]; then cat "$d/recruit.err" >&2; fi
     ;;
 esac
 if [ -f "$d/rc.$1" ]; then exit "$(cat "$d/rc.$1")"; fi
@@ -88,6 +89,34 @@ padrao
 assert_eq 0 "$RC" "nome #2 sai 0"
 assert_eq "Grom #2" "$OUT" "nome final #2"
 assert_contains "$(cat "$FAKE_DIR/calls")" "connect|Grom #2|tasks-Grom #2" "connect com o nome final"
+
+# nome final só pelo stdout: um "#n" no stderr do recruit não redireciona nota, connect e check
+novo "$PRONTO"
+echo 'aviso: Grom #9 já existe em outro canvas' > "$FAKE_DIR/recruit.err"
+padrao
+assert_eq 0 "$RC" "stderr com #n sai 0"
+assert_eq "Grom" "$OUT" "nome final ignora o stderr"
+assert_eq "connect|Grom|tasks-Grom" "$(grep '^connect' "$FAKE_DIR/calls")" "connect com o nome do stdout"
+assert_eq 0 "$(grep -c '#9' "$FAKE_DIR/calls" || true)" "nenhuma chamada para Grom #9"
+
+# hooks sem "Continue without trusting", com marcador de pronto: desconhecida, 4 sem tecla
+HOOKS_PRONTO=$'Hooks need review\n› 1. Review hooks\n  2. Trust all and continue\nMARCA-HOOKS\n  ← for agents · ? for shortcuts'
+novo "$HOOKS_PRONTO"
+padrao 0.3
+assert_eq 4 "$RC" "hooks parcial com pronto sai 4"
+assert_eq 0 "$(grep -c '^ask' "$FAKE_DIR/calls" || true)" "hooks parcial sem tecla"
+assert_contains "$ERR" "MARCA-HOOKS" "linhas do hooks parcial no stderr"
+
+# "trust" solto numa tela pronta não vira tela parcial
+novo $'o agente explicou o trust dos hooks\n  ← for agents · ? for shortcuts'
+padrao
+assert_eq 0 "$RC" "trust solto com pronto sai 0"
+
+# prazo: leitura que cairia depois do timeout não declara ocioso
+novo "$PRONTO"
+roda Builder Grom --preset cc --dir "$REPO" --nota "$NOTA" --timeout 0.2 --intervalo 0.5
+assert_eq 5 "$RC" "pronto só depois do prazo sai 5"
+assert_eq 1 "$(grep -c '^check' "$FAKE_DIR/calls")" "uma leitura dentro do prazo"
 
 # trust do Claude: uma tecla e segue
 novo "$OCUPADO" "$TRUST" "$PRONTO"

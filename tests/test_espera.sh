@@ -82,4 +82,16 @@ roda Grom --timeout 0.3 --intervalo 0.05
 assert_eq 4 "$RC" "desconhecida sai 4"
 assert_contains "$ERR" "MARCA-X" "linhas no stderr"
 
+# hooks sem "Continue without trusting", com marcador de pronto: 4, nunca 0
+novo $'Hooks need review\n› 1. Review hooks\nMARCA-HOOKS\n  ← for agents · ? for shortcuts'
+roda Grom --timeout 0.3 --intervalo 0.05
+assert_eq 4 "$RC" "hooks parcial com pronto sai 4"
+assert_contains "$ERR" "MARCA-HOOKS" "linhas no stderr"
+
+# prazo: pronto só numa leitura depois do timeout não é ocioso
+novo "$PRONTO"
+roda Grom --timeout 0.2 --intervalo 0.5
+assert_eq 5 "$RC" "pronto só depois do prazo sai 5"
+assert_eq 1 "$(grep -c '^check' "$FAKE_DIR/calls")" "uma leitura dentro do prazo"
+
 echo "ok test_espera"
