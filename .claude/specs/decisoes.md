@@ -91,3 +91,6 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 ## 2026-12-07 · Orchestrator · rodada 3 da WP-01 reprovada
 - Defeito: `SDD_SK_LINK` igual a `-` faz o `cd -- -` ir para `OLDPWD` (inventario.sh:32). Efeito pequeno (o link correto é recriado), mas está na classe "hífen no início" aceita na rodada 1. Primeira reprovação do Builder novo: ele mesmo corrige (caminho relativo prefixado com `./`).
 - Daqui em diante, para a WP-01: qualquer outro caso de borda de ambiente vai em observações; a WP só volta por critério do aceite que falhe.
+
+## 2026-12-07 · Orchestrator · critério restrito na rodada 3 da WP-03
+- Mesma regra da WP-01: a partir da rodada 3, a WP-03 só reprova por critério do aceite que falhe; outros casos de borda vão em observações. Motivo: o contrato é fechado e as rodadas 1 e 2 já trataram os casos dentro dele.
