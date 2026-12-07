@@ -5,5 +5,19 @@
     "plist": "deploy/*.plist",
     "tests": "tests",
     "run": "run.sh"
+  },
+  "maestri": {
+    "janela": 25,
+    "intervalo": 2,
+    "timeout_recrutar": 90,
+    "timeout_espera": 900,
+    "ocupado": ["esc to interrupt", "Working"],
+    "pronto": ["? for shortcuts", "context left", "shift+tab to cycle"],
+    "telas": [
+      { "id": "hooks_codex", "todos": ["Hooks need review", "Continue without trusting"], "teclas": "\\e[B\\e[B\\n" },
+      { "id": "trust_claude", "todos": ["trust", "No, exit"], "teclas": "\\e[B\\n" },
+      { "id": "trust_codex", "todos": ["trust", "No, quit"], "teclas": "\\n" },
+      { "id": "update_codex", "todos": ["Update available", "Skip"], "teclas": "\\e[B\\n" }
+    ]
   }
 }
