@@ -71,3 +71,23 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 
 ## 2026-12-07 · Architect · janela da tela sem brancos finais (decisão do Orchestrator)
 - Na revisão da WP-03, o Reviewer apontou que lib/maestri.sh corta as linhas em branco finais antes de pegar as últimas `janela` linhas. O Orchestrator decidiu que o Builder está certo: o `maestri check` real termina com dezenas de linhas em branco (medido no Codex) e, sem o corte, a janela só teria brancos. A spec da WP-03 passa a dizer "sem CR e sem as linhas em branco finais". O oráculo não muda: nenhuma fixture depende de brancos finais.
+
+## 2026-12-07 · Orchestrator · regra de tela parcial na WP-03
+- O Builder generalizou o critério "tela de hooks sem `Continue without trusting` sai 4": uma tela que traz o primeiro trecho de uma entrada da tabela sem os demais vira classe `nada`, mas só nas entradas cujo primeiro trecho não abre outra entrada (hoje hooks e update; trust fica fora por ser palavra comum). Aceito: cumpre o critério sem amarrar o código ao id e evita prender agente que só escreve "trust". Custo de reverter: baixo.
+
+## 2026-12-07 · Orchestrator · rodada 2 da WP-03 reprovada: Builder novo
+- Reviewer devolveu dois pontos. Defeito: lib/maestri.sh:77 tira as linhas em branco finais antes do CR, então brancos em CRLF ficam e empurram o pronto para fora da janela; a spec diz "sem CR e sem as linhas em branco finais".
+- Fora de contrato: recrutar.sh:63 não remove duplicatas de `.maestri/` que já estavam no exclude; a spec manda garantir a linha sem apagar o resto, e duplicata prévia não foi criada pelo script. Vai como observação, não reprova.
+- Segunda reprovação da WP-03 por outro motivo: regra dos dois erros (references/ciclo.md, passo 6). Builder novo, de contexto limpo, no mesmo worktree e guarda, com os defeitos; o antigo para e sai do canvas com a nota.
+
+## 2026-12-07 · Orchestrator · rodada 1 da WP-01 reprovada
+- Dois defeitos aceitos, ambos baratos: `sk_link` com `echo` não imprime valor que começa com hífen (common.sh:13); com `CDPATH` definido, o `cd` imprime o caminho e o inventário recria um link que já estava certo (inventario.sh:31). O mesmo Builder corrige.
+- Limite do contrato para as próximas rodadas: outros valores patológicos de ambiente (além de hífen no início e `CDPATH`) ficam fora de contrato e vão em observações.
+
+## 2026-12-07 · Orchestrator · rodada 2 da WP-01 reprovada: Builder novo
+- Reviewer devolveu as mesmas duas classes de defeito da rodada 1, em pontos que a correção não cobriu: valor de `SDD_SK_LINK` com hífen inicial ainda chega como opção a `dirname`, `ln` e `rm` (inventario.sh:34 e 39); `CDPATH` ainda afeta o `cd` que monta `ROOT` em lib/common.sh:6 na chamada pelo link. Dentro do contrato (as duas classes foram aceitas na rodada 1).
+- Segunda reprovação da WP-01: regra dos dois erros. Builder novo, de contexto limpo, no mesmo worktree, com a instrução de varrer as duas classes em todo o Possui. O antigo sai do canvas com a nota.
+
+## 2026-12-07 · Orchestrator · rodada 3 da WP-01 reprovada
+- Defeito: `SDD_SK_LINK` igual a `-` faz o `cd -- -` ir para `OLDPWD` (inventario.sh:32). Efeito pequeno (o link correto é recriado), mas está na classe "hífen no início" aceita na rodada 1. Primeira reprovação do Builder novo: ele mesmo corrige (caminho relativo prefixado com `./`).
+- Daqui em diante, para a WP-01: qualquer outro caso de borda de ambiente vai em observações; a WP só volta por critério do aceite que falhe.
