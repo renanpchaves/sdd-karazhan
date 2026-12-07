@@ -2,8 +2,9 @@
 # Funções comuns dos scripts do sdd-karazhan. Uso: . "$(dirname "$0")/lib/common.sh"
 set -eu
 
-# Diretório da skill (pai de lib/), independente do cwd.
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Diretório da skill (pai de lib/), independente do cwd. CDPATH vazio e stdout do cd descartado:
+# com CDPATH, cd de caminho relativo imprime o destino e ROOT ganharia uma linha a mais.
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null && pwd)"
 export ROOT
 
 # sk_link: caminho do link estável para a raiz da skill (o inventario.sh o mantém).

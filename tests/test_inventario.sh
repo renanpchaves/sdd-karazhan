@@ -1,4 +1,4 @@
-. "$(dirname "$0")/lib.sh"; SK=$PWD/skills/sdd-karazhan; I=$SK/scripts/inventario.sh
+. "$(dirname -- "$0")/lib.sh"; SK=$PWD/skills/sdd-karazhan; I=$SK/scripts/inventario.sh
 # PATH sem um codex real da máquina: só o stub em $TMP/bin decide se há Codex. Diretórios com
 # codex saem do PATH; as ferramentas necessárias que moravam neles ganham wrapper em $TMP/ferr.
 mkdir -p "$TMP/bin" "$TMP/ferr"
@@ -163,8 +163,8 @@ assert_exit 2 bash $I "pedido qualquer"
 cd $R; echo '{quebrado' > .claude/specs/karazhan.json; assert_exit 2 bash $I
 
 # --- link estável para a raiz física da skill ($SDD_SK_LINK vem do lib.sh, dentro do $TMP) ---
-FIS=$(cd $SK && pwd -P); cd $N
-fisico() { (cd "$1" 2>/dev/null && pwd -P); }
+FIS=$(CDPATH='' cd -- $SK >/dev/null && pwd -P); cd $N
+fisico() { (CDPATH='' cd -- "$1" >/dev/null 2>&1 && pwd -P); }
 assert_eq "$TMP/sdd-karazhan/sk" "$(. $SK/lib/common.sh; sk_link)" "sk_link lê SDD_SK_LINK"
 assert_eq "$HOME/.claude/sdd-karazhan/sk" "$(SDD_SK_LINK= bash -c ". $SK/lib/common.sh; sk_link")" "sk_link vazio usa o padrão"
 L=$TMP/lk/a/sk
@@ -192,3 +192,20 @@ assert_eq "-n" "$(SDD_SK_LINK=-n bash -c ". $SK/lib/common.sh; sk_link")" "sk_li
 mkdir -p $TMP/cdp; ln -s $FIS $TMP/apelido; ln -s $TMP/apelido $TMP/cdp/sk
 (cd $TMP/cdp && CDPATH=. SDD_SK_LINK=sk bash $I >/dev/null)
 assert_eq "$TMP/apelido" "$(readlink $TMP/cdp/sk)" "CDPATH=.: não recria link que já resolve para a raiz"
+# hífen inicial no caminho do link (SDD_SK_LINK=-n, relativo ao cwd): criar, trocar obsoleto, trocar quebrado
+H=$TMP/hifen; mkdir -p $H; cd $H
+assert_eq 8 "$(SDD_SK_LINK=-n bash $I 2>/dev/null | wc -l | tr -d ' ')" "oito linhas com SDD_SK_LINK=-n"
+[ -L ./-n ] || fail "SDD_SK_LINK=-n: link ausente não criado"
+assert_eq "$FIS" "$(readlink ./-n)" "SDD_SK_LINK=-n: cria link para a raiz física"
+rm ./-n; ln -s $TMP/outro ./-n; SDD_SK_LINK=-n bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-n)" "SDD_SK_LINK=-n: troca link obsoleto"
+rm ./-n; ln -s $TMP/sumiu ./-n; SDD_SK_LINK=-n bash $I >/dev/null 2>&1
+assert_eq "$FIS" "$(readlink ./-n)" "SDD_SK_LINK=-n: troca link quebrado"
+# executado pelo próprio link, com caminho relativo e CDPATH=.: ROOT é uma linha só e o config.json é lido
+C=$TMP/cdp2; mkdir -p $C; ln -s $FIS $C/sk; cd $C
+assert_eq "$C/sk" "$(CDPATH=. bash -c '. sk/lib/common.sh; printf "%s\n" "$ROOT"')" "CDPATH=.: ROOT de uma linha"
+out=$(CDPATH=. SDD_SK_LINK=$TMP/lk2/sk bash sk/scripts/inventario.sh); code=$?
+assert_eq 0 $code "CDPATH=.: exit 0 pelo próprio link"
+assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "CDPATH=.: oito linhas pelo próprio link"
+assert_eq "bld_max: 3" "$(linha "$out" bld_max)" "CDPATH=.: config.json lido pelo próprio link"
+assert_eq "$FIS" "$(readlink $TMP/lk2/sk)" "CDPATH=.: link aponta para a raiz física"

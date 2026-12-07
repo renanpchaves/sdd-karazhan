@@ -3,8 +3,8 @@
 # Lista fatos do repo atual, em oito linhas fixas. Não lê o pedido nem decide time:
 # quem decide é o Orchestrator, com estes fatos e a régua da skill. Exit 0 sempre que a saída sai.
 # Fora de repo git, ou em repo sem código nem pacote, a primeira linha é "repo: novo".
-. "$(dirname "$0")/../lib/common.sh"
-. "$(dirname "$0")/../lib/tasks.sh"
+. "$(dirname -- "$0")/../lib/common.sh"
+. "$(dirname -- "$0")/../lib/tasks.sh"
 
 AJUDA='uso: inventario.sh (sem argumentos), executado no diretório do projeto'
 case "${1:-}" in
@@ -14,7 +14,7 @@ case "${1:-}" in
 esac
 need jq
 
-SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
+SCRIPTS="$(CDPATH='' cd -- "$(dirname -- "$0")" >/dev/null && pwd)"
 cfg="$ROOT/config.json"
 tmpd="$(mktemp -d)"
 trap 'rm -rf "$tmpd"' EXIT
@@ -25,17 +25,18 @@ trap 'rm -rf "$tmpd"' EXIT
 garante_link() {
   local fis link atual
   # CDPATH vazio e stdout do cd descartado: com CDPATH, cd imprime o destino e suja a comparação.
-  fis="$(CDPATH= cd -- "$(dirname "$0")/.." >/dev/null && pwd -P)" || return 0
+  # "--" antes de todo caminho: um $SDD_SK_LINK como "-n" é caminho, não opção.
+  fis="$(CDPATH='' cd -- "$(dirname -- "$0")/.." >/dev/null && pwd -P)" || return 0
   link="$(sk_link)"
   if [ -L "$link" ]; then
-    atual="$(CDPATH= cd -- "$link" >/dev/null 2>&1 && pwd -P || true)"
+    atual="$(CDPATH='' cd -- "$link" >/dev/null 2>&1 && pwd -P || true)"
     [ "$atual" = "$fis" ] && return 0
-    { rm -f "$link" && ln -s "$fis" "$link"; } 2>/dev/null ||
+    { rm -f -- "$link" && ln -s -- "$fis" "$link"; } 2>/dev/null ||
       echo "aviso: não consegui trocar o link $link para $fis" >&2
   elif [ -e "$link" ]; then
     echo "aviso: $link existe e não é link; não toquei" >&2
   else
-    { mkdir -p "$(dirname "$link")" && ln -s "$fis" "$link"; } 2>/dev/null ||
+    { mkdir -p -- "$(dirname -- "$link")" && ln -s -- "$fis" "$link"; } 2>/dev/null ||
       echo "aviso: não consegui criar o link $link para $fis" >&2
   fi
   return 0
@@ -44,7 +45,7 @@ garante_link
 
 top=""
 if command -v git >/dev/null 2>&1 && top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
-  cd "$top"
+  CDPATH='' cd -- "$top" >/dev/null || die "não consegui entrar em $top"
 else
   top=""
 fi

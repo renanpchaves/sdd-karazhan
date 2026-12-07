@@ -2,9 +2,9 @@
 # Helpers de teste compartilhados. Uso: . "$(dirname "$0")/lib.sh"
 set -eu
 
-PWD_PLUGIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PWD_PLUGIN="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null && pwd)"
 export PWD_PLUGIN
-cd "$PWD_PLUGIN"
+CDPATH='' cd -- "$PWD_PLUGIN" >/dev/null
 TMP="$(mktemp -d)"
 export TMP
 trap 'rm -rf "$TMP"' EXIT
@@ -50,7 +50,7 @@ fixture_repo() {
   local tipo="${1:-padrao}" dir
   dir="$(mktemp -d "$TMP/repo.XXXXXX")"
   (
-    cd "$dir"
+    CDPATH='' cd -- "$dir" >/dev/null
     git init -q -b main
     git config user.email "teste@example.com"
     git config user.name "Teste"
