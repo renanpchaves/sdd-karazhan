@@ -88,6 +88,16 @@ roda Grom --timeout 0.3 --intervalo 0.05
 assert_eq 4 "$RC" "hooks parcial com pronto sai 4"
 assert_contains "$ERR" "MARCA-HOOKS" "linhas no stderr"
 
+# CRLF com 25 linhas em branco finais: o recorte de janela vem depois de tirar CR e brancos finais
+CRLF="$(printf '%s\r\n' '› ' '' '  ← for agents · ? for shortcuts')"
+for _ in $(seq 25); do CRLF="$CRLF"$'\r\n'; done
+CRLF="$CRLF"$'\r\n  \r'
+novo "$CRLF"
+roda Grom --timeout 3 --intervalo 0.05
+assert_eq 0 "$RC" "pronto com brancos finais em CRLF sai 0"
+assert_contains "$OUT" "? for shortcuts" "marcador na janela"
+case "$OUT" in *$'\r'*) fail "CR na janela" ;; esac
+
 # prazo: pronto só numa leitura depois do timeout não é ocioso
 novo "$PRONTO"
 roda Grom --timeout 0.2 --intervalo 0.5

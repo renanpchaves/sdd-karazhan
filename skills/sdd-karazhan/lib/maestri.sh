@@ -63,7 +63,7 @@ m_falhou() {
   exit 3
 }
 
-# m_ler <nome>: TELA = últimas JANELA linhas de `maestri check`, sem CR. Sai 3 se o check falhar.
+# m_ler <nome>: TELA = últimas JANELA linhas de `maestri check`, sem CR e sem brancos finais. Sai 3 se o check falhar.
 m_ler() {
   local out err rc=0
   err="$(mktemp)"
@@ -74,7 +74,10 @@ m_ler() {
     m_falhou "$out"
   fi
   rm -f "$err"
-  TELA="$(printf '%s\n' "$out" | tr -d '\r' | tail -n "$JANELA")"
+  # Sem CR e sem as linhas em branco finais (só espaço ou tab), e só então o recorte da janela.
+  TELA="$(printf '%s\n' "$out" | tr -d '\r' \
+    | awk '/^[ \t]*$/ { b = b $0 "\n"; next } { printf "%s%s\n", b, $0; b = "" }' \
+    | tail -n "$JANELA")"
 }
 
 # tem_trecho <trecho>: verdadeiro se TELA contém o trecho (substring literal).
