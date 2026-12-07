@@ -137,7 +137,7 @@ Levar ao código três lições repetidas do Maestri. (A) Raiz da skill estável
   | `update_codex` | `Update available`, `Skip` | `\e[B\n` |
 
   Medido em 2026-12-07 no `maestri check`: a tela de hooks do Codex e as linhas de pronto do Codex (`? for shortcuts`) e do Claude Code (`shift+tab to cycle`, sem `? for shortcuts`). Os textos de trust e update não foram capturados: trechos conservadores. Tudo é configurável; mudar a tabela não exige código. Hooks nunca são aceitos: a tecla escolhe continuar sem confiar, e tela de hooks sem esse trecho cai como desconhecida.
-- Leitura da tela: `maestri check "<Nome>"`, sem CR, só as últimas `janela` linhas. Trecho é substring literal, com maiúsculas. Classe, nesta prioridade: a primeira tela da tabela com todos os trechos; `ocupado` (algum trecho de `ocupado`); `pronto` (algum de `pronto`); `nada`. Ocioso = duas leituras seguidas em `pronto`.
+- Leitura da tela: `maestri check "<Nome>"`, sem CR e sem as linhas em branco finais, só as últimas `janela` linhas. Trecho é substring literal, com maiúsculas. Classe, nesta prioridade: a primeira tela da tabela com todos os trechos; `ocupado` (algum trecho de `ocupado`); `pronto` (algum de `pronto`); `nada`. Ocioso = duas leituras seguidas em `pronto`.
 - `recrutar.sh <Papel> <Nome> --preset <p> --dir <dir> --nota <arquivo> [--timeout s] [--intervalo s]`. Papel: `Architect`, `Builder`, `Reviewer` ou `Git Manager`. Segundos aceitam fração e zero. Passos, nesta ordem:
   1. Valida tudo (papel, `--nota` legível, `--dir` dentro de um repo git, números) antes de chamar o `maestri`.
   2. Garante a linha `.maestri/` uma vez no `info/exclude` comum do repo do `--dir` (`git rev-parse --git-path info/exclude`, também de worktree ligado), sem apagar o resto.

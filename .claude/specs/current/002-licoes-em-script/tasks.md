@@ -13,7 +13,7 @@
 -->
 
 ### WP-01 — raiz estável da skill no inventário
-- Lane: planejado
+- Lane: fazendo
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/inventario.sh, skills/sdd-karazhan/lib/common.sh, tests/lib.sh, tests/test_inventario.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/hooks/**, hooks/**, skills/sdd-karazhan/agents/**, skills/sdd-karazhan/scripts/wp-check.sh
@@ -33,13 +33,13 @@
 - Depende de: WP-01
 
 ### WP-03 — recrutar e esperar por script
-- Lane: planejado
+- Lane: fazendo
 - Dono: Builder
 - Possui: skills/sdd-karazhan/config.json, skills/sdd-karazhan/lib/maestri.sh, skills/sdd-karazhan/scripts/recrutar.sh, skills/sdd-karazhan/scripts/espera.sh, tests/test_recrutar.sh, tests/test_espera.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/common.sh, skills/sdd-karazhan/references/**, maestri real
 - Objetivo: `scripts/recrutar.sh` e `scripts/espera.sh`, com a tabela de telas em `config.json` e as funções comuns em `lib/maestri.sh`.
 - Aceite: `tests/aceite/test_wp03_recrutar.py` passa inteiro e `bash tests/run.sh` sai 0 (contrato na seção da spec).
-- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`.
+- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: reprovada (Reviewer, bfcfbb4): nome final só do stdout (recrutar.sh:68); tela de hooks sem a saída com pronto sai 0 (maestri.sh:107); leitura depois do timeout (maestri.sh:147); janela sem brancos finais (maestri.sh:77) julgada correta pelo Orchestrator, spec emendada
 - Depende de: nenhuma
 
 ### WP-04 — documentação, migração e versão 0.1.4
