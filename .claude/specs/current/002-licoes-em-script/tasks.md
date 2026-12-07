@@ -39,7 +39,7 @@
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/common.sh, skills/sdd-karazhan/references/**, maestri real
 - Objetivo: `scripts/recrutar.sh` e `scripts/espera.sh`, com a tabela de telas em `config.json` e as funções comuns em `lib/maestri.sh`.
 - Aceite: `tests/aceite/test_wp03_recrutar.py` passa inteiro e `bash tests/run.sh` sai 0 (contrato na seção da spec).
-- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: reprovada (Reviewer, bfcfbb4): nome final só do stdout (recrutar.sh:68); tela de hooks sem a saída com pronto sai 0 (maestri.sh:107); leitura depois do timeout (maestri.sh:147); janela sem brancos finais (maestri.sh:77) julgada correta pelo Orchestrator, spec emendada
+- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: reprovada (Reviewer, bfcfbb4): nome final só do stdout (recrutar.sh:68); tela de hooks sem a saída com pronto sai 0 (maestri.sh:107); leitura depois do timeout (maestri.sh:147); janela sem brancos finais (maestri.sh:77) julgada correta pelo Orchestrator, spec emendada · rodada 2: reprovada (Reviewer, 1afec2d): CR removido depois do corte dos brancos finais (maestri.sh:77); duplicata prévia de .maestri/ no exclude (recrutar.sh:63) julgada fora de contrato
 - Depende de: nenhuma
 
 ### WP-04 — documentação, migração e versão 0.1.4

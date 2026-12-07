@@ -71,3 +71,11 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 
 ## 2026-12-07 · Architect · janela da tela sem brancos finais (decisão do Orchestrator)
 - Na revisão da WP-03, o Reviewer apontou que lib/maestri.sh corta as linhas em branco finais antes de pegar as últimas `janela` linhas. O Orchestrator decidiu que o Builder está certo: o `maestri check` real termina com dezenas de linhas em branco (medido no Codex) e, sem o corte, a janela só teria brancos. A spec da WP-03 passa a dizer "sem CR e sem as linhas em branco finais". O oráculo não muda: nenhuma fixture depende de brancos finais.
+
+## 2026-12-07 · Orchestrator · regra de tela parcial na WP-03
+- O Builder generalizou o critério "tela de hooks sem `Continue without trusting` sai 4": uma tela que traz o primeiro trecho de uma entrada da tabela sem os demais vira classe `nada`, mas só nas entradas cujo primeiro trecho não abre outra entrada (hoje hooks e update; trust fica fora por ser palavra comum). Aceito: cumpre o critério sem amarrar o código ao id e evita prender agente que só escreve "trust". Custo de reverter: baixo.
+
+## 2026-12-07 · Orchestrator · rodada 2 da WP-03 reprovada: Builder novo
+- Reviewer devolveu dois pontos. Defeito: lib/maestri.sh:77 tira as linhas em branco finais antes do CR, então brancos em CRLF ficam e empurram o pronto para fora da janela; a spec diz "sem CR e sem as linhas em branco finais".
+- Fora de contrato: recrutar.sh:63 não remove duplicatas de `.maestri/` que já estavam no exclude; a spec manda garantir a linha sem apagar o resto, e duplicata prévia não foi criada pelo script. Vai como observação, não reprova.
+- Segunda reprovação da WP-03 por outro motivo: regra dos dois erros (references/ciclo.md, passo 6). Builder novo, de contexto limpo, no mesmo worktree e guarda, com os defeitos; o antigo para e sai do canvas com a nota.
