@@ -79,3 +79,7 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 - Reviewer devolveu dois pontos. Defeito: lib/maestri.sh:77 tira as linhas em branco finais antes do CR, então brancos em CRLF ficam e empurram o pronto para fora da janela; a spec diz "sem CR e sem as linhas em branco finais".
 - Fora de contrato: recrutar.sh:63 não remove duplicatas de `.maestri/` que já estavam no exclude; a spec manda garantir a linha sem apagar o resto, e duplicata prévia não foi criada pelo script. Vai como observação, não reprova.
 - Segunda reprovação da WP-03 por outro motivo: regra dos dois erros (references/ciclo.md, passo 6). Builder novo, de contexto limpo, no mesmo worktree e guarda, com os defeitos; o antigo para e sai do canvas com a nota.
+
+## 2026-12-07 · Orchestrator · rodada 1 da WP-01 reprovada
+- Dois defeitos aceitos, ambos baratos: `sk_link` com `echo` não imprime valor que começa com hífen (common.sh:13); com `CDPATH` definido, o `cd` imprime o caminho e o inventário recria um link que já estava certo (inventario.sh:31). O mesmo Builder corrige.
+- Limite do contrato para as próximas rodadas: outros valores patológicos de ambiente (além de hífen no início e `CDPATH`) ficam fora de contrato e vão em observações.
