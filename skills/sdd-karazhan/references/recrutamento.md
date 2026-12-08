@@ -45,15 +45,17 @@ Roles de versão anterior que `maestri role list` ainda mostrar (global `Enginee
 
 Subagente (o Recon sempre) não usa role do Maestri. `SK` vale só na chamada do shell em que foi definido: defina-o junto com os comandos que o usam.
 
+`SK` é o caminho do link estável da skill, `${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}`, que o `inventario.sh` mantém (passo 1). Nunca o caminho do cache do plugin: ele leva a versão e some na atualização, e o role ficaria apontando para scripts que não existem mais. Crie e compare roles sempre com o link.
+
 Para cada papel com terminal na folha (e `Orchestrator`) que `maestri role list` não lista:
 
 ```bash
-SK="<raiz da skill>"   # caminho absoluto de skills/sdd-karazhan, resolvido pelo Orchestrator
+SK="${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}"   # link estável; o inventario.sh o mantém
 maestri role create "Architect" "$(sed "s|<SK>|$SK|g" "$SK/agents/architect.md")" --scope global
 maestri role create "Builder" "$(sed "s|<SK>|$SK|g" "$SK/agents/builder.md")" --scope global
 ```
 
-Listado: reaproveite, não crie de novo. Antes de recrutar, confira se o texto está em dia: compare o `maestri role show "<Papel>"` inteiro com a saída de `sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md"` (texto diferente: plugin atualizado, raiz mudou ou role de outra origem). O role é global, então nunca rode `maestri role write` sem o usuário: mostre o diff dos dois textos e pergunte. Recomende reescrever só quando `maestri list` não mostrar recruta vivo com aquele role, porque reescrever pode reiniciá-lo. Com o sim do usuário: `maestri role write "<Papel>" "$(sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md")"`. Sem o sim, não recrute com esse role: o usuário decide (entrada em `bloqueios.md`).
+Listado: reaproveite, não crie de novo. Antes de recrutar, confira se o texto está em dia: compare o `maestri role show "<Papel>"` inteiro com a saída de `sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md"` (texto diferente: plugin atualizado, role gravado com o caminho de versão do cache, ou de outra origem). O role é global, então nunca rode `maestri role write` sem o usuário: mostre o diff dos dois textos e pergunte. Recomende reescrever só quando `maestri list` não mostrar recruta vivo com aquele role, porque reescrever pode reiniciá-lo. Com o sim do usuário: `maestri role write "<Papel>" "$(sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md")"`. Sem o sim, não recrute com esse role: o usuário decide (entrada em `bloqueios.md`).
 
 Exceção, o role `Orchestrator`: reescrevê-lo reinicia o terminal do próprio Orchestrator se ele tiver esse role. Mostre o diff, pergunte, e prefira reescrever entre sessões. A cláusula "não recrute com esse role" não vale para ele: sem o sim do usuário, siga com o role como está.
 
@@ -94,7 +96,49 @@ Sem o role, siga normalmente. A linha do Orchestrator fica em `equipe.md` ao lib
 
 ## Comandos (modo Maestri)
 
-Por agente: recruta com o role, ícone e cor do papel; lê o nome final na resposta (pode vir `<Nome> #2`); cria a nota com o nome final; conecta. Architect `Alexstrasza` (terminal) e Builder `Grom`:
+Caminho padrão: `scripts/recrutar.sh`. Por agente, ele recruta com o role, ícone e cor do papel; lê o nome final no stdout do `recruit` (pode vir `<Nome> #2`); garante `.maestri/` no `info/exclude` do repo; cria a nota `tasks-<nome final>` com o conteúdo do arquivo `--nota` (o texto sai do `nota.sh`, seção Uma nota por agente); conecta; e lê a tela (`maestri check`) até o agente ficar ocioso, isto é, duas leituras seguidas em pronto.
+
+```bash
+SK="${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}"
+"$SK/scripts/nota.sh" builder WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe" > "$TMPDIR/nota-WP-01"
+"$SK/scripts/recrutar.sh" Builder "Grom" --preset "<preset>" --dir "<worktree da WP>" --nota "$TMPDIR/nota-WP-01"
+# primeira linha do stdout: o nome final (Grom, ou Grom #2); use-o em equipe.md e na delegação
+```
+
+Telas que pedem decisão, da tabela `maestri.telas` do `config.json` (lida só nas últimas `maestri.janela` linhas da tela). O script manda as teclas de cada tela uma vez; se a mesma tela volta, sai 4:
+
+| Tela | Trechos (todos) | Teclas |
+|---|---|---|
+| `hooks_codex` | `Hooks need review`, `Continue without trusting` | `\e[B\e[B\n` (opção 3, segue sem confiar) |
+| `trust_claude` | `trust`, `No, exit` | `\e[B\n` |
+| `trust_codex` | `trust`, `No, quit` | `\n` |
+| `update_codex` | `Update available`, `Skip` | `\e[B\n` |
+
+- Hooks nunca são aceitos: a tecla escolhe continuar sem confiar. Tela de hooks sem `Continue without trusting` é tela desconhecida, sem tecla. Não edite a tabela para aceitar hooks.
+- Tela desconhecida (nem tabela, nem ocupado, nem pronto até o prazo): o script não manda tecla e sai 4. Leia as linhas no stderr, decida com o usuário e trate à mão (`maestri ask "<Nome>" --raw "<teclas>"`); depois, `espera.sh`.
+- Texto de tela mudou de versão: corrija os trechos ou as teclas no `config.json`, sem código.
+
+Códigos de saída do `recrutar.sh`:
+
+| Saída | Significado | Stdout / stderr |
+|---|---|---|
+| `0` | ocioso | nome final |
+| `2` | argumento inválido; o `maestri` nem é chamado | mensagem em stderr |
+| `3` | um comando do `maestri` falhou | saída do `maestri` em stderr |
+| `4` | tela que pede decisão: desconhecida, sem tecla ou repetida | nome final; últimas linhas da tela em stderr |
+| `5` | timeout (`--timeout`, padrão `maestri.timeout_recrutar`) | nome final; últimas linhas da tela em stderr |
+
+Em 4 e 5 o agente já está recrutado, com a nota conectada: não recrute de novo, resolva a tela e rode `espera.sh`.
+
+Antes de ler um retorno (depois de `recruit` à mão, de um `ask` de delegação ou de tratar uma tela), espere o agente ficar ocioso:
+
+```bash
+"$SK/scripts/espera.sh" "Grom"            # --timeout s (padrão maestri.timeout_espera), --intervalo s
+```
+
+O `espera.sh` nunca manda tecla. Sai 0 ocioso, com as últimas linhas da tela no stdout; 2 argumento inválido; 3 `maestri` falhou; 4 tela da tabela ou tela desconhecida; 5 timeout. Em 4 e 5, as linhas vão para o stderr.
+
+Alternativa à mão, quando o script não serve (depuração, ou saída 3 que exige olhar passo a passo): recrute com o role, ícone e cor do papel; leia o nome final na resposta; crie a nota com o nome final; conecte; trate as telas como na tabela acima, nunca aceitando hooks; e rode `espera.sh`. Architect `Alexstrasza` (terminal) e Builder `Grom`:
 
 ```bash
 maestri recruit "Alexstrasza" --preset "<preset>" --role "Architect" --dir "<raiz do repo>" --icon pencil.and.ruler --color purple
@@ -132,7 +176,18 @@ Todo terminal recrutado tem a nota `tasks-<Nome>`, conectada a ele. É a única 
 - Architect: o slug `NNN-slug`, o caminho do mapa e os de `bloqueios.md` e `decisoes.md`.
 - Git Manager: o slug e as WPs da onda, cada uma com paths (csv) e worktree.
 
-Exemplo, `tasks-Grom`:
+Builder, Reviewer e pouso: o texto sai do `scripts/nota.sh`, nunca montado à mão. Para Builder e Reviewer, ele copia o bloco da WP de `tasks.md` e a seção da WP de `spec.md` literalmente; a nota do pouso não leva bloco nem seção, só o cabeçalho, `WP: andar (pouso)`, Spec, Bloqueios, o `wp-check` com `--tudo`, o critério e a Base. Nos três, o `wp-check` vai sob o link (`<link>/scripts/wp-check.sh`). Só imprime no stdout; quem cria a nota é o Orchestrator: pelo `recrutar.sh --nota <arquivo>` (que roda `maestri note create --name`), à mão com `maestri note create --name "tasks-<Nome>" "<texto>"`, ou, para nota que já existe, `maestri note write "tasks-<Nome>" "<texto>"`.
+
+```bash
+SK="${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}"
+"$SK/scripts/nota.sh" builder WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe"    # sem flag no wp-check
+"$SK/scripts/nota.sh" reviewer WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe"   # --regressao, sem Decisões
+"$SK/scripts/nota.sh" pouso WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe"      # --tudo, sem bloco nem seção
+```
+
+Sai 2, com stdout vazio, se o papel é inválido, falta argumento, `tasks.md` ou `spec.md` não existe, a WP não está no `tasks.md`, a seção da WP não está na spec (só para `builder` e `reviewer`; o `pouso` exige `spec.md` e a WP no `tasks.md`, mas dispensa a seção) ou `<link>/scripts/wp-check.sh` não existe (rode o `inventario.sh` para criar o link). Não crie nota com saída vazia.
+
+Exemplo, `tasks-Grom` (saída do `nota.sh builder`):
 
 ```
 Orchestrator: Antonidas · Git Manager: Gazlowe
@@ -140,14 +195,17 @@ Orchestrator: Antonidas · Git Manager: Gazlowe
 - Possui: pkg/relatorio.py, tests/test_relatorio.py
 - Objetivo: ... · Fora de escopo: ... · Aceite: ... · Evidência: ...
 Spec: /abs/repo/.claude/specs/current/001-filtro/spec.md, seção "## WP-01 — filtro por empresa"
-Bloqueios: /abs/repo/.claude/specs/bloqueios.md · Decisões: /abs/repo/.claude/specs/decisoes.md
-wp-check: /abs/sk/scripts/wp-check.sh WP-01 --tasks /abs/repo/.claude/specs/current/001-filtro/tasks.md
+## WP-01 — filtro por empresa
+...
+Bloqueios: /abs/repo/.claude/specs/bloqueios.md
+Decisões: /abs/repo/.claude/specs/decisoes.md
+wp-check: /Users/<você>/.claude/sdd-karazhan/sk/scripts/wp-check.sh WP-01 --tasks /abs/repo/.claude/specs/current/001-filtro/tasks.md
 Base: feat/001-filtro
 ```
 
-- Builder: uma WP por Builder por andar. Nova WP é novo agente, novo worktree, novo `.sdd-role` e nova nota. Exceção: depois da caracterização (WP-01), o mesmo Builder segue com a WP do módulo no mesmo worktree e branch; o Git Manager reinstala a guarda com os paths da nova WP e só a nota é reescrita (`maestri note write "tasks-<Nome>" "<conteúdo>"`). Role, terminal e worktree continuam (`references/ciclo.md`, passo 5).
-- Reviewer: um por andar, então a nota dele é reescrita a cada WP: `maestri note write "tasks-<Nome>" "<conteúdo>"`.
-- Pouso do andar: a nota do Reviewer diz `WP: andar (pouso)`, o comando `wp-check.sh WP-NN --tasks <abs> --tudo` (qualquer WP), diff vazio esperado, e o critério: aprovar = `aceite: ok` com `--tudo` e `testes: ok`.
+- Builder: uma WP por Builder por andar. Nova WP é novo agente, novo worktree, novo `.sdd-role` e nova nota. Exceção: depois da caracterização (WP-01), o mesmo Builder segue com a WP do módulo no mesmo worktree e branch; o Git Manager reinstala a guarda com os paths da nova WP e só a nota é reescrita (`maestri note write "tasks-<Nome>" "$("$SK/scripts/nota.sh" builder WP-NN ...)"`). Role, terminal e worktree continuam (`references/ciclo.md`, passo 5).
+- Reviewer: um por andar, então a nota dele é reescrita a cada WP: `maestri note write "tasks-<Nome>" "$("$SK/scripts/nota.sh" reviewer WP-NN ...)"`.
+- Pouso do andar: a nota do Reviewer sai do `nota.sh pouso`: `WP: andar (pouso)`, o comando `wp-check.sh WP-NN --tasks <abs> --tudo` (qualquer WP), diff vazio esperado, e o critério: aprovar = `aceite: ok` com `--tudo` e `testes: ok`.
 - Leitura: `maestri note read "tasks-<Nome>"`.
 
 ## Dispensar agente (só modo Maestri)
@@ -169,11 +227,12 @@ maestri dismiss "Grom"
 
 ```bash
 maestri ask "Grom" "Objetivo: ... | WP: WP-01 | Fronteira: só os paths da nota | Retorno: bloco fixo do role"
+"$SK/scripts/espera.sh" "Grom"   # antes de ler o retorno: ocioso, com as últimas linhas da tela
 maestri check "Grom"
 maestri notify "Onda 1 pronta para checkpoint"
 ```
 
-Case cada resposta pelo nome do agente. Retorno fora do bloco fixo: peça de novo no formato.
+`espera.sh` saiu 4 ou 5: leia o stderr, não tome a tela como retorno. Case cada resposta pelo nome do agente. Retorno fora do bloco fixo: peça de novo no formato.
 
 ## Subagentes (Recon sempre; Architect e Git Manager conforme a folha)
 

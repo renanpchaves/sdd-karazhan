@@ -130,8 +130,11 @@ Por que assim: [`docs/pesquisa/2026-10-24-praticas-agentes.md`](docs/pesquisa/20
 
 | Script | Faz |
 |---|---|
-| `inventario.sh` | Lista fatos do repo. O Orchestrator decide o time. |
+| `inventario.sh` | Lista fatos do repo. O Orchestrator decide o time. Mantém o link estável `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK`) na versão instalada: roles e notas levam caminhos sob ele. |
 | `pick-name.sh bld` | Sorteia nome livre do elenco. |
+| `recrutar.sh Builder Grom --preset p --dir wt --nota arq` | Recruta no Maestri com role, ícone e cor; cria e conecta a nota `tasks-<nome final>`; trata as telas da tabela do `config.json` (trust, update, hooks sem confiar) e espera ocioso. Sai 4 em tela desconhecida, 5 em timeout. |
+| `espera.sh Grom` | Lê a tela até o agente ficar ocioso, sem mandar tecla. Rode antes de ler um retorno. |
+| `nota.sh builder WP-03 --tasks t --orch O --git G` | Imprime a nota do agente (`builder`, `reviewer` ou `pouso`). Builder e Reviewer levam o bloco da WP e a seção da spec copiados literalmente; o pouso não leva nenhum dos dois, só o `wp-check` com `--tudo` e o critério. O Orchestrator cria a nota. |
 | `scaffold.sh 003-slug` | Cria specs e tasks, e `.claude/specs/.gitignore`: equipe, painel, mapa, bloqueios e `karazhan.json` ficam locais; spec, plan, tasks e decisões vão para o git, com papel no lugar do nome do agente. |
 | `mapa-check.sh` | Mapa ainda vale? Idade e impressão digital da árvore. |
 | `donos.sh 003-slug` | Arquivo no escopo sem dono? Lista. |
