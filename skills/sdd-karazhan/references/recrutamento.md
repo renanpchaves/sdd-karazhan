@@ -176,7 +176,7 @@ Todo terminal recrutado tem a nota `tasks-<Nome>`, conectada a ele. É a única 
 - Architect: o slug `NNN-slug`, o caminho do mapa e os de `bloqueios.md` e `decisoes.md`.
 - Git Manager: o slug e as WPs da onda, cada uma com paths (csv) e worktree.
 
-Builder, Reviewer e pouso: o texto sai do `scripts/nota.sh`, nunca montado à mão. Ele copia o bloco da WP de `tasks.md` e a seção da WP de `spec.md` literalmente e escreve o `wp-check` sob o link (`<link>/scripts/wp-check.sh`). Só imprime no stdout; quem cria a nota é o Orchestrator: pelo `recrutar.sh --nota <arquivo>` (que roda `maestri note create --name`), à mão com `maestri note create --name "tasks-<Nome>" "<texto>"`, ou, para nota que já existe, `maestri note write "tasks-<Nome>" "<texto>"`.
+Builder, Reviewer e pouso: o texto sai do `scripts/nota.sh`, nunca montado à mão. Para Builder e Reviewer, ele copia o bloco da WP de `tasks.md` e a seção da WP de `spec.md` literalmente; a nota do pouso não leva bloco nem seção, só o cabeçalho, `WP: andar (pouso)`, Spec, Bloqueios, o `wp-check` com `--tudo`, o critério e a Base. Nos três, o `wp-check` vai sob o link (`<link>/scripts/wp-check.sh`). Só imprime no stdout; quem cria a nota é o Orchestrator: pelo `recrutar.sh --nota <arquivo>` (que roda `maestri note create --name`), à mão com `maestri note create --name "tasks-<Nome>" "<texto>"`, ou, para nota que já existe, `maestri note write "tasks-<Nome>" "<texto>"`.
 
 ```bash
 SK="${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}"
@@ -185,7 +185,7 @@ SK="${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}"
 "$SK/scripts/nota.sh" pouso WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe"      # --tudo, sem bloco nem seção
 ```
 
-Sai 2, com stdout vazio, se o papel é inválido, falta argumento, `tasks.md` ou `spec.md` não existe, a WP não está no `tasks.md`, a seção não está na spec ou `<link>/scripts/wp-check.sh` não existe (rode o `inventario.sh` para criar o link). Não crie nota com saída vazia.
+Sai 2, com stdout vazio, se o papel é inválido, falta argumento, `tasks.md` ou `spec.md` não existe, a WP não está no `tasks.md`, a seção da WP não está na spec (só para `builder` e `reviewer`; o `pouso` exige `spec.md` e a WP no `tasks.md`, mas dispensa a seção) ou `<link>/scripts/wp-check.sh` não existe (rode o `inventario.sh` para criar o link). Não crie nota com saída vazia.
 
 Exemplo, `tasks-Grom` (saída do `nota.sh builder`):
 
