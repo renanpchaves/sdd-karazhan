@@ -1,19 +1,7 @@
-# Tasks — 002-licoes-em-script
-
-<!--
-### WP-01 — <título>
-- Lane: planejado
-- Dono: Builder
-- Possui: <path/**, outro/arquivo.py>
-- Fora de escopo: <paths de outros donos>
-- Objetivo: <resultado, não receita>
-- Aceite: <critério binário>
-- Evidência: <o que volta como prova>
-- Depende de: <WP-NN ou nenhuma>
--->
+# Tasks done — 002-licoes-em-script
 
 ### WP-01 — raiz estável da skill no inventário
-- Lane: pronto
+- Lane: pronto (merge ca9a5d3 em feat/002-licoes-em-script)
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/inventario.sh, skills/sdd-karazhan/lib/common.sh, tests/lib.sh, tests/test_inventario.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/hooks/**, hooks/**, skills/sdd-karazhan/agents/**, skills/sdd-karazhan/scripts/wp-check.sh
@@ -23,7 +11,7 @@
 - Depende de: nenhuma
 
 ### WP-02 — nota do agente por script
-- Lane: pronto
+- Lane: pronto (merge 18e0d55 em feat/002-licoes-em-script)
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/nota.sh, tests/test_nota.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/tasks.sh, skills/sdd-karazhan/lib/common.sh, skills/sdd-karazhan/scripts/wp-check.sh
@@ -33,7 +21,7 @@
 - Depende de: WP-01
 
 ### WP-03 — recrutar e esperar por script
-- Lane: pronto
+- Lane: pronto (merge 451d1e1 em feat/002-licoes-em-script)
 - Dono: Builder
 - Possui: skills/sdd-karazhan/config.json, skills/sdd-karazhan/lib/maestri.sh, skills/sdd-karazhan/scripts/recrutar.sh, skills/sdd-karazhan/scripts/espera.sh, tests/test_recrutar.sh, tests/test_espera.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/common.sh, skills/sdd-karazhan/references/**, maestri real
@@ -43,7 +31,7 @@
 - Depende de: nenhuma
 
 ### WP-04 — documentação, migração e versão 0.1.4
-- Lane: pronto
+- Lane: pronto (merge 6a219ee em feat/002-licoes-em-script)
 - Dono: Builder
 - Possui: skills/sdd-karazhan/references/recrutamento.md, skills/sdd-karazhan/references/ciclo.md, README.md, CHANGELOG.md, .claude-plugin/**, tests/test_manifests.sh, tests/test_docs.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/agents/**, skills/sdd-karazhan/SKILL.md, skills/sdd-karazhan/references/convocacao.md

@@ -98,3 +98,6 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 ## 2026-12-08 · Orchestrator · rodada 1 da WP-04 reprovada; modo dos scripts novos
 - Reviewer achou `nota.sh`, `recrutar.sh` e `espera.sh` com modo 100644 no git, enquanto os demais scripts de `scripts/` são 100755; a prosa da WP-04 os chama direto. Correção na origem, não na prosa: o Git Manager marca os três como executáveis na feature (metadado, sem mudar conteúdo das WP-02 e WP-03 já aprovadas) e faz merge na WP-04.
 - Os outros dois pontos (pouso do `nota.sh` sem o bloco da WP e a seção da spec; seção ausente só sai 2 para builder e reviewer) são prosa que contradiz o comportamento real: dentro do critério. O mesmo Builder corrige (primeira reprovação).
+
+## 2026-12-08 · Orchestrator · pouso da 002: `testes: ausente` no --tudo
+- O `wp-check.sh --tudo` saiu 0 com `aceite: ok` (147/147) e `testes: ausente`: o wp-check não detecta runner genérico neste repo, cuja suíte é `bash tests/run.sh`. O Reviewer rodou `bash tests/run.sh` em separado (saída 0, 15/15). Bloqueio resolvido: a suíte do repo satisfaz o `testes: ok` do pouso. Mesmo cenário da 001. Melhoria possível depois: o wp-check reconhecer `tests/run.sh`.
