@@ -1,6 +1,6 @@
 # Ciclo
 
-Sete passos, sempre nesta ordem. Os scripts ficam em `scripts/` da skill: o Orchestrator resolve a raiz do plugin (`${CLAUDE_PLUGIN_ROOT}/skills/sdd-karazhan`, ou o diretório base informado ao carregar a skill) e passa **caminhos absolutos** a todo agente, inclusive ao Reviewer no Codex. Nos roles essa raiz é o placeholder `<SK>`, o único deles, preenchido ao criar o role do papel (`references/recrutamento.md`); o resto do que é de cada agente vai na nota `tasks-<Nome>`. Scripts rodam na raiz do repo alvo, salvo indicação.
+Sete passos, sempre nesta ordem. Os scripts ficam em `scripts/` da skill. A raiz que os agentes recebem é o link estável `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK` se definida), que o `inventario.sh` mantém apontado para a versão instalada; nunca o caminho do cache do plugin, que muda a cada versão. O Orchestrator passa **caminhos absolutos** sob o link a todo agente, inclusive ao Reviewer no Codex. Nos roles essa raiz é o placeholder `<SK>`, o único deles, preenchido ao criar o role do papel (`references/recrutamento.md`); o resto do que é de cada agente vai na nota `tasks-<Nome>`. Scripts rodam na raiz do repo alvo, salvo indicação.
 
 ## 1. Inventariar
 
@@ -13,6 +13,7 @@ scripts/pick-name.sh orch        # só se o You: não é nome do pool orch; no M
 
 - Preset sem entrada em `.claude/specs/karazhan.json`: faça a pergunta única (`references/recrutamento.md`) antes de convocar.
 - O script só coleta fatos. Não lê o pedido nem decide o time.
+- O `inventario.sh` também mantém o link `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK`) na raiz física da skill: cria se falta, troca se aponta para outra versão ou quebrou, e só avisa em stderr se o caminho existe e não é link. Roles, notas e delegações levam caminhos sob o link (`<link>/scripts/wp-check.sh`), que sobrevivem à troca de versão do plugin.
 - Nome e role do Orchestrator (`references/recrutamento.md`): se o `You:` de `maestri list` já é um nome do pool `orch` (sem diferenciar maiúsculas), use-o; senão sorteie com `pick-name.sh orch` e, no Maestri, renomeie-se com `maestri arrange "<nome atual>" --name "<Nome>"` (sem reinício), avisando o usuário numa linha e usando o nome devolvido se vier `#2`. Garanta o role global `Orchestrator` (criação: seção Roles). Sem a linha `Orchestrator: <Nome> — role Orchestrator: atribuído|recusado (usuário, <data>)` em `.claude/specs/equipe.md` (acima da tabela; crie o arquivo como o `scaffold.sh` se faltar), pergunte uma vez: o role só se atribui pelo app (o Maestri recusa em si mesmo; reinicia o terminal). Registre `atribuído` assim que ele disser que vai atribuir, `recusado` se negar; "depois" não registra. Com a linha, não pergunte. Sem o role, siga. Modo subagente: só o sorteio.
 
 ## 2. Decidir
