@@ -43,11 +43,11 @@
 - Depende de: nenhuma
 
 ### WP-04 — documentação, migração e versão 0.1.4
-- Lane: fazendo
+- Lane: pronto
 - Dono: Builder
 - Possui: skills/sdd-karazhan/references/recrutamento.md, skills/sdd-karazhan/references/ciclo.md, README.md, CHANGELOG.md, .claude-plugin/**, tests/test_manifests.sh, tests/test_docs.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/agents/**, skills/sdd-karazhan/SKILL.md, skills/sdd-karazhan/references/convocacao.md
 - Objetivo: a prosa passa a usar os três scripts e a raiz estável; versão 0.1.4.
 - Aceite: `tests/aceite/test_wp04_docs_versao.py` passa inteiro e `bash tests/run.sh` sai 0 (contrato na seção da spec).
-- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: reprovada (Reviewer, 97e4ca1): nota.sh, recrutar.sh e espera.sh com modo 100644 (corrigido na feature pelo Git Manager, modo 100755 como os demais scripts); prosa do pouso do nota.sh diverge da saída e da validação reais (recrutamento.md:179 e 188, README.md:137, CHANGELOG.md:10)
+- Evidência: saída do pytest do oráculo e linhas finais de `bash tests/run.sh`. · rodada 1: reprovada (Reviewer, 97e4ca1): nota.sh, recrutar.sh e espera.sh com modo 100644 (corrigido na feature pelo Git Manager, modo 100755 como os demais scripts); prosa do pouso do nota.sh diverge da saída e da validação reais (recrutamento.md:179 e 188, README.md:137, CHANGELOG.md:10) · rodada 2: aprovada (Reviewer, 66be305; aceite 147/147 com regressão, run.sh 15/15)
 - Depende de: WP-01, WP-02, WP-03
