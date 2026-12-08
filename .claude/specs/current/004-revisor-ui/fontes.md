@@ -72,8 +72,15 @@ Pesquisa feita em 2026-12-08. Os números `[Fn]` são citados no `principios-ui.
 - [F42] NN/g. *Design Critiques: Encourage a Positive Culture to Improve Products* (crítica amarrada a objetivos, não a gosto; facilitador; escopo combinado antes). https://www.nngroup.com/articles/design-critiques/
 - [F43] Playwright. *Visual comparisons* (`toHaveScreenshot`, máscaras, limiar). https://playwright.dev/docs/test-snapshots
 
+## E-mail e relatório HTML (fechamento de 2026-12-08)
+
+- [F44] Adobe Experience League (Marketo Engage). *Design accessible content* (`role="presentation"` só em tabela de layout; `lang` no `<html>`). https://experienceleague.adobe.com/en/docs/marketo/using/product-docs/email-marketing/email-designer/accessible-content
+- [F45] UW–Madison Information Technology. *HTML email accessibility and usability*. https://it.wisc.edu/learn/make-it-accessible/html-email-accessibility-and-usability/
+- [F46] Litmus. *Build Accessible Emails: How to Make Your Code More Accessible* (secundária, de fornecedor; texto puro, tema escuro). https://www.litmus.com/blog/7-simple-tricks-to-make-your-email-code-more-accessible
+- [F47] Can I email (tabelas de suporte a HTML e CSS por cliente de e-mail): https://www.caniemail.com/features/css-variables/ · https://www.caniemail.com/features/html-style/ · https://www.caniemail.com/features/css-position/ · https://www.caniemail.com/features/css-display/
+
 ## Notas sobre as fontes
 
 - WCAG 2.2 é a referência técnica atual. A WCAG 3 continua rascunho em 2026-12-08 [F4], e a lei ainda cita WCAG 2.1 AA nos EUA [F10] e na referência harmonizada da UE [F9]; a NBR 17225 já segue a 2.2 [F11]. Como a 2.2 contém a 2.1, revisar contra 2.2 AA cobre as três.
 - Os números de cobertura de teste automático [F14] são do próprio fornecedor. O GOV.UK [F13] chega à mesma conclusão sem número: ferramenta automática não basta.
-- As datas e percentuais de fontes secundárias ([F22], [F36]) não foram conferidos nos originais.
+- As datas e percentuais de fontes secundárias ([F22], [F36], [F46]) não foram conferidos nos originais. Algumas páginas do Can I email [F47] têm meses ou anos sem atualização: conferir a página viva antes de decidir por um cliente.

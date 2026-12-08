@@ -1,10 +1,10 @@
-# Princípios do revisor de UI/UX
+# Princípios do UIUX Reviewer
 
-Rascunho de 2026-12-08, para o usuário aprovar. Depois de aprovado, vira `skills/sdd-karazhan/references/principios-ui.md` (WP-03 da spec). O papel aparece aqui como **Design Reviewer**, o nome recomendado; o nome final é a pergunta 1 da spec. Fontes: `[Sn]` são as três skills instaladas e `[Fn]` as fontes web, ambas em `fontes.md`.
+Fechado com as respostas do usuário em 2026-12-08. Vira `skills/sdd-karazhan/references/principios-ui.md` (WP-04 da spec). O papel é o **UIUX Reviewer**. Fontes: `[Sn]` são as três skills instaladas e `[Fn]` as fontes web, ambas em `fontes.md`.
 
 ## 1. Para que serve
 
-O revisor de UI/UX responde a uma pergunta: **esta mudança deixa a interface pior para quem a usa, ou fora do que a spec e o sistema do projeto pedem?** Ele não substitui o Reviewer de código (correção e requisito, em Codex). Ele olha o que o Reviewer de código não olha: a interface renderizada, os estados, o texto da tela, a acessibilidade e a coerência com o sistema de design do repo.
+O UIUX Reviewer responde a uma pergunta: **esta mudança deixa a interface (tela, relatório HTML ou e-mail HTML) pior para quem a usa, ou fora do que a spec e o sistema do projeto pedem?** Ele não substitui o Reviewer de código (correção e requisito, em Codex). Ele olha o que o Reviewer de código não olha: a interface renderizada, os estados, o texto da tela, a acessibilidade e a coerência com o sistema de design do repo.
 
 Três ideias guiam o papel:
 
@@ -34,7 +34,7 @@ Antes de revisar, o revisor nomeia o modo da tela, com a classificação do impe
 | Persuade | o visitante decide e age | landing page, página de produto, campanha | uma ideia própria do assunto, hierarquia forte, anti-template [S2, S3] |
 | Experience | o visitante está dentro da obra | portfólio, galeria | o artefato lidera, a interface recua |
 
-A maioria dos projetos de TI deste usuário é Operate ou Read (painéis, relatórios, e-mails, ferramentas internas). Nesses modos, "parecer comum" não é defeito: a ferramenta deve sumir dentro da tarefa [S1 operate.md]. As regras de landing page do design-taste-frontend não valem em Operate, por declaração da própria skill [S2, "Not dashboards"]; para telas de app vale o `app-screens.md` dela [S2 §13].
+A maioria dos projetos de TI deste usuário é Operate ou Read (painéis, relatórios, e-mails, ferramentas internas). Relatório HTML e e-mail HTML são Read, com as regras do bloco O. Nesses modos, "parecer comum" não é defeito: a ferramenta deve sumir dentro da tarefa [S1 operate.md]. As regras de landing page do design-taste-frontend não valem em Operate, por declaração da própria skill [S2, "Not dashboards"]; para telas de app vale o `app-screens.md` dela [S2 §13].
 
 ## 4. Bloqueio ou sugestão
 
@@ -48,7 +48,7 @@ Só estes cinco casos, sempre com regra citada e passo de reprodução:
 - **B4. Deriva do sistema do projeto:** a WP ignora um token, componente ou padrão que o repo já tem para aquilo (cor fixa onde há token, botão novo onde há o componente, outro raio, outro conjunto de ícones) [S1 polish.md, "Establish the system"].
 - **B5. Conteúdo falso ou enganoso** entregue como real: lorem, "Acme", "John Doe", número inventado como se fosse dado, prova social inventada, padrão enganoso (botão de recusa escondido, cancelamento mais difícil que adesão) [S2 §9.D, F37, F38].
 
-Com a spec marcada `anti-template: estrito` (seção 7), os itens da seção 6.L também bloqueiam.
+Com a spec marcada `anti-template: estrito` (seção 7), os itens da seção 6.L também bloqueiam. Sem essa marca, eles são sempre sugestão (decisão do usuário, 2026-12-08).
 
 ### 4.2 Sugere (`observações:`, não reprova)
 
@@ -62,6 +62,13 @@ Todo o resto: P2 e P3, gosto, oportunidade de ousadia ou de calma, tells de temp
 - Aprovar item que exige renderização sem ter renderizado (seção 5.3).
 
 ## 5. Método
+
+### 5.0 Quando revisa e o que bloqueia
+
+- Na spec: só conselho (`spec-ui: ok|lacunas`). Nunca bloqueia o checkpoint.
+- Na WP: depois do `ok` do Reviewer de código, bloqueia pelos casos B1 a B5.
+- No pouso do andar: só quando `ui: sim`; bloqueia pelos mesmos casos.
+- Nova rodada depois de uma reprovação: confere **só o que reprovou**. Duas rodadas sem resolver: o parecer sai `bloqueado`, com a lista do que segue aberto, e o Orchestrator escala ao usuário.
 
 ### 5.1 Ordem das passadas
 
@@ -80,7 +87,8 @@ O revisor forma o próprio juízo antes de ler a saída de ferramentas automáti
 
 ### 5.2 Ferramentas
 
-- Com app rodando: Playwright (o plugin MCP do Claude Code, ou `npx playwright` no worktree) para navegar, redimensionar, emular `reduced-motion` e tema, tirar captura e injetar o axe. No modo Orca, o navegador embutido do Orca serve para o mesmo fim (ponto de integração com a 003). Capturas vão para fora do repo: `$TMPDIR/sdd-ui/<slug>/WP-NN/<viewport>-<estado>.png`, citadas no parecer.
+- Com app rodando: no modo Orca, o navegador embutido do Orca; nos outros modos, ou como alternativa, o Playwright (plugin MCP do Claude Code ou `npx playwright` no worktree `ui`). Serve para navegar, redimensionar, emular `reduced-motion` e tema, tirar captura e injetar o axe.
+- Relatório e e-mail: gerar com os dados de teste da seção `## UI` (nunca enviar e-mail de verdade), abrir o `.html` no mesmo navegador e seguir o bloco O. Capturas vão para fora do repo: `$TMPDIR/sdd-ui/<slug>/WP-NN/<viewport>-<estado>.png`, citadas no parecer.
 - Sem app rodando: leitura do código, dos tokens e do CSS, e contraste calculado dos pares de cor declarados.
 - Teste visual automatizado (`toHaveScreenshot` [F43]) e checagem axe no oráculo `tests/aceite/` são do Architect, quando a spec pedir; o revisor só os roda e lê.
 
@@ -270,9 +278,27 @@ Remover os tells não basta: uma página sem eles e sem nada no lugar é um temp
 | N1 | Sem salto de layout quando chega dado, imagem ou fonte (espaço reservado) | S; B (B2) se faz clicar no lugar errado | S2 §6.D, S1 polish.md |
 | N2 | Resposta à interação em até ~400 ms ou retorno visual imediato | S | F22 (Doherty), F20 |
 
+### O. E-mail e relatório HTML
+
+Os projetos de TI do usuário entregam muita interface assim, e o usuário pediu que conte muito. Cliente de e-mail não é navegador: o suporte a CSS varia por cliente (variáveis CSS, `position`, `<style>` e `display` falham ou funcionam pela metade no Gmail e no Outlook) [F47], e o tema escuro do cliente pode inverter as cores sem pedir [F45, F46].
+
+| ID | Verificação | Classe | Fonte |
+|---|---|---|---|
+| O1 | `lang` (pt-BR) no `<html>` do e-mail e do relatório | B (B1) | F1 3.1.1, F45 |
+| O2 | Tabelas de layout com `role="presentation"` em todas, inclusive as aninhadas; tabela de dados sem ele e com `<th>` e `scope` | B (B1) | F1 1.3.1, F44, F45 |
+| O3 | Parte em texto puro (`multipart/alternative`) com o mesmo conteúdo e as mesmas ações do HTML | B (B2) se falta; S se diverge | F44, F46 |
+| O4 | Com imagens desligadas, a mensagem continua legível e a ação continua visível; imagem com `alt` útil, decorativa com `alt=""`; nenhum texto importante só dentro de imagem | B (B1) | F1 1.1.1, F44 |
+| O5 | Contraste ≥ 4,5:1 com folga, porque o tema escuro do cliente pode mudar as cores; logo e texto sobre fundo transparente testados em fundo escuro | B (B1) abaixo de 4,5:1; S para a folga | F1 1.4.3, F46 |
+| O6 | Largura de leitura de 600 a 640 px no desktop e legível a 375 px sem rolagem horizontal; corpo ≥ 16 px, 14 px só em texto secundário | B (B3) nos tamanhos da spec; S nos demais | S1 harden.md, F28 |
+| O7 | Só CSS que os clientes da spec suportam (estilo inline quando o cliente ignora `<style>`); nada depende de variável CSS, `position` ou JavaScript | B (B2) se quebra num cliente da spec; senão S | F47 |
+| O8 | Assunto e primeira linha visível (pré-cabeçalho) dizem do que se trata; link com texto que faz sentido fora do contexto (não "clique aqui") | S; B (B1) para link sem nome | F1 2.4.4, S1 clarify.md |
+| O9 | Relatório: tabela com cabeçalho fixo de sentido, números à direita em algarismos tabulares, unidade e período explícitos, total que bate com as linhas, data e hora de geração | B (B2/B5) se o total não bate; S nos demais | S2 app-screens.md §11 e §13 |
+| O10 | Relatório vazio ou sem dado no período diz isso numa frase, no lugar da tabela, com o período consultado | B (B3) se a spec pede; S nos demais | F19 |
+| O11 | Relatório impresso ou em PDF: quebra de página não corta linha de tabela; cabeçalho da tabela se repete | S | S1 adapt.md (Print Adaptation) |
+
 ## 7. O contrato de UI na spec
 
-O revisor revisa contra a seção `## UI` que o Architect escreve em toda spec com `ui: sim`. Sem ela, o parecer da spec (spec.md, seção "Lugar no ciclo") devolve `lacunas`. Campos:
+O UIUX Reviewer revisa contra a seção `## UI` que o Architect escreve em toda spec com `ui: sim`. Sem ela, o parecer da spec (`spec.md`, D2 (a)) devolve `lacunas`, que é só conselho. Campos:
 
 ```
 ## UI
@@ -285,6 +311,7 @@ O revisor revisa contra a seção `## UI` que o Architect escreve em toda spec c
 - Acessibilidade: WCAG 2.2 AA <+ exceções aprovadas pelo usuário>
 - Anti-template: padrão | estrito
 - Rodar: <comando, porta, dados de teste> | sem render (<motivo>)
+- E-mail e relatório: <comando que gera o .html com dados de teste> · clientes de e-mail: <ex.: Outlook desktop, Outlook web, Gmail> · PDF: sim|não
 ```
 
 ## 8. Conflitos entre as três skills
@@ -302,7 +329,7 @@ As skills discordam em pontos concretos. O revisor não reprova por nenhum deles
 
 ## 9. Parecer
 
-O revisor não grava arquivo. O parecer volta no bloco de retorno do role (proposta de `agents/` na spec), e o Orchestrator anota os defeitos no `- Evidência:` da WP, como faz com o Reviewer de código.
+O revisor não grava arquivo. O parecer volta no bloco de retorno do role (`agents/uiux-reviewer.md`); no modo Orca, pelo `worker_done` descrito em `references/orca.md`. O Orchestrator anota os defeitos no `- Evidência:` da WP, como faz com o Reviewer de código.
 
 ```
 status: ok|falha|bloqueado
