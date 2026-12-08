@@ -94,3 +94,7 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 
 ## 2026-12-07 · Orchestrator · critério restrito na rodada 3 da WP-03
 - Mesma regra da WP-01: a partir da rodada 3, a WP-03 só reprova por critério do aceite que falhe; outros casos de borda vão em observações. Motivo: o contrato é fechado e as rodadas 1 e 2 já trataram os casos dentro dele.
+
+## 2026-12-08 · Orchestrator · rodada 1 da WP-04 reprovada; modo dos scripts novos
+- Reviewer achou `nota.sh`, `recrutar.sh` e `espera.sh` com modo 100644 no git, enquanto os demais scripts de `scripts/` são 100755; a prosa da WP-04 os chama direto. Correção na origem, não na prosa: o Git Manager marca os três como executáveis na feature (metadado, sem mudar conteúdo das WP-02 e WP-03 já aprovadas) e faz merge na WP-04.
+- Os outros dois pontos (pouso do `nota.sh` sem o bloco da WP e a seção da spec; seção ausente só sai 2 para builder e reviewer) são prosa que contradiz o comportamento real: dentro do critério. O mesmo Builder corrige (primeira reprovação).
