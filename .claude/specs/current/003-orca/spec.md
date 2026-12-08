@@ -10,7 +10,7 @@ Fazer o sdd-karazhan rodar o time completo dentro do Orca: Builder em Claude e R
 
 - **Base: `feat/002-licoes-em-script` (bdc23f3, plugin 0.1.4), não `main`.** A 002 está pousada e ainda sem merge em main. Ela traz `recrutar.sh`, `espera.sh`, `nota.sh`, `lib/maestri.sh`, o link estável `SDD_SK_LINK` e a tabela `maestri` do `config.json`, e esta spec depende de tudo isso. Decisão do usuário: a 003 fica empilhada na `feat/002-licoes-em-script`, sem esperar o merge da 002 em main. Este worktree já está rebaseado nela.
 - Levantamento dos usos e mapa completo: `levantamento.md`, nesta pasta. Resumo: 35 arquivos e 247 ocorrências de "maestri" na base 002. Os subcomandos mais usados são `list` (21), `note` (15), `role` (12), `arrange` (7), `recruit` (5), `check` (5) e `preset list` (4).
-- O Reviewer **tem** de ser Codex, por decisão do usuário. Para isso, um worker Codex precisa conseguir rodar `orca orchestration send` dentro do sandbox; sem isso o Reviewer não manda o `worker_done`. O usuário tem quase certeza de que funciona, e o coordenador está testando com um worker Codex (2026-12-08). O resultado é pré-condição da WP-03 (pergunta em aberto A).
+- O Reviewer **tem** de ser Codex, por decisão do usuário. Para isso, um worker Codex precisa conseguir rodar `orca orchestration send` dentro do sandbox; sem isso o Reviewer não manda o `worker_done`. O mesmo vale para o Git Manager, que também passa a ser Codex (D3). Um teste do coordenador em modo full-access (YOLO) funcionou com `status`, `ask` e `check`, mas não vale, porque o modo permitido é "Approve for me" (D5). O coordenador repete o teste em "Approve for me" assim que o usuário trocar a configuração. O resultado é pré-condição da WP-03 (pergunta em aberto A).
 
 ## Dentro
 - skills/sdd-karazhan/lib/common.sh
@@ -71,7 +71,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - Alternativa rejeitada: remover o Maestri já na 003. Seria mais barato de manter, mas o PLANO deixa o Maestri como reserva até o piloto passar.
 - Na documentação, o Maestri aparece como "modo legado, ainda suportado", depois do Orca (WP-06).
 
-### D3. Builder em Claude e Reviewer em Codex como workers do Orca (aprovada)
+### D3. Builder em Claude, Reviewer e Git Manager em Codex como workers do Orca (aprovada; Git Manager em Codex desde 2026-12-08)
 
 - O Orchestrator é a sessão do usuário no Orca, que vira coordenador. Cada andar abre um Run: `orca orchestration run-create --environment local --objective "NNN-slug"`, no passo 5 do ciclo.
 - Todo terminal da folha vira um worker: `orca orchestration worker-start --environment local --spec-file <arquivo> --agent <claude|codex> --worktree path:<worktree> --task-title "NNN WP-NN <Papel>" --display-name "<Nome> · <Papel>" --json`. O `dispatchId` da resposta vai para `equipe.md`.
@@ -81,13 +81,15 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   3. o bloco "Retorno no Orca", copiado literalmente de `references/orca.md`. Por decisão do usuário, o bloco fica em `references/` e não nos `agents/*.md`, por causa do limite de 250 palavras; cada role leva só uma linha apontando para ele.
 - O role deixa de ser global. **Não há `role create/write/delete` no Orca**, e a pergunta e a migração de roles globais somem neste modo.
 - Builder: sempre `--agent claude`. Reviewer: sempre `--agent codex`. Para o usuário, o Reviewer em Codex é requisito, não preferência.
+- Git Manager: sempre `--agent codex` no modo Orca (mudança do usuário, 2026-12-08). A tarefa é mecânica, e o Orchestrator passa instruções explícitas na nota. Como subagente não pode ser Codex, no modo Orca o Git Manager é sempre worker, também na Pequena, em que hoje é subagente (pergunta E). Nos modos Maestri e subagente nada muda.
+- O papel define o agente por uma tabela em `config.json` (`orca.papeis`: papel → família/tier), e não por código. Ponto de integração com a spec 004: o UIUX Reviewer entra como `claude/capaz`, só com uma linha na tabela. A 003 não mexe na 004.
 - Contingência, nunca padrão: se o Codex não estiver em `orca agent installed`, ou se não conseguir rodar `orca` no sandbox, a folha mostra `Reviewer: NÃO CONVOCADO (sem Codex)` e pergunta ao usuário. Só com o sim explícito dele o Reviewer sobe como `--agent claude`, em modelo diferente do Builder, e a degradação vai para `decisoes.md`. O `recrutar.sh` nunca troca o agente do Reviewer sozinho.
-- Modelo e esforço: a skill nunca escolhe sozinha. `karazhan.json` ganha a chave `orca.tiers`, com a mesma pergunta única do `preset list`, feita uma vez por máquina sobre `orca agent models`. Por exemplo, `{"claude/capaz": {"model": "<id>", "effort": "high"}}`. Tier sem entrada não passa `--model` e usa o padrão do agente. O nome do preset é trocado por `agente/tier` em `equipe.md`. Aprovado pelo usuário.
+- Modelo e esforço: a skill nunca escolhe sozinha. `karazhan.json` ganha a chave `orca.tiers`, com a mesma pergunta única do `preset list`, feita uma vez por máquina sobre `orca agent models`. Por exemplo, `{"claude/capaz": {"model": "<id>", "effort": "high"}}`. Padrão do Git Manager (`codex/barato`): `gpt-6.2-sol` com esforço `low`. A alternativa mais barata é `gpt-6-luna`; `gpt-6.2-luna` não existe (conferido com `orca agent models --agent codex` em 2026-12-08, em que `gpt-6.2-sol` é o padrão do Codex e aceita `low`). A escolha final é a pergunta F. Tier sem entrada não passa `--model` e usa o padrão do agente. O nome do preset é trocado por `agente/tier` em `equipe.md`. Aprovado pelo usuário.
 - Retorno: o worker termina com `orca orchestration send --type worker_done --outcome succeeded --body-file <bloco fixo>`. O bloco fixo de cada role não muda; o que muda é o canal. Bloqueio vai por `--type escalation` e pergunta por `orca orchestration ask`. O Orchestrator não faz polling: o Orca o acorda.
 - Nota reescrita (Reviewer a cada WP, Builder depois da caracterização): `scripts/delegar.sh` manda a nova nota com `orca orchestration send --to dispatch:<id> --type handoff --subject "WP-NN" --body-file <nota>`. Worker já parado recebe isso como Task de continuação, no mesmo worker e no mesmo worktree.
 - Dependências entre WPs: o campo `Depende de` **não** vira `--deps`. O Orca libera o dependente mesmo quando a WP volta com defeito, e aqui só o `aprovado` do Reviewer libera a próxima onda. O Orchestrator inicia a onda seguinte sozinho, como hoje.
 - Dispensar: com o ok do usuário, `worker-stop --dispatch <id>` (worker ativo) ou `worker-release --dispatch <id>` (parado). Não há nota a apagar. Regra dos dois erros: o Builder antigo recebe `send --interrupt` com "pare de editar"; o novo é outro `worker-start` no mesmo worktree.
-- Architect terminal e Git Manager terminal (Grande): workers `--agent claude` com `--worktree current`, que é o checkout do Orchestrator. A descoberta com o Architect acontece na aba do worker, que o usuário abre no Orca.
+- Architect terminal (`--agent claude`) e Git Manager (`--agent codex`): workers com `--worktree current`, que é o checkout do Orchestrator. A descoberta com o Architect acontece na aba do worker, que o usuário abre no Orca.
 - Painel: `painel.sh --publicar` no modo Orca grava `.claude/specs/painel.md` (como no modo subagente) e põe uma linha de status no card com `orca worktree set --worktree current --comment "<NNN-slug: onda N, X/Y pronto>"`.
 - Nome do Orchestrator: no Orca não há `You:` nem `arrange`. O nome sai do `equipe.md` ou do `pick-name.sh orch`, sem renomear nada. A linha `role Orchestrator: atribuído|recusado` não se aplica.
 - Hooks, trust e permissões: o usuário respondeu "hooks no worker é sempre o padrão, dont trust, com /permissions pra permitir approve for me". Leitura adotada, a do coordenador:
@@ -113,6 +115,21 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - Guardas: `path-guard` e `bash-guard` valem para o Builder Claude no Orca, porque o worker Claude usa `~/.claude` (`ORCA_CLAUDE_CONFIG_DIR`) e carrega o plugin. Isso foi conferido nesta sessão, que lista a skill `sdd-karazhan`. O `.sdd-role` e o `pre-commit` não dependem do caminho do worktree.
 - Pouso: remover worktree só com o ok do usuário, com `orca worktree rm --worktree <selector>`, no lugar de `git worktree remove`.
 - O Git Manager continua dono do git: só ele roda `worktree.sh`.
+
+### D5. Permissões dos workers: nunca full-access (mudança do usuário, 2026-12-08)
+
+- Nenhum worker roda em YOLO/full-access. O Orca abria o Codex, por padrão, com `--dangerously-bypass-approvals-and-sandbox`. O modo de permissão é escolhido por agente em Settings > Agents, com três opções: own, Approve for me e full-access.
+- Regra: o Codex roda sempre em **"Approve for me"**. O `codex --help` desta máquina descreve o `--approve-for-me` como sandbox `workspace-write` com revisão automática dos pedidos de aprovação.
+- O `worker-start` não tem flag de permissão (conferido no help): o worker segue a configuração do usuário no Orca. Por isso a regra é **pré-requisito do usuário**, documentado em `references/orca.md` (WP-04) e no README (WP-06). A skill nunca grava essa configuração.
+- O `recrutar.sh` nunca passa `--dangerously-bypass-approvals-and-sandbox` nem `--dangerously-bypass-hook-trust`, nem por `--model` nem por nenhum outro argumento.
+- Claude: também nunca full-access. O que o Builder precisa fazer sem parar é liberado por `/permissions` (D3, pergunta D).
+- Hooks: continua valendo "nada de confiar automaticamente". Os dois hooks do impeccable o usuário já confiou à mão. A skill não confia hook por ninguém, nem com `--dangerously-bypass-hook-trust`.
+- Risco: em sandbox `workspace-write`, o Git Manager pode precisar de aprovação para coisas que hoje faz sem parar:
+  - o merge;
+  - escrever fora do worktree dele, por exemplo no `.git` comum (objetos, refs e `worktrees/<nome>`);
+  - mexer nos worktrees das WPs (`git -C <wt> commit`, `checkout --detach` do worktree do Reviewer) e criá-los com `orca worktree create`.
+
+  Se o revisor automático do "Approve for me" barrar essas escritas, cada passo do git vira aprovação na aba. O teste da pergunta A precisa cobrir também um commit e um merge feitos pelo Git Manager em worktree de WP.
 
 ## Regras comuns
 
@@ -161,7 +178,10 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - Objetivo: `recrutar.sh` ganha o ramo Orca (D3). Ele monta a `--spec-file` (role com `<SK>`, nota e bloco de retorno), chama `worker-start` com `--agent` pela família do papel e `--model`/`--effort` de `karazhan.json`, e imprime o nome e o `dispatchId`. `scripts/delegar.sh <dispatchId> --nota <arquivo>` faz o `send --type handoff`. O ramo Maestri do `recrutar.sh` não muda.
 - Possui: `skills/sdd-karazhan/scripts/recrutar.sh`, `skills/sdd-karazhan/scripts/delegar.sh`, `skills/sdd-karazhan/config.json`, `tests/test_recrutar.sh`, `tests/test_delegar.sh`.
 - Aceite:
-  - Builder sai com `--agent claude` e Reviewer com `--agent codex`;
+  - Builder sai com `--agent claude`, e Reviewer e Git Manager com `--agent codex`;
+  - o agente de cada papel vem de `orca.papeis` no `config.json`, e um papel novo nessa tabela (como o UIUX Reviewer da 004) é recrutado sem mudar código;
+  - Git Manager sem entrada em `orca.tiers` não passa `--model`; com `codex/barato` = `gpt-6.2-sol`/`low`, passa `--model gpt-6.2-sol --effort low`;
+  - o argv do `worker-start` nunca contém `--dangerously-bypass-approvals-and-sandbox` nem `--dangerously-bypass-hook-trust`;
   - a spec-file começa pelo role com `<SK>` trocado e contém a nota literal;
   - tier sem entrada não passa `--model`;
   - `--display-name "<Nome> · <Papel>"`;
@@ -184,6 +204,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - Aceite:
   - cada `agents/*.md` cita os três modos e aponta para `references/orca.md`;
   - `references/orca.md` tem o bloco "Retorno no Orca" e diz que hooks ficam no padrão e que trust nunca é aceito por tecla;
+  - `references/orca.md` traz o pré-requisito de permissão (D5): Codex em "Approve for me", nunca full-access, e onde trocar no Orca (Settings > Agents);
   - os limites de palavras continuam;
   - `painel.sh` no modo Orca não chama o `maestri` e chama `orca worktree set --comment`.
 - Depende de: WP-01.
@@ -192,7 +213,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 
 - Objetivo:
   - `SKILL.md`: a seção "Antes de tudo" passa a usar `sdd_modo`, e a descrição põe o Orca primeiro e cita os dois como gatilho (Orca e Maestri).
-  - `ciclo.md`, `recrutamento.md` (nova seção "Modo Orca", primeiro, com a tabela do `levantamento.md`), `convocacao.md` e `painel.md`.
+  - `ciclo.md`, `recrutamento.md` (nova seção "Modo Orca", primeiro, com a tabela do `levantamento.md`), `convocacao.md` (no modo Orca, Git Manager codex/barato e sempre worker) e `painel.md`.
   - CHANGELOG com a migração e plugin em 0.2.0 (decisão do usuário).
   - `scaffold.sh`: o `karazhan.json` novo ganha a chave `orca`.
 - Possui: `skills/sdd-karazhan/SKILL.md`, `skills/sdd-karazhan/references/ciclo.md`, `skills/sdd-karazhan/references/recrutamento.md`, `skills/sdd-karazhan/references/convocacao.md`, `skills/sdd-karazhan/references/painel.md`, `skills/sdd-karazhan/scripts/scaffold.sh`, `CHANGELOG.md`, `.claude-plugin/**`, `tests/test_docs.sh`, `tests/test_manifests.sh`.
@@ -218,6 +239,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - o Maestri aparece como legado e suportado;
   - o subagente aparece como reserva;
   - os requisitos citam `orca`;
+  - os requisitos dizem que o Codex roda em "Approve for me" e nunca em full-access (D5);
   - o README cita `references/orca.md`.
 - Depende de: WP-05 (a prosa da skill que o README resume).
 
@@ -239,18 +261,22 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 6. **Maestri:** congelado até a Fase 4 da migração; não sai na 003 (D2).
 7. **Retorno no Orca:** o bloco vai para `references/orca.md` (WP-04).
 8. **Versão:** 0.2.0.
+- **Mudança da segunda rodada:**
+  - Git Manager em Codex (D3), com padrão `gpt-6.2-sol`/`low` em `orca.tiers` e a alternativa `gpt-6-luna`.
+  - Workers nunca em full-access; Codex sempre em "Approve for me" (D5).
+  - Hooks: os dois do impeccable foram confiados à mão, e a regra segue sem confiança automática.
+  - Ponto de integração: o UIUX Reviewer da 004 roda em Claude, tier capaz.
 - **Extra:** o README põe o Orca primeiro, o Maestri como modo legado ainda suportado e o subagente como reserva (WP-06).
 - D1 a D4: aprovadas como estavam no rascunho ("de resto: concordo").
 
 ## Perguntas em aberto
 
-A. **Codex no sandbox:** qual foi o resultado do teste do coordenador? Se o Codex não roda `orca`, a WP-03 fica bloqueada, e a contingência em Claude só vale com o sim do usuário.
+A. **Codex no sandbox, em "Approve for me":**
+   - Situação: o teste em full-access funcionou (`status`, `ask`, `check`), mas não vale. O coordenador repete em "Approve for me" quando o usuário trocar a configuração.
+   - O teste precisa cobrir dois casos: o Reviewer mandando `worker_done`, e o Git Manager fazendo commit e merge em worktree de WP (risco em D5).
+   - Se o Codex não rodar `orca`, a WP-03 fica bloqueada, e a contingência em Claude só vale com o sim do usuário.
 
-B. **Permissões do Codex:** o `/permissions` é do Claude Code. O Reviewer Codex precisa rodar `wp-check.sh`, `pytest` e `orca orchestration send` sem parar. Duas opções:
-   - o usuário configura a política de aprovação do Codex dele por conta própria, e a skill só documenta;
-   - o usuário aprova cada comando na aba do Reviewer.
-
-   O modo de aprovação do Codex não foi conferido nesta spec.
+B. ~~Permissões do Codex~~ **respondida em 2026-12-08:** o Codex roda sempre em "Approve for me", e o que o revisor automático não liberar o usuário aprova na aba (D5).
 
 C. **Trust de pasta do Claude num worktree novo do Orca** (`~/orca/workspaces/<repo>/<nome>`): na tela "trust this folder?", "não confiar" fecha o Claude. Leitura proposta: o "dont trust" vale para os hooks do Codex ("Continue without trusting"); a confiança na pasta do worktree o usuário dá na aba, uma vez por worktree (ou o Orca já resolve, a conferir no piloto). Confirma?
 
@@ -263,3 +289,7 @@ D. **Regras sugeridas de `/permissions`:** proposta para o Builder, só document
    - `Bash(bash tests/run.sh)`.
 
    As edições já ficam presas aos paths da WP pelo `path-guard`. Quer outra lista, ou que a skill não sugira nenhuma?
+
+E. **Git Manager na Pequena:** no modo Orca, o Git Manager vira worker Codex também na Pequena, em que hoje é subagente Claude, porque subagente não pode ser Codex. Confirma, ou na Pequena ele segue subagente Claude?
+
+F. **Modelo do Git Manager:** `gpt-6.2-sol` com `low` (padrão proposto) ou `gpt-6-luna` (mais barato)? A resposta entra na pergunta única de `orca.tiers`.

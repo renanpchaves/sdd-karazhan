@@ -1,6 +1,6 @@
 # Plan — 003-orca
 
-Spec aprovada pelo usuário em 2026-12-08. Pendente: o teste do Codex no sandbox (pergunta A) e as perguntas B a D.
+Spec aprovada pelo usuário em 2026-12-08. Pendente: o teste do Codex em "Approve for me" (pergunta A) e as perguntas C a F. Risco novo: o Git Manager Codex em sandbox pode precisar de aprovação para merge e escrita no .git comum (D5).
 
 ## Ordem
 
