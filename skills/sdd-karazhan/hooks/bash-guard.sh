@@ -47,6 +47,9 @@ top="$(guard_raiz "$cwd")"
 role_file="$top/.sdd-role"
 [ -f "$role_file" ] || exit 0
 role="$(guard_role "$role_file")"
+# rev (Reviewer) e ui (UIUX Reviewer) não escrevem no worktree; o resto segue as regras do Builder.
+case "$role" in ui) quem="UIUX Reviewer" ;; *) quem="Reviewer" ;; esac
+revisor() { [ "$role" = "rev" ] || [ "$role" = "ui" ]; }
 wp="$(guard_campo "$role_file" wp)"
 comando_bash="$(campo_json .tool_input.command)"
 [ -n "$comando_bash" ] || exit 0
@@ -571,8 +574,8 @@ EOT
 
 # bloqueia <rc> <rel>: mensagem do role e exit 2 (rc 0 volta).
 bloqueia() {
-  if [ "$role" = "rev" ]; then
-    echo "bash-guard: Reviewer não edita arquivos: $2" >&2
+  if revisor; then
+    echo "bash-guard: $quem não edita arquivos: $2" >&2
     exit 2
   fi
   case "$1" in
@@ -594,7 +597,7 @@ verifica_glob() {
     if ! sobe_dir && temporario "$pre/"; then return 0; fi
     bloqueia 3 "$(literal "$rel")"
   fi
-  [ "$role" = "rev" ] && bloqueia 3 "$(literal "$rel")"
+  revisor && bloqueia 3 "$(literal "$rel")"
   regra_glob_bld "$rel" || rc=$?
   [ "$rc" -eq 0 ] && return 0
   bloqueia "$rc" "$(literal "$rel")"
@@ -633,7 +636,7 @@ verifica_um() {
   if [ "$rel" = "$abs" ]; then
     # 5. Fora da raiz, sem "..", em temporário: permite. 6. Resto: fora do worktree.
     case "/$abs/" in */../*) ;; *) if temporario "$abs"; then return 0; fi ;; esac
-  elif [ "$role" != "rev" ]; then
+  elif ! revisor; then
     # 4. Dentro da raiz: regras do Builder (temporário não isenta: o worktree pode estar sob $TMPDIR).
     rc=0
     guard_regra_bld "$role_file" "$rel" || rc=$?

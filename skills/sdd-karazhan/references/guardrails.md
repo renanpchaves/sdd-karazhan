@@ -4,7 +4,7 @@ As regras de git e de path são garantidas pelo ambiente, não pela memória do 
 
 ## `.sdd-role`
 
-Gravado por `scripts/guard-install.sh <worktree> <bld|rev> <WP-NN> <paths-csv>` na raiz do worktree, e escondido do git via `info/exclude`, junto com `.worktrees/` onde ficam os worktrees (caminho real: `git rev-parse --git-path info/exclude`, porque num worktree ligado `.git` é arquivo):
+Gravado por `scripts/guard-install.sh <worktree> <bld|rev|ui> <WP-NN> <paths-csv>` na raiz do worktree, e escondido do git via `info/exclude`, junto com `.worktrees/` onde ficam os worktrees (caminho real: `git rev-parse --git-path info/exclude`, porque num worktree ligado `.git` é arquivo):
 
 ```
 role=bld
@@ -14,8 +14,8 @@ root=<raiz da skill>
 aceite=tests/aceite/**
 ```
 
-- Compatibilidade: `.sdd-role` antigo, com `role=eng`, vale como `bld` (hooks tratam qualquer role que não seja `rev` como Builder).
-- Quem roda: o Git Manager, um worktree por WP (`bld`) e um único worktree desanexado do Reviewer por andar (`rev`; ali WP e paths não restringem nada, o `pre-commit` bloqueia todo commit).
+- Compatibilidade: `.sdd-role` antigo, com `role=eng`, vale como `bld` (hooks tratam como Builder todo role que não seja `rev` nem `ui`).
+- Quem roda: o Git Manager, um worktree por WP (`bld`), um único worktree desanexado do Reviewer por andar (`rev`; ali WP e paths não restringem nada, o `pre-commit` bloqueia todo commit) e, quando a mudança toca UI, um do UIUX Reviewer (`ui`), com a mesma regra do `rev`.
 - `guard-install.sh` recusa (exit 2) se `core.hooksPath` estiver definido (husky e afins) ou se já existir um `pre-commit` que não é do sdd-karazhan. Nesses casos o Git Manager devolve `bloqueado` e o usuário decide se encadeia o hook à mão.
 
 ## `pre-commit`
@@ -23,6 +23,7 @@ aceite=tests/aceite/**
 - Instalado uma vez em `.git/hooks`: os worktrees compartilham os hooks. Sem `.sdd-role` na raiz do worktree, não faz nada (o checkout principal segue livre).
 - `role=bld`: bloqueia arquivo em stage fora dos paths da WP. Usa `--no-renames`, para um rename não esconder o path de origem. Também bloqueia stage em `tests/aceite/**` (`aceite=` do `.sdd-role`, sem diferenciar maiúsculas), mesmo que `paths` case.
 - `role=rev`: bloqueia qualquer commit com arquivo em stage.
+- `role=ui`: a regra do `rev` (`bloqueado: UIUX Reviewer não commita`), mesmo com `paths` preenchido e `SDD_GIT_MANAGER`.
 - Sem `SDD_GIT_MANAGER` no ambiente: bloqueia o commit.
 - `root=` do `.sdd-role` aponta para a skill instalada. Depois de atualizar o plugin ele pode ficar velho: o `pre-commit` bloqueia com "rode guard-install.sh novamente", e o Git Manager roda de novo.
 
@@ -37,6 +38,7 @@ Hook `PreToolUse` do plugin para `Edit`, `Write`, `MultiEdit` e `NotebookEdit` (
 - Ativa pelo cwd da sessão: só age se a raiz do worktree do cwd tiver `.sdd-role`. Por isso o Builder nasce com `--dir` no seu worktree.
 - `role=bld`: bloqueia escrita fora dos paths da WP, fora do worktree, em `.sdd-role` e em `tests/aceite/**` (antes dos paths; o caminho é normalizado: `//`, `/./` e maiúsculas não contornam).
 - `role=rev`: bloqueia toda edição.
+- `role=ui`: bloqueia toda edição (`UIUX Reviewer não edita arquivos`), mesmo dentro dos `paths`.
 - Escrita pelo shell fica com o `bash-guard.sh` (abaixo).
 - No modo subagente não se aplica: subagentes compartilham o cwd da sessão principal.
 - `canon`, `norm`, a raiz do worktree, a leitura do `.sdd-role` e as regras do Builder ficam em `lib/guard.sh`, usado pelos dois hooks.
@@ -49,6 +51,7 @@ Hook `PreToolUse` do plugin para `Bash` (`hooks/hooks.json`). Mesma ativação d
 - Ordem por alvo: com `$`, `` ` `` ou `~`, ignora; `/dev/null` e `/dev/std*`, permite; relativo resolve a partir do cwd; dentro da raiz do worktree, regras do role (temporário não isenta, o worktree pode estar sob `$TMPDIR`); fora da raiz, sem `..`, sob `/tmp`, `/private/tmp` ou `$TMPDIR`, permite; o resto conta como fora do worktree.
 - `role=bld`: bloqueia `.sdd-role`, depois `tests/aceite/**`, depois o que estiver fora dos paths ou fora do worktree.
 - `role=rev`: bloqueia toda escrita no worktree ou fora dele (`Reviewer não edita arquivos`); leitura, `/dev/null` e temporários seguem livres.
+- `role=ui`: a regra do `rev` (`UIUX Reviewer não edita arquivos`); capturas e rascunhos vão para temporários (`$TMPDIR/sdd-ui/...`).
 - Chaves e glob sem aspas, que o shell expande: `{a,b}` vira uma alternativa por item, cada uma checada (`tee tests/{aceite,outro}/x.py` bloqueia por `tests/aceite/x.py`). Alvo com `*`, `?` ou `[` bloqueia se o padrão puder casar com `.sdd-role`, com `tests/aceite/**` ou com algo fora dos paths: o prefixo literal (`src` em `src/*.tmp`) precisa estar sob um `<dir>/**` dos paths, e nenhum segmento pode casar `..` (`rm src/*.tmp` passa com `paths=src/**`; `rm tests/*/x.py`, `rm -rf t*` e `rm .sdd-r*` bloqueiam). Entre aspas ou com `\`, é texto.
 - Limites aceitos: é heurística, não um parser de shell. Para os casos abaixo valem o role, o `pre-commit` e o `wp-check.sh`.
   - Escrita por dentro de um programa não é detectável: `python script.py`, `node gera.js`, `npx remotion render`.

@@ -100,6 +100,10 @@ rm $TMP/bin/maestri
 # roster com maiúscula é normalizado (cópia da skill em $TMP, o roster real fica intacto)
 cp -R $SK $TMP/sk; jq '.bld[0] = "Grom"' $SK/roster.json > $TMP/sk/roster.json
 assert_contains "$(linha "$(bash $TMP/sk/scripts/inventario.sh)" conectados)" "Grom (Builder, equipe.md)" "roster normalizado em minúsculas"
+# pool ui: um Ancestral em equipe.md sai como UIUX Reviewer
+cp .claude/specs/equipe.md $TMP/equipe.ui; printf '| Cenarius | UIUX Reviewer | cc | - | 1 |\n' >> .claude/specs/equipe.md
+assert_contains "$(linha "$(bash $I)" conectados)" "Cenarius (UIUX Reviewer, equipe.md)" "Ancestral é UIUX Reviewer"
+mv $TMP/equipe.ui .claude/specs/equipe.md
 
 # --- dry-run ---
 printf 'import argparse\np = argparse.ArgumentParser()\np.add_argument("--dry-run")\n' > pkg/cli.py
