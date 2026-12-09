@@ -110,14 +110,21 @@ titulo="$(printf '%s\n' "$secao" | head -n 1)"
 
 if [ "$papel" = ui ]; then
   # Seção "## UI" da spec, do título até antes do próximo "## ", sem as linhas em branco finais.
-  ui="$(tasks_sem_comentarios "$S" | awk '
-    em && substr($0, 1, 3) == "## " { exit }
-    !em && $0 ~ /^## UI[ \t]*$/ { em = 1; achou = 1 }
-    em { n++; l[n] = $0; if ($0 !~ /^[ \t]*$/) u = n }
+  # Os limites saem da versão sem comentários (um "## UI" comentado não conta; ela mantém uma
+  # linha por linha); o texto sai literal do arquivo, com os comentários, só sem CR.
+  lim="$(tasks_sem_comentarios "$S" | awk '
+    em && substr($0, 1, 3) == "## " { fim = NR - 1; exit }
+    !em && $0 ~ /^## UI[ \t]*$/ { em = 1; ini = NR }
     END {
-      for (k = 1; k <= u; k++) print l[k]
-      exit achou ? 0 : 3
+      if (!ini) exit 3
+      if (!fim) fim = NR
+      print ini, fim
     }')" || die "seção \"## UI\" não está em $S"
+  ui="$(awk -v ini="${lim% *}" -v fim="${lim#* }" '
+    { sub(/\r$/, "") }
+    NR >= ini + 0 && NR <= fim + 0 { n++; l[n] = $0; if ($0 !~ /^[ \t]*$/) u = n }
+    NR > fim + 0 { exit }
+    END { for (k = 1; k <= u; k++) print l[k] }' "$S")"
   raiz="$(dirname -- "$(dirname -- "$specs")")"
   if [ -f "$raiz/DESIGN.md" ]; then design="$raiz/DESIGN.md"; else design="ausente"; fi
 fi

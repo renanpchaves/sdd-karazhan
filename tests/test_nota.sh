@@ -41,6 +41,10 @@ cat > "$SU" <<'EOS'
 -->
 ## UI
 - Superfície e modo: filtro · Operate
+- Filtro <!-- dica interna -->
+<!-- bloco
+## UI comentado no meio
+-->
 ### Estados
 - padrão, vazio
 
@@ -88,7 +92,8 @@ esp_ui() {
   printf '%s\n' "Orchestrator: O · Git Manager: G" "### WP-01 — filtro" "- Possui: pkg/a.py" \
     "Spec: $SU, seção \"## WP-01 — filtro\"" "## WP-01 — filtro" "- Objetivo: filtrar." \
     "Bloqueios: $R/.claude/specs/bloqueios.md" "wp-check: $SDD_SK_LINK/scripts/wp-check.sh WP-01 --tasks $TU --regressao" \
-    "UI: $SU, seção \"## UI\"" "## UI" "- Superfície e modo: filtro · Operate" "### Estados" "- padrão, vazio" \
+    "UI: $SU, seção \"## UI\"" "## UI" "- Superfície e modo: filtro · Operate" \
+    "- Filtro <!-- dica interna -->" "<!-- bloco" "## UI comentado no meio" "-->" "### Estados" "- padrão, vazio" \
     "DESIGN.md: $1" 'Capturas: $TMPDIR/sdd-ui/008-tela/WP-01' "Base: feat/008-tela"
 }
 assert_eq "$(esp_ui ausente)" "$(bash $N ui WP-01 --tasks "$TU" --orch O --git G)" "nota ui sem DESIGN.md"
