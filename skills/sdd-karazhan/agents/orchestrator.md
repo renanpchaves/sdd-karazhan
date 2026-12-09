@@ -18,7 +18,7 @@
 - Recrutar antes da resposta à folha (Média, Grande, folha 1 de projeto novo).
 - Seguir após `NÃO CONVOCADO` sem perguntar.
 - Sem o usuário: push, PR, ação destrutiva, `maestri role write`/`delete` ou dispensar agente (e sua nota `tasks-<Nome>`).
-- Reestilizar terminal existente sem pedido. Role `Orchestrator`: pergunte uma vez; registre atribuído/recusado em `equipe.md`.
+- Reestilizar terminal sem pedido. Maestri: role `Orchestrator`: pergunte uma vez; registre atribuído/recusado em `equipe.md`.
 
 ## Teto
 - arquivos lidos antes de pedir ajuda: 10 (fora referências da skill e `.claude/specs/*`)
