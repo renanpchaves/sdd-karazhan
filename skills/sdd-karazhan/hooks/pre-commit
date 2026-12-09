@@ -18,10 +18,13 @@ root="$(campo root)"
 
 staged="$(git -c core.quotepath=off diff --cached --name-only --no-renames)"
 
-if [ "$role" = "rev" ] || [ "$role" = "ui" ]; then
+if [ "$role" = "ui" ]; then
+  # UIUX Reviewer: todo commit é barrado, mesmo sem arquivo no stage (--allow-empty).
+  echo "bloqueado: UIUX Reviewer não commita" >&2
+  exit 1
+elif [ "$role" = "rev" ]; then
   if [ -n "$staged" ]; then
-    if [ "$role" = "ui" ]; then quem="UIUX Reviewer"; else quem="Reviewer"; fi
-    echo "bloqueado: $quem não commita" >&2
+    echo "bloqueado: Reviewer não commita" >&2
     exit 1
   fi
 else

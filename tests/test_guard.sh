@@ -188,6 +188,11 @@ echo "# u" >> pkg/coleta.py; git add pkg/coleta.py
 assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "bloqueado: UIUX Reviewer não commita" "role=ui não commita (pre-commit)"
 git reset -q pkg/coleta.py; git checkout -q pkg/coleta.py
+# role=ui barra também o commit vazio (--allow-empty), sem nada no stage
+antes="$(git rev-parse HEAD)"
+assert_exit 1 env SDD_GIT_MANAGER=1 git commit -q --allow-empty -m vazio
+assert_contains "$(SDD_GIT_MANAGER=1 git commit -q --allow-empty -m vazio 2>&1 || true)" "bloqueado: UIUX Reviewer não commita" "role=ui barra --allow-empty"
+assert_eq "$antes" "$(git rev-parse HEAD)" "role=ui: nenhum commit vazio entrou"
 # role ui normalizado: espaço, CR e maiúsculas ainda são UIUX Reviewer
 for v in 'UI' ' ui ' 'Ui'; do
   printf 'role=%s\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$v" "$SK" > .sdd-role
