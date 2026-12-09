@@ -1,5 +1,5 @@
 . "$(dirname "$0")/lib.sh"; SK=skills/sdd-karazhan
-for f in orchestrator architect recon builder reviewer git-manager; do
+for f in orchestrator architect recon builder reviewer uiux-reviewer git-manager; do
   [ -f $SK/agents/$f.md ] || fail "falta $f"
   [ "$(wc -w < $SK/agents/$f.md)" -le 250 ] || fail "$f > 250 palavras"
   grep -q '^## Retorno' $SK/agents/$f.md || fail "$f sem Retorno"
@@ -97,3 +97,12 @@ grep -qF -- '--display-name "Grom · Builder"' $R || fail "recrutamento.md sem o
 grep -qE '^\| Grande \|.*\| subagente \| o usuário aprova \|$' $C || fail "convocacao.md: Git Manager da Grande não é subagente"
 for p in worktree.sh delegar.sh run-create; do grep -qF "$p" $SK/references/ciclo.md || fail "ciclo.md sem '$p'"; done
 grep -qF 'orca worktree set --worktree current --comment' $SK/references/painel.md || fail "painel.md sem o comentário do Orca"
+# v0.3.0 (004): UIUX Reviewer, role novo; convocacao.md aponta para revisao-ui.md
+U=$SK/agents/uiux-reviewer.md
+for p in B1 principios-ui.md 'observações' 'references/orca.md'; do grep -qF "$p" $U || fail "uiux-reviewer.md sem '$p'"; done
+grep -qF 'revisao-ui.md' $C || fail "convocacao.md sem revisao-ui.md"
+grep -qE '^\| UIUX Reviewer \| `ui` \|' $SK/SKILL.md || fail "SKILL.md sem o UIUX Reviewer na tabela"
+for p in 'orca worktree rm' 'merge-base --is-ancestor' 'branch -D' 'worktree.sh ui'; do
+  grep -qF -- "$p" $SK/agents/git-manager.md || fail "git-manager.md sem '$p'"
+done
+! grep 'Sem autorização' $SK/agents/git-manager.md | grep -qE 'branch -D|worktree remove' || fail "git-manager.md ainda pede ok para limpar a WP"
