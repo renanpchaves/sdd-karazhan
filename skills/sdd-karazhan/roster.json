@@ -4,5 +4,6 @@
   "rec": ["garona", "valeera", "mathias", "shandris", "nathanos", "rexxar"],
   "bld": ["grom", "saurfang", "durotan", "orgrim", "cairne", "baine", "thrall", "varian", "muradin", "magni", "tyrande", "malfurion", "illidan"],
   "rev": ["uther", "tirion", "turalyon", "bolvar", "liadrin", "alleria", "arthas"],
-  "git": ["gazlowe", "gallywix", "mekkatorque", "thermaplugg", "brann", "sprocket"]
+  "git": ["gazlowe", "gallywix", "mekkatorque", "thermaplugg", "brann", "sprocket"],
+  "ui": ["cenarius", "aviana", "goldrinn", "ashamane", "ursoc", "aessina", "malorne", "tortolla", "agamaggan", "ohnahra"]
 }
