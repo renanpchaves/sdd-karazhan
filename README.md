@@ -4,7 +4,7 @@
 
 **Spec primeiro. Time mínimo. Revisão independente.**
 
-Plugin do Claude Code para orquestrar times de agentes de IA. O modo principal é o Orca: cada papel vira um worker do Orca, com worktree e aba próprios. O [Maestri](https://maestri.dev) é o modo legado, ainda suportado, com terminais no canvas. Sem nenhum dos dois, o subagente fica de reserva, num terminal comum. Detalhe em [Onde roda](#onde-roda).
+Plugin do Claude Code para orquestrar times de agentes de IA. O modo principal é o Orca: os papéis que rodam em terminal (Builder, Reviewer e, quando a folha pede, Architect) viram workers do Orca, cada um na sua aba. O [Maestri](https://maestri.dev) é o modo legado, ainda suportado, com esses terminais no canvas. Sem nenhum dos dois, o subagente fica de reserva, num terminal comum. Detalhe em [Onde roda](#onde-roda).
 
 ---
 
@@ -134,7 +134,7 @@ Por que assim: [`docs/pesquisa/2026-10-24-praticas-agentes.md`](docs/pesquisa/20
 |---|---|
 | `inventario.sh` | Lista fatos do repo, com o modo na nona linha. O Orchestrator decide o time. Mantém o link estável `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK`) na versão instalada: roles e notas levam caminhos sob ele. |
 | `pick-name.sh bld` | Sorteia nome livre do elenco. No Orca, lê os nomes em uso do `equipe.md` e dos workers vivos. |
-| `worktree.sh wp 003-slug WP-03 --paths csv` | Só o Git Manager roda. No Orca, cria pelo `orca worktree create` o worktree `<repo>-NNN-slug-WP-NN`, na branch `feat/NNN-slug-WP-NN`; `worktree.sh rev 003-slug` cria o `<repo>-NNN-slug-rev`, desanexado. Ficam fora do repo, em `~/orca/workspaces/<repo>/`. No Maestri e no subagente, `.worktrees/WP-NN` e `.worktrees/rev`. Nos dois casos roda `guard-install.sh` e `setup.sh`. |
+| `worktree.sh wp 003-slug WP-03 --paths csv` | Só o Git Manager roda. No Orca, cria pelo `orca worktree create` o worktree `<repo>-NNN-slug-WP-NN`, na branch `feat/NNN-slug-WP-NN`; `worktree.sh rev 003-slug` cria o `<repo>-NNN-slug-rev`, desanexado. Ficam fora do repo, em `~/orca/workspaces/<repo>/`. No Maestri e no subagente, `.worktrees/WP-NN` e `.worktrees/rev`. Nos dois casos roda `guard-install.sh` e, se existir, o `setup.sh` do worktree. |
 | `recrutar.sh Builder Grom --dir wt --nota arq --titulo "003 WP-03"` | No Orca: monta a spec do worker (role, nota e o bloco "Retorno no Orca"), dá o nome ao worktree com `orca worktree set --display-name "Grom · Builder"` e sobe o worker com `orca orchestration worker-start` (que não aceita `--display-name`). Imprime nome e `dispatchId`. Antes de um worker Codex, confere a regra de execpolicy e avisa se faltar. Nunca passa flag de bypass. |
 | `recrutar.sh Builder Grom --preset p --dir wt --nota arq` | No Maestri: recruta com role, ícone e cor; cria e conecta a nota `tasks-<nome final>`; trata as telas da tabela do `config.json` (trust, update, hooks sem confiar) e espera ocioso. Sai 4 em tela desconhecida, 5 em timeout. |
 | `delegar.sh <dispatchId> --wp WP-03 --nota arq` | Só no Orca: manda a nota reescrita ao worker (`orca orchestration send --type handoff`). Worker parado recebe como Task de continuação, no mesmo worktree. |
@@ -151,8 +151,8 @@ Por que assim: [`docs/pesquisa/2026-10-24-praticas-agentes.md`](docs/pesquisa/20
 
 A skill escolhe o modo sozinha (`sdd_modo`, em `lib/common.sh`), nesta ordem, e avisa na primeira linha do relatório qual está ativo. `SDD_MODO=orca|maestri|subagente` força um deles.
 
-- **Orca (principal):** vale quando a sessão foi aberta pelo Orca e `orca status` responde. Sua sessão é o Orchestrator, que coordena. Builder (Claude) e Reviewer (Codex) viram workers do Orca, cada um no seu worktree e na sua aba; o Architect terminal também. O retorno chega por mensagem do Orca (`worker_done`, `escalation`, `ask`), sem ler tela. Não há role global nem nota no canvas: o role vai na spec do worker. Tudo do modo em [`skills/sdd-karazhan/references/orca.md`](skills/sdd-karazhan/references/orca.md).
-- **Maestri (modo legado, ainda suportado):** congelado, só recebe correção. Cada papel é um terminal no canvas, com nota própria e worktree próprio. Reviewer em Codex. Os worktrees ficam em `.worktrees/` dentro do repo (escondidos pelo `info/exclude`), não ao lado dele.
+- **Orca (principal):** vale quando a sessão foi aberta pelo Orca e `orca status` responde. Sua sessão é o Orchestrator, que coordena. Antes de recrutar, ele abre o Run do andar, uma vez: `orca orchestration run-create --environment local --objective "NNN-slug"`. Só os papéis que rodam em terminal viram workers do Orca, cada um na sua aba: o Builder (Claude), no worktree da WP, e o Reviewer (Codex), no worktree `rev`. O Architect terminal também vira worker, mas no checkout do Orchestrator (`--worktree current`), sem worktree próprio. O retorno chega por mensagem do Orca (`worker_done`, `escalation`, `ask`), sem ler tela. Não há role global nem nota no canvas: o role vai na spec do worker. Tudo do modo em [`skills/sdd-karazhan/references/orca.md`](skills/sdd-karazhan/references/orca.md).
+- **Maestri (modo legado, ainda suportado):** congelado, só recebe correção. Cada papel que roda em terminal é uma aba no canvas, com nota própria; Builder e Reviewer têm worktree próprio. Reviewer em Codex. Os worktrees ficam em `.worktrees/` dentro do repo (escondidos pelo `info/exclude`), não ao lado dele.
 - **Terminal comum, subagente como reserva:** sem Orca nem Maestri, os papéis viram subagentes do Claude Code; Reviewer em Claude com preset diferente; guard de path vira só checagem de diff.
 
 Nos três modos, o Git Manager é subagente do Orchestrator, em Haiku, sem aba nem worktree próprio. Recon também é sempre subagente.
