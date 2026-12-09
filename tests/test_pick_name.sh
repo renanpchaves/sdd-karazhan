@@ -22,3 +22,20 @@ cp -R skills/sdd-karazhan $TMP/sk; jq '.bld[0] = "Grom"' skills/sdd-karazhan/ros
 out=$(SDD_SEED=1 bash $TMP/sk/scripts/pick-name.sh bld --em-uso $TMP/equipe.md); assert_eq "Saurfang" "$out" "roster normalizado em minúsculas"
 # o prefixo antigo eng deixou de existir
 assert_exit 2 bash $S eng --em-uso /dev/null
+# modo orca: nomes em uso vêm do displayName do worker-list (com --environment local) e do --em-uso; maestri não é consultado
+mkdir -p $TMP/orca-pick
+cat > $TMP/orca-pick/orca <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >> "$TMP/orca-pick/chamadas"
+[ "$1 $2" = "orchestration worker-list" ] && printf '{"ok":true,"result":{"workers":[{"displayName":"Grom · Builder","dispatchId":"ctx_1"}]}}\n'
+exit 0
+SH
+printf '#!/bin/sh\necho chamado >> "$TMP/orca-pick/maestri-chamado"\necho Durotan\n' > $TMP/orca-pick/maestri
+chmod +x $TMP/orca-pick/orca $TMP/orca-pick/maestri
+printf '| Saurfang | Builder |\n' > $TMP/equipe-orca.md
+out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso $TMP/equipe-orca.md); assert_eq "Durotan" "$out" "orca: worker-list e equipe.md em uso"
+assert_contains "$(cat $TMP/orca-pick/chamadas)" "orchestration worker-list --environment local" "worker-list com --environment local"
+[ ! -e $TMP/orca-pick/maestri-chamado ] || fail "modo orca consultou o maestri"
+# worker-list falhando ou com saída inválida não derruba o sorteio
+printf '#!/bin/sh\necho "nao e json"\nexit 1\n' > $TMP/orca-pick/orca
+out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso /dev/null); assert_eq "Grom" "$out" "worker-list falhando"
