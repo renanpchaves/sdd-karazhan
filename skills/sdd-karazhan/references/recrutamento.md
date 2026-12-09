@@ -1,8 +1,99 @@
 # Recrutamento
 
-Carregue no passo 1 (seções Roles e Nome e role do Orchestrator) e no passo 5 do ciclo. A skill nunca escolhe modelo, comando ou flag de bypass: usa só o que `maestri preset list` devolve, traduzido pelo `karazhan.json`.
+Carregue no passo 1 (no Orca, a seção Modo Orca; no Maestri, as seções Roles e Nome e role do Orchestrator) e no passo 5 do ciclo. A skill nunca escolhe modelo, comando ou flag de bypass: usa só o que o usuário gravou no `karazhan.json` (`orca.tiers` no Orca; `presets`, sobre `maestri preset list`, no Maestri).
 
-## Pergunta única do `karazhan.json`
+Primeiro o modo Orca, o principal. Depois vêm as seções do modo Maestri (legado, ainda suportado), marcadas no título. Uma nota por agente vale para o Maestri e para o Orca (o texto sai do `nota.sh` nos dois); as duas últimas, para os subagentes de qualquer modo e para o modo subagente.
+
+## Modo Orca
+
+Modo principal (`sdd_modo` imprime `orca`). O Orchestrator é a sessão do usuário no Orca, que coordena; todo terminal da folha vira worker do Orca, e o Git Manager é subagente. Retorno do worker, hooks, permissões e pré-requisitos: `references/orca.md`. Não há role global (o texto do role vai na spec do worker), `espera.sh`, tela a tratar nem nota no canvas.
+
+Pré-requisitos do usuário, que a skill nunca grava: Codex em "Approve for me" (Settings > Agents), nunca full-access; a regra de execpolicy em `~/.codex/rules/default.rules`; as regras sugeridas de `/permissions`. Hooks ficam no padrão e nunca são confiados por padrão; o trust de pasta num worktree novo o usuário aceita na aba do worker.
+
+| Maestri | Orca |
+|---|---|
+| `maestri list` para escolher o modo | `sdd_modo`: variáveis `ORCA_*` e `orca status` |
+| `You:` de `maestri list` e `arrange` | sem nome no Orca: `Orchestrator: <Nome>` em `equipe.md`, ou `pick-name.sh orch`; nada é renomeado |
+| `maestri list` para nomes em uso | `pick-name.sh`, que lê `orca orchestration worker-list` e `equipe.md` |
+| `maestri preset list` + `presets` | `orca agent installed` e `orca agent models`, traduzidos por `orca.tiers` |
+| `maestri role create/write/delete` | nenhum: o role vai no início da `--spec-file` |
+| `maestri recruit --icon --color` | `recrutar.sh`: `orca worktree set --display-name "<Nome> · <Papel>"` e `orca orchestration worker-start` |
+| nota `tasks-<Nome>` + `connect` | a spec do Task do worker (role, nota e bloco "Retorno no Orca") |
+| `maestri note write` (nota reescrita) | `delegar.sh`: `orca orchestration send --type handoff --body-file` |
+| `maestri ask --raw` (trust, hooks) | nenhum: o usuário aprova na aba do worker |
+| `espera.sh` e `maestri check` | sem polling: `worker_done`, `escalation` e `ask` acordam o Orchestrator |
+| `maestri notify` e nota `painel-NNN-slug` | relatório no chat; `painel.sh --publicar` grava `painel.md` e comenta o worktree |
+| `maestri note delete` + `dismiss` | `worker-stop` (ativo) ou `worker-release` (parado); não há nota a apagar |
+| `.worktrees/WP-NN` e `.worktrees/rev` | `worktree.sh`: `<repo>-NNN-slug-WP-NN` e `<repo>-NNN-slug-rev`, em `~/orca/workspaces/<repo>/` |
+
+### Pergunta única de `orca.tiers`
+
+Uma vez por máquina, rode `orca agent installed` e `orca agent models` e pergunte ao usuário, numa só mensagem, o modelo e o esforço de cada `agente/tier` que as folhas usam. Grave em `orca.tiers` do `.claude/specs/karazhan.json` (o `scaffold.sh` já cria a chave vazia):
+
+```json
+{"orca": {"tiers": {"claude/capaz": {"model": "<id>", "effort": "high"}, "codex/capaz": {"model": "<id>", "effort": "high"}}}}
+```
+
+Tier sem entrada não passa `--model` e usa o padrão do agente. O Git Manager, subagente, não entra em `orca.tiers`. Na folha e em `equipe.md`, `agente/tier` (`codex/capaz`) fica no lugar do preset. Codex fora de `orca agent installed`: `Reviewer: NÃO CONVOCADO (sem Codex)` e pergunte.
+
+### Papéis
+
+Forma, agente e tier saem da tabela `orca.papeis` do `config.json`, não de código:
+
+| Papel | Forma | Agente | Tier |
+|---|---|---|---|
+| Architect | worker | claude | capaz |
+| Builder | worker | claude | capaz |
+| Reviewer | worker | codex | capaz |
+| Git Manager | subagente | claude | barato (Haiku) |
+| `uiux-reviewer` | worker | claude | capaz |
+
+- `--tier` troca o tier da tabela (Builder `medio`, pela folha).
+- Papel novo é uma linha nova nessa tabela, sem mudar script. O `uiux-reviewer` é só o ponto de integração da spec 004.
+- Papel `subagente` não sobe worker: `recrutar.sh "Git Manager" ...` sai 2 e diz que é subagente. Convoque-o como na seção Subagentes.
+- Reviewer: sempre Codex. Contingência, nunca padrão: só com o sim explícito do usuário, `--contingencia-claude` com um `--tier` de modelo diferente do Builder, e a degradação vai para `decisoes.md`.
+
+### Recrutar
+
+Ordem por andar, no checkout principal:
+
+1. Run, uma vez por andar: `orca orchestration run-create --environment local --objective "NNN-slug"`.
+2. O Git Manager cria os worktrees com `worktree.sh` (`references/ciclo.md`, passo 5).
+3. Nome: o da folha (`pick-name.sh <prefixo>`).
+4. Nota: o texto sai do `nota.sh`, igual ao Maestri (seção Uma nota por agente), num arquivo.
+5. `recrutar.sh`, um worker por vez:
+
+```bash
+SK="${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}"
+"$SK/scripts/nota.sh" builder WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe" > "$TMPDIR/nota-WP-01"
+"$SK/scripts/recrutar.sh" Builder "Grom" --dir "<worktree da WP>" --nota "$TMPDIR/nota-WP-01" --titulo "001 WP-01"
+# stdout: o nome na primeira linha e o dispatchId na segunda; os dois vão para equipe.md
+```
+
+O script monta a `--spec-file` (role com `<SK>` trocado pelo link, a nota literal e o bloco "Retorno no Orca" de `references/orca.md`), dá o nome no worktree com `orca worktree set --worktree path:<dir> --display-name "Grom · Builder"` (o `worker-start` não leva `--display-name`; falha aqui só avisa no stderr) e sobe o worker:
+
+```
+orca orchestration worker-start --spec-file <arquivo> --agent claude --worktree path:<dir> --task-title "001 WP-01 Builder" [--model <id> --effort <esforço>] --environment local --json
+```
+
+Antes de um worker Codex, confere a regra de execpolicy (`codex execpolicy check`) e, se faltar, avisa no stderr com a linha a acrescentar; nunca grava em `~/.codex`. Nunca passa `--dangerously-bypass-approvals-and-sandbox` nem `--dangerously-bypass-hook-trust`.
+
+- `--dir`: Builder no worktree da WP; Reviewer no `<repo>-NNN-slug-rev`, desanexado, único no andar; Architect na raiz do repo.
+- Saídas: `0` ok; `2` argumento inválido ou papel subagente, sem chamar o `orca`; `3` o `orca` falhou, com a saída no stderr.
+- `equipe.md`: `Orchestrator: <Nome>` acima da tabela (a linha do role Orchestrator não se aplica); por worker, `agente/tier` e o `dispatchId` na coluna Preset (`codex/capaz · <dispatchId>`).
+
+### Delegar e acompanhar
+
+- A delegação já vai na spec do worker: não mande mensagem à parte.
+- Nota reescrita (Reviewer a cada WP; Builder depois da caracterização): `"$SK/scripts/delegar.sh" <dispatchId> --wp WP-NN --nota <arquivo>`. Worker parado recebe como Task de continuação, no mesmo worktree. Saídas 0, 2 e 3, como o `recrutar.sh`.
+- Sem polling: `worker_done`, `escalation` e `ask` acordam o Orchestrator. Saída do worker: `orca orchestration worker-read --dispatch <id>`; estado: `worker-show`. Retorno fora do bloco fixo: peça de novo no formato.
+- Primeira escalação "Worker stopped without reporting" de um Codex recém-aberto: ignore se o worker seguir (`references/orca.md`).
+- Worker parado esperando aprovação não é falha: diga ao usuário qual aba precisa dele.
+- `Depende de` não vira `--deps`: só o `aprovado` do Reviewer libera a próxima onda.
+- Dois erros: o Builder antigo recebe `orca orchestration send --interrupt` com "pare de editar"; o novo é outro `recrutar.sh` no mesmo worktree.
+- Dispensar, só com o ok do usuário: `orca orchestration worker-stop --dispatch <id> --environment local` (ativo) ou `worker-release` (parado).
+
+## Pergunta única do `karazhan.json` (modo Maestri)
 
 Na primeira sessão do workspace, rode `maestri preset list` e, numa só mensagem, pergunte ao usuário a família (`claude` ou `codex`) e o tier (`barato`, `medio` ou `capaz`) de cada preset. Grave em `.claude/specs/karazhan.json`:
 
@@ -20,16 +111,16 @@ Na primeira sessão do workspace, rode `maestri preset list` e, numa só mensage
 
 Nas sessões seguintes, pergunte só pelos nomes novos de `maestri preset list` que não estão em `presets`. Não reabra os já gravados.
 
-## Antes de recrutar
+## Antes de recrutar (modo Maestri)
 
 ```bash
-maestri list          # agentes, notas e conexões; reaproveite o Git Manager conectado
+maestri list          # agentes, notas e conexões
 maestri role list     # roles por papel já criados (Global ou do workspace)
 ```
 
 Nome de cada agente: o da folha, que já vem do `pick-name.sh` (o personagem, inicial maiúscula: `Grom`). Para papel extra: `scripts/pick-name.sh <orch|arch|rec|bld|rev|git>`. No canvas, o nome do terminal é o personagem e o badge é o papel.
 
-## Roles: um por papel, criados uma vez por máquina
+## Roles: um por papel, criados uma vez por máquina (modo Maestri)
 
 O role diz só o papel. Tudo que é do agente (WP, paths, Orchestrator, Git Manager, comando do `wp-check.sh`) vai na nota `tasks-<Nome>`. O único placeholder dos `agents/*.md` é `<SK>`, o mesmo para a máquina.
 
@@ -59,7 +150,7 @@ Listado: reaproveite, não crie de novo. Antes de recrutar, confira se o texto e
 
 Exceção, o role `Orchestrator`: reescrevê-lo reinicia o terminal do próprio Orchestrator se ele tiver esse role. Mostre o diff, pergunte, e prefira reescrever entre sessões. A cláusula "não recrute com esse role" não vale para ele: sem o sim do usuário, siga com o role como está.
 
-## Nome e role do Orchestrator
+## Nome e role do Orchestrator (modo Maestri)
 
 Só no modo Maestri. O nome do Orchestrator é estável entre sessões: se o `You:` de `maestri list` já é um nome do pool `orch` de `roster.json` (sem diferenciar maiúsculas), use-o. Senão sorteie com `pick-name.sh orch` e renomeie o próprio terminal, sem reinício:
 
@@ -163,7 +254,7 @@ maestri connect "Grom" "tasks-Grom"
 
 Nunca reestilize terminal que já estava no canvas (nem o seu) sem pedido do usuário; se pedir: `maestri arrange "<Nome>" --icon <ícone> --color <cor>`. O nome final (com `#2`, se tomado) vale para `tasks-<nome>`, `connect`, `equipe.md` e a delegação.
 
-- `--dir`: Builder no worktree da WP; Reviewer no worktree desanexado `.worktrees/rev` (caminho absoluto), único no andar; Architect e Git Manager (Grande) na raiz do repo.
+- `--dir`: Builder no worktree da WP; Reviewer no worktree desanexado `.worktrees/rev` (caminho absoluto), único no andar; Architect na raiz do repo. O Git Manager não tem terminal em nenhum tamanho: é subagente.
 - Preset: o da linha `Presets:` da folha. Builder sempre em preset `claude`; Reviewer sempre em preset `codex`.
 - `--role` é sempre o papel exato da tabela, com maiúscula e espaço (`"Git Manager"`), nunca o nome do agente.
 
@@ -223,7 +314,7 @@ maestri dismiss "Grom"
 - Dois erros: o Builder antigo sai com a nota dele; o novo já tem a própria `tasks-<Nome>`.
 - Modo subagente não tem nota: nada a apagar.
 
-## Delegar e acompanhar
+## Delegar e acompanhar (modo Maestri)
 
 ```bash
 maestri ask "Grom" "Objetivo: ... | WP: WP-01 | Fronteira: só os paths da nota | Retorno: bloco fixo do role"
@@ -234,11 +325,11 @@ maestri notify "Onda 1 pronta para checkpoint"
 
 `espera.sh` saiu 4 ou 5: leia o stderr, não tome a tela como retorno. Case cada resposta pelo nome do agente. Retorno fora do bloco fixo: peça de novo no formato.
 
-## Subagentes (Recon sempre; Architect e Git Manager conforme a folha)
+## Subagentes (Git Manager e Recon sempre; Architect conforme a folha)
 
-Prompt do subagente = role com `<SK>` preenchido (`sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md"`) + mensagem de delegação com o nome sorteado, o conteúdo que iria na nota e as quatro linhas. Use o tier da folha; registre em `equipe.md` igual a um terminal.
+Vale nos três modos. Prompt do subagente = role com `<SK>` preenchido (`sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md"`) + mensagem de delegação com o nome sorteado, o conteúdo que iria na nota e as quatro linhas. Use o tier da folha (Git Manager: claude/barato, Haiku); registre em `equipe.md` igual a um terminal. O Git Manager roda no checkout do Orchestrator, com as permissões da sessão dele, e continua o único dono do git.
 
-## Modo subagente (sem `maestri`)
+## Modo subagente (sem Orca nem `maestri`)
 
 - Descoberta: a sessão principal conversa com o usuário e passa as respostas ao subagente Architect, que só escreve a spec.
 - Builder e Git Manager: subagentes do Claude Code, com o role como prompt. O Builder recebe o caminho absoluto do worktree e edita só ali.
