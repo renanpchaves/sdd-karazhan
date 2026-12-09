@@ -31,7 +31,8 @@ repo=$(basename "$R")
 # --help e argumentos inválidos: exit 2, sem orca e sem worktree
 out=$(bash "$WT" --help); assert_contains "$out" "uso:" "--help"
 for args in "" "xx 001-x" "wp 001-x" "wp 001-x WP-01" "wp 001-x WP-01 --paths" "wp 001-x WP-1x --paths a" \
-  "wp 1-x WP-01 --paths a" "wp 001-x WP-01 --paths a --extra" "wp 001-x WP-01 --outro a" "rev" "rev 001-x WP-01"; do
+  "wp 1-x WP-01 --paths a" "wp 001-x WP-01 --paths a --extra" "wp 001-x WP-01 --outro a" "rev" "rev 001-x WP-01" \
+  "ui" "ui 001-x WP-01" "ui 001-x --paths a"; do
   # shellcheck disable=SC2086
   SDD_MODO=orca assert_exit 2 bash "$WT" $args
 done
@@ -64,6 +65,17 @@ git -C "$PR" symbolic-ref -q HEAD >/dev/null && fail "rev deveria terminar desan
 assert_eq "$(git rev-parse feat/001-x)" "$(git -C "$PR" rev-parse HEAD)" "rev em feat/001-x"
 assert_contains "$(cat "$PR/.sdd-role")" "role=rev" ".sdd-role rev"
 [ -f "$PR/.setup-rodou" ] || fail "setup.sh não rodou no rev"
+
+# modo orca, ui (spec 004, D2): a forma do rev, com o sufixo ui e role=ui
+: > "$TMP/orca-chamadas"
+out=$(SDD_MODO=orca bash "$WT" ui 001-x 2>/dev/null)
+PU="$TMP/ws/$repo-001-x-ui"
+assert_eq "$PU" "$(linha1 "$out")" "caminho do ui"
+assert_contains "$(chamadas)" "--name $repo-001-x-ui --branch feat/001-x-ui --base-branch feat/001-x" "argv do ui"
+git -C "$PU" symbolic-ref -q HEAD >/dev/null && fail "ui deveria terminar desanexado"
+assert_eq "$(git rev-parse feat/001-x)" "$(git -C "$PU" rev-parse HEAD)" "ui em feat/001-x"
+assert_contains "$(cat "$PU/.sdd-role")" "role=ui" ".sdd-role ui"
+[ -f "$PU/.setup-rodou" ] || fail "setup.sh não rodou no ui"
 
 # falhas do orca: exit 3 com a saída no stderr
 git branch feat/002-y
@@ -118,6 +130,11 @@ for modo in maestri subagente; do
   assert_eq "$(cd "$R2" && pwd -P)/.worktrees/rev" "$(cd "$(linha1 "$out")" && pwd -P)" "$modo: rev no principal, rodado de dentro do worktree"
   git -C "$R2/.worktrees/rev" symbolic-ref -q HEAD >/dev/null && fail "$modo: rev deveria terminar desanexado"
   assert_contains "$(cat "$R2/.worktrees/rev/.sdd-role")" "role=rev" "$modo: .sdd-role rev"
+  out=$(SDD_MODO=$modo bash "$WT" ui 001-x 2>/dev/null)
+  assert_eq "$(cd "$R2" && pwd -P)/.worktrees/ui" "$(cd "$(linha1 "$out")" && pwd -P)" "$modo: caminho do ui"
+  git -C "$R2/.worktrees/ui" symbolic-ref -q HEAD >/dev/null && fail "$modo: ui deveria terminar desanexado"
+  assert_contains "$(cat "$R2/.worktrees/ui/.sdd-role")" "role=ui" "$modo: .sdd-role ui"
+  [ -f "$R2/.worktrees/ui/.setup-rodou" ] || fail "$modo: setup.sh não rodou no ui"
   assert_eq "" "$(git status --porcelain)" "$modo: principal limpo (.worktrees/ no exclude)"
   SDD_MODO=$modo assert_exit 3 bash "$WT" wp 001-x WP-02 --paths pkg/a.py
   assert_eq "" "$(chamadas)" "$modo: não chama o orca"
