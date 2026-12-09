@@ -86,7 +86,8 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 ### D3. Builder em Claude e Reviewer em Codex como workers do Orca; Git Manager subagente (aprovada; Git Manager revisto em 2026-12-08)
 
 - O Orchestrator é a sessão do usuário no Orca, que vira coordenador. Cada andar abre um Run: `orca orchestration run-create --environment local --objective "NNN-slug"`, no passo 5 do ciclo.
-- Todo terminal da folha vira um worker: `orca orchestration worker-start --environment local --spec-file <arquivo> --agent <claude|codex> --worktree path:<worktree> --task-title "NNN WP-NN <Papel>" --display-name "<Nome> · <Papel>" --json`. O `dispatchId` da resposta vai para `equipe.md`.
+- Todo terminal da folha vira um worker: `orca orchestration worker-start --environment local --spec-file <arquivo> --agent <claude|codex> --worktree path:<worktree> --task-title "NNN WP-NN <Papel>" --json`. O `dispatchId` da resposta vai para `equipe.md`.
+- Nome de exibição: o `worker-start` recusa `--display-name` em worktree que já existe (`--worktree path:`), confirmado pelo Reviewer Codex na WP-01 em 2026-12-09. Por decisão do usuário em 2026-12-09, cada agente tem worktree próprio (Builder no da WP, Reviewer no `rev` desanexado da D4), e o `recrutar.sh` chama `orca worktree set --worktree path:<worktree> --display-name "<Nome> · <Papel>" --environment local` antes do `worker-start`. Falha nesse passo só avisa no stderr, porque o nome é cosmético; nome e `dispatchId` ficam no `equipe.md`.
 - O arquivo da `--spec-file` é montado pelo `recrutar.sh` em três blocos, nesta ordem:
   1. o role do papel (`agents/<papel>.md` com `<SK>` preenchido pelo link estável);
   2. a nota da WP (saída do `nota.sh`, sem mudança);
@@ -218,7 +219,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - antes de um worker Codex, o `recrutar.sh` chama `codex execpolicy check --rules ~/.codex/rules/default.rules orca orchestration check` (com `codex` falso nos testes); se a regra faltar, avisa no stderr com a linha a acrescentar e nunca grava em `~/.codex`;
   - a spec-file começa pelo role com `<SK>` trocado e contém a nota literal;
   - tier sem entrada não passa `--model`;
-  - `--display-name "<Nome> · <Papel>"`;
+  - `orca worktree set --worktree path:<dir> --display-name "<Nome> · <Papel>" --environment local` antes do `worker-start`, sem `--display-name` no argv do `worker-start`; falha do `worktree set` só avisa no stderr e o recrutamento segue;
   - `dispatchId` na segunda linha do stdout;
   - `delegar.sh` usa `--body-file` e `--type handoff`;
   - nenhum `maestri` é chamado no modo Orca;

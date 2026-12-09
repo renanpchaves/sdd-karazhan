@@ -66,6 +66,18 @@ def starts(amb):
     return [(i, c) for i, c in enumerate(amb.orca()) if c[:2] == ["orchestration", "worker-start"]]
 
 
+def sets(amb):
+    """Chamadas `orca worktree set` (o nome de exibição vai no worktree, não no worker-start)."""
+    return [c for c in amb.orca() if c[:2] == ["worktree", "set"]]
+
+
+def nome_no_worktree(amb, worktree, nome):
+    s = [c for c in sets(amb) if tem_par(c, "--worktree", f"path:{worktree}")]
+    assert len(s) == 1, amb.orca()
+    assert tem_par(s[0], "--display-name", nome), s[0]
+    assert tem_par(s[0], "--environment", "local"), s[0]
+
+
 def unico_start(amb):
     s = starts(amb)
     assert len(s) == 1, amb.orca()
@@ -110,7 +122,8 @@ def test_papel_novo_na_tabela_e_recrutado_sem_mudar_codigo(amb):
     rc(r, 0)
     i, c = unico_start(amb)
     assert valor_de(c, "--agent") == "claude"
-    assert valor_de(c, "--display-name") == "Nobundo · Tester"
+    assert "--display-name" not in c, c
+    nome_no_worktree(amb, amb.repo, "Nobundo · Tester")
     assert amb.arquivo_da_chamada(i).startswith(f"# Tester\nPapel de teste em {amb.link}.")
 
 
@@ -191,11 +204,27 @@ def test_spec_file_role_nota_e_bloco_nesta_ordem(amb):
 def test_argv_do_worker_start(amb):
     rc(recrutar(amb, "Builder", "Grom"), 0)
     _, c = unico_start(amb)
-    assert tem_par(c, "--display-name", "Grom · Builder"), c
+    assert "--display-name" not in c, c
     assert tem_par(c, "--task-title", "003 WP-01 Builder"), c
     assert tem_par(c, "--worktree", f"path:{amb.repo}"), c
     assert tem_par(c, "--environment", "local"), c
     assert "--json" in c, c
+    nome_no_worktree(amb, amb.repo, "Grom · Builder")
+    # o nome vai no worktree antes de o worker subir
+    chamadas = amb.orca()
+    i_set = next(i for i, x in enumerate(chamadas) if x[:2] == ["worktree", "set"])
+    i_start = next(i for i, x in enumerate(chamadas) if x[:2] == ["orchestration", "worker-start"])
+    assert i_set < i_start, chamadas
+
+
+def test_falha_do_worktree_set_so_avisa(amb):
+    # O worker-start recusa --display-name em worktree existente; o nome vai por `orca worktree set`,
+    # que é cosmético: se falhar, o recrutamento segue com aviso no stderr.
+    amb.responde("worktree_set", saida="erro do orca\n", rc=1)
+    r = recrutar(amb, "Builder", "Grom")
+    rc(r, 0)
+    unico_start(amb)
+    assert r.stderr.strip(), "falha do worktree set sem aviso"
 
 
 def test_stdout_nome_e_dispatch_id(amb):
