@@ -16,7 +16,7 @@ o_falhou() {
 
 # o_json <prazo> <args...>: roda `orca <args...> --environment local --json` com prazo e põe o stdout em
 # OJSON. Sai 3 (o_falhou, com stdout e stderr do orca) se o orca sair diferente de 0, estourar o prazo,
-# não devolver JSON ou devolver "ok": false.
+# não devolver exatamente um objeto JSON (nada, lixo ou dois objetos) ou devolver "ok": false.
 o_json() {
   local prazo="$1" err rc=0
   shift
@@ -26,7 +26,8 @@ o_json() {
   if [ "$rc" -eq 124 ]; then
     printf 'orca %s: sem resposta em %ss\n' "$*" "$prazo" >>"$err"
   fi
-  if [ "$rc" -ne 0 ] || ! printf '%s' "$OJSON" | jq -e 'type == "object" and .ok != false' >/dev/null 2>&1; then
+  if [ "$rc" -ne 0 ] || ! printf '%s' "$OJSON" |
+    jq -es 'length == 1 and (.[0] | type == "object" and .ok != false)' >/dev/null 2>&1; then
     local tudo
     tudo="$({ [ -z "$OJSON" ] || printf '%s\n' "$OJSON"; cat "$err"; })"
     rm -f "$err"

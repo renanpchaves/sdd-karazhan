@@ -74,6 +74,16 @@ assert_contains "$err" "detalhe no stderr" "stderr do orca no stderr"
 ORCA_RESP='{"ok":false,"error":{"message":"nao deu"}}' SDD_MODO=orca assert_exit 3 bash "$WT" wp 002-y WP-01 --paths a
 err=$(ORCA_RESP='{"ok":false,"error":{"message":"nao deu"}}' SDD_MODO=orca bash "$WT" wp 002-y WP-01 --paths a 2>&1 >/dev/null || true)
 assert_contains "$err" "nao deu" "ok:false vai para o stderr"
+# dois objetos, o primeiro ok:false e o segundo ok:true com caminho que existe: exit 3, nada impresso
+dois='{"ok":false,"error":{"message":"primeiro falhou"}}
+{"ok":true,"result":{"worktree":{"path":"'"$TMP"'"}}}'
+rc=0; out=$(ORCA_RESP="$dois" SDD_MODO=orca bash "$WT" wp 002-y WP-01 --paths a 2>"$TMP/err-dois") || rc=$?
+assert_eq 3 "$rc" "dois objetos JSON saem 3"
+assert_eq "" "$out" "dois objetos JSON não imprimem caminho"
+assert_contains "$(cat "$TMP/err-dois")" "primeiro falhou" "dois objetos: saída do orca no stderr"
+[ ! -e "$TMP/.sdd-role" ] || fail "dois objetos: guarda instalada no caminho do segundo objeto"
+ORCA_RESP='{"ok":true,"result":{"worktree":{"path":"'"$TMP"'"}}} {"ok":true}' SDD_MODO=orca assert_exit 3 bash "$WT" wp 002-y WP-01 --paths a
+ORCA_RESP='' SDD_MODO=orca assert_exit 3 bash "$WT" wp 002-y WP-01 --paths a
 ORCA_RESP='não é json' SDD_MODO=orca assert_exit 3 bash "$WT" wp 002-y WP-01 --paths a
 ORCA_RESP='{"ok":true,"result":{}}' SDD_MODO=orca assert_exit 3 bash "$WT" wp 002-y WP-01 --paths a
 ORCA_RESP='{"ok":true,"result":{"worktree":{"path":"/nao/existe"}}}' SDD_MODO=orca assert_exit 3 bash "$WT" wp 002-y WP-01 --paths a
