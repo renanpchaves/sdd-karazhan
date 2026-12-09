@@ -1,6 +1,6 @@
 # Spec — 003-orca
 
-> **Spec aprovada pelo usuário em 2026-12-08.** Ele respondeu às 8 perguntas do rascunho e aprovou D1 a D4 como estavam ("de resto: concordo"); as respostas estão em "Respostas do usuário", no fim. Nada foi implementado. Pendência antes da WP-03: só o resultado do teste do Codex rodando `orca` no sandbox em "Approve for me" (pergunta A), que o coordenador está fazendo. As perguntas B a F estão respondidas. O oráculo `tests/aceite/test_wp*_*.py` é o próximo passo, do Architect.
+> **Spec aprovada pelo usuário em 2026-12-08.** Ele respondeu às 8 perguntas do rascunho e aprovou D1 a D4 como estavam ("de resto: concordo"); as respostas estão em "Respostas do usuário", no fim. Nada foi implementado. Todas as perguntas (A a F) estão respondidas; a A fechou em 2026-12-08 com o teste do coordenador (D5). O oráculo `tests/aceite/test_wp*_*.py` é o próximo passo, do Architect.
 
 ## Objetivo
 
@@ -10,7 +10,7 @@ Fazer o sdd-karazhan rodar o time completo dentro do Orca: Builder em Claude e R
 
 - **Base: `feat/002-licoes-em-script` (bdc23f3, plugin 0.1.4), não `main`.** A 002 está pousada e ainda sem merge em main. Ela traz `recrutar.sh`, `espera.sh`, `nota.sh`, `lib/maestri.sh`, o link estável `SDD_SK_LINK` e a tabela `maestri` do `config.json`, e esta spec depende de tudo isso. Decisão do usuário: a 003 fica empilhada na `feat/002-licoes-em-script`, sem esperar o merge da 002 em main. Este worktree já está rebaseado nela.
 - Levantamento dos usos e mapa completo: `levantamento.md`, nesta pasta. Resumo: 35 arquivos e 247 ocorrências de "maestri" na base 002. Os subcomandos mais usados são `list` (21), `note` (15), `role` (12), `arrange` (7), `recruit` (5), `check` (5) e `preset list` (4).
-- O Reviewer **tem** de ser Codex, por decisão do usuário. Para isso, um worker Codex precisa conseguir rodar `orca orchestration send` dentro do sandbox; sem isso o Reviewer não manda o `worker_done`. O Reviewer de código é o único papel em Codex: o Git Manager é subagente Claude (D3). Um teste do coordenador em modo full-access (YOLO) funcionou com `status`, `ask` e `check`, mas não vale, porque o modo permitido é "Approve for me" (D5). O coordenador repete o teste em "Approve for me" assim que o usuário trocar a configuração. O resultado é pré-condição da WP-03 (pergunta em aberto A).
+- O Reviewer **tem** de ser Codex, por decisão do usuário. Para isso, um worker Codex precisa conseguir rodar `orca orchestration send` dentro do sandbox; sem isso o Reviewer não manda o `worker_done`. O Reviewer de código é o único papel em Codex: o Git Manager é subagente Claude (D3). Teste do coordenador em 2026-12-08 (pergunta A, fechada): o Codex em "Approve for me" roda o `orca` sem aprovação, desde que exista uma regra de execpolicy em `~/.codex/rules/default.rules` (D5). Essa regra é pré-requisito do modo Orca.
 
 ## Dentro
 - skills/sdd-karazhan/lib/common.sh
@@ -129,6 +129,18 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - O `recrutar.sh` nunca passa `--dangerously-bypass-approvals-and-sandbox` nem `--dangerously-bypass-hook-trust`, nem por `--model` nem por nenhum outro argumento.
 - Claude: também nunca full-access. O que o Builder precisa fazer sem parar é liberado por `/permissions` (D3, pergunta D).
 - Hooks: continua valendo "nada de confiar automaticamente". Os dois hooks do impeccable o usuário já confiou à mão. A skill não confia hook por ninguém, nem com `--dangerously-bypass-hook-trust`.
+- Regra de execpolicy do Codex (pergunta A, teste do coordenador em 2026-12-08):
+  - Resultado: o Codex 0.174.0 em "Approve for me" (sandbox `workspace-write`, `approvals_reviewer=auto_review`) roda `orca status`, `orca skills get`, `orca orchestration ask`, `check` e `worker_done` direto, sem aprovação, desde que exista esta regra em `~/.codex/rules/default.rules`:
+
+    ```
+    prefix_rule(pattern=["orca", ["orchestration", "status", "skills"]], decision="allow", justification="Worker do Orca falando com o coordenador.")
+    ```
+
+  - Sem a regra, o sandbox bloqueia tudo com `runtime_access_denied ... (EPERM)`, e o worker não consegue nem ler as mensagens do coordenador: é um deadlock.
+  - A regra libera só `orca orchestration`, `orca status` e `orca skills`. O resto do `orca` (`terminal send`, `worktree rm` etc.) continua no sandbox, conferido com `codex execpolicy check`.
+  - É **pré-requisito do usuário** para o modo Orca, junto com "Approve for me" em Settings > Agents. Fica documentada em `references/orca.md` (WP-04) e no README (WP-06). A skill nunca grava `~/.codex/rules`.
+  - O `recrutar.sh`, antes de subir um worker Codex, confere a regra com `codex execpolicy check --rules ~/.codex/rules/default.rules orca orchestration check` e avisa no stderr se ela faltar, dizendo o arquivo e a linha a acrescentar.
+- Escalação falsa na abertura do Codex: todo Codex aberto pelo Orca recebe um `approv` digitado antes do brief, provavelmente a seleção do modo de permissão. O agente gasta um turno respondendo a isso, e o Orca dispara uma escalação falsa "Worker stopped without reporting"; o brief chega logo depois. O Orchestrator ignora essa primeira escalação de um worker Codex recém-aberto se o worker seguir trabalhando, e só trata como bloqueio se ele continuar parado. Isso vai para `references/orca.md` (WP-04).
 - O risco de sandbox no merge e no `.git` comum, registrado antes para o Git Manager Codex, deixa de valer: o Git Manager é subagente Claude na sessão do Orchestrator. No modo Orca, o único worker Codex é o Reviewer, que só lê o código e manda mensagens.
 
 ## Regras comuns
@@ -183,6 +195,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - o agente de cada papel vem de `orca.papeis` no `config.json`, e um papel novo nessa tabela (como o UIUX Reviewer da 004) é recrutado sem mudar código;
   - com `codex/capaz` em `orca.tiers`, o Reviewer passa `--model <id> --effort <esforço>` dessa entrada;
   - o argv do `worker-start` nunca contém `--dangerously-bypass-approvals-and-sandbox` nem `--dangerously-bypass-hook-trust`;
+  - antes de um worker Codex, o `recrutar.sh` chama `codex execpolicy check --rules ~/.codex/rules/default.rules orca orchestration check` (com `codex` falso nos testes); se a regra faltar, avisa no stderr com a linha a acrescentar e nunca grava em `~/.codex`;
   - a spec-file começa pelo role com `<SK>` trocado e contém a nota literal;
   - tier sem entrada não passa `--model`;
   - `--display-name "<Nome> · <Papel>"`;
@@ -193,7 +206,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - Aceite extra (Reviewer é Codex):
   - o papel Reviewer nunca sai com `--agent claude` sem a flag explícita de contingência (`--contingencia-claude`), que só o Orchestrator passa depois do sim do usuário;
   - a spec-file contém o bloco de `references/orca.md`, copiado literalmente.
-- Depende de: WP-02 (usa o `lib/orca.sh`) e WP-04 (dona do `references/orca.md`). Pré-condição: resultado do teste do Codex no sandbox (pergunta A).
+- Depende de: WP-02 (usa o `lib/orca.sh`) e WP-04 (dona do `references/orca.md`). A pré-condição (pergunta A) foi cumprida em 2026-12-08: o Codex roda o `orca` em "Approve for me" com a regra de execpolicy (D5).
 
 ## WP-04 — roles e painel
 
@@ -206,6 +219,8 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - cada `agents/*.md` cita os três modos e aponta para `references/orca.md`;
   - `references/orca.md` tem o bloco "Retorno no Orca" e diz que hooks ficam no padrão e que trust nunca é aceito por tecla;
   - `references/orca.md` traz o pré-requisito de permissão (D5): Codex em "Approve for me", nunca full-access, e onde trocar no Orca (Settings > Agents);
+  - `references/orca.md` traz a regra de execpolicy literal, o arquivo `~/.codex/rules/default.rules`, o sintoma sem ela (`runtime_access_denied ... (EPERM)`, deadlock) e o comando `codex execpolicy check` para conferir;
+  - `references/orca.md` diz que o Orchestrator ignora a primeira escalação "Worker stopped without reporting" de um Codex recém-aberto se o worker seguir;
   - os limites de palavras continuam;
   - `painel.sh` no modo Orca não chama o `maestri` e chama `orca worktree set --comment`.
 - Depende de: WP-01.
@@ -241,6 +256,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - o subagente aparece como reserva;
   - os requisitos citam `orca`;
   - os requisitos dizem que o Codex roda em "Approve for me" e nunca em full-access (D5);
+  - os requisitos trazem a regra de execpolicy em `~/.codex/rules/default.rules` (D5);
   - o README cita `references/orca.md`.
 - Depende de: WP-05 (a prosa da skill que o README resume).
 
@@ -255,7 +271,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 ## Respostas do usuário (2026-12-08)
 
 1. **Base:** empilhada na `feat/002-licoes-em-script` (o worktree já está rebaseado nela).
-2. **Reviewer:** tem de ser Codex; isso é importante para o usuário. Claude só entra como contingência documentada, com o sim do usuário (D3). O teste do Codex rodando `orca` no sandbox está com o coordenador.
+2. **Reviewer:** tem de ser Codex; isso é importante para o usuário. Claude só entra como contingência documentada, com o sim do usuário (D3). O teste do Codex rodando `orca` no sandbox ficou com o coordenador (fechado, pergunta A).
 3. **Modelo por tier:** sim, `orca.tiers` no `karazhan.json`, com uma pergunta única de modelo.
 4. **Hooks e trust:** "hooks no worker é sempre o padrão, dont trust, com /permissions pra permitir approve for me". Leitura do coordenador adotada em D3: hooks no padrão, nunca aceitar trust por tecla, liberar antes com `/permissions` e aprovar o resto na aba do worker.
 5. **Worktrees:** do Orca, com `--branch` na convenção do karazhan. O `.worktrees/` é abandonado no modo Orca (D4).
@@ -272,17 +288,17 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - Pergunta C: o usuário confia na pasta do worktree novo na aba, na primeira vez; se virar atrito, o coordenador configura.
   - Pergunta D: lista de regras sugeridas de `/permissions` aprovada.
   - Ponto de integração com a 004: o UIUX Reviewer é subagente no modo Maestri, para reduzir terminais, e worker Claude capaz no modo Orca.
+- **Pergunta A fechada** (2026-12-08): regra de execpolicy do Codex como pré-requisito do modo Orca, aviso no `recrutar.sh` e escalação falsa da abertura do Codex documentada (D5).
 - **Extra:** o README põe o Orca primeiro, o Maestri como modo legado ainda suportado e o subagente como reserva (WP-06).
 - D1 a D4: aprovadas como estavam no rascunho ("de resto: concordo").
 
 ## Perguntas em aberto
 
-A. **Codex no sandbox, em "Approve for me"** (única em aberto; o coordenador faz o teste):
-   - Situação: o teste em full-access funcionou (`status`, `ask`, `check`), mas não vale. O coordenador repete em "Approve for me".
-   - O teste cobre só o Reviewer Codex: `status`, `ask`, `check`, `send` e `worker_done`. O Git Manager saiu do teste, porque agora é subagente Claude.
-   - Se o Codex não rodar `orca`, a WP-03 fica bloqueada, e a contingência em Claude só vale com o sim do usuário.
+Nenhuma.
 
 ## Perguntas respondidas
+
+A. **Codex no sandbox, em "Approve for me"** (fechada em 2026-12-08 pelo teste do coordenador): o Codex 0.174.0 roda `orca status`, `orca skills get`, `orca orchestration ask`, `check` e `worker_done` sem aprovação, com a regra de execpolicy em `~/.codex/rules/default.rules`. Sem ela, o resultado é `runtime_access_denied ... (EPERM)` e deadlock. A regra é pré-requisito do usuário, e o `recrutar.sh` avisa quando ela falta (D5, WP-03).
 
 B. **Permissões do Codex** (2026-12-08): o Codex roda sempre em "Approve for me", e o que o revisor automático não liberar o usuário aprova na aba (D5).
 
