@@ -4,7 +4,7 @@
 
 **Spec primeiro. Time mínimo. Revisão independente.**
 
-Plugin do Claude Code para orquestrar times de agentes de IA. Roda com terminais no canvas do [Maestri](https://maestri.dev) ou com subagentes num terminal comum.
+Plugin do Claude Code para orquestrar times de agentes de IA. O modo principal é o Orca: os papéis que rodam em terminal (Builder, Reviewer e, quando a folha pede, Architect) viram workers do Orca, cada um na sua aba. O [Maestri](https://maestri.dev) é o modo legado, ainda suportado, com esses terminais no canvas. Sem nenhum dos dois, o subagente fica de reserva, num terminal comum. Detalhe em [Onde roda](#onde-roda).
 
 ---
 
@@ -30,9 +30,9 @@ A resposta: script inventaria o repo, script cria notas, script gera painel, scr
 | **Recon** | `rec` | Entra, mapeia o repo, sai. Subagente. |
 | **Builder** | `bld` | Implementa no worktree dele. **Claude Code.** |
 | **Reviewer** | `rev` | Roda teste, lê diff, aprova ou devolve. **Codex.** |
-| **Git Manager** | `git` | Worktree, hook, commit, PR. Dono do git. |
+| **Git Manager** | `git` | Worktree, hook, commit, PR. Dono do git. Subagente em Haiku, nos três modos. |
 
-Nome no canvas: o personagem; o badge mostra o papel (`Grom`, badge `Builder`). O nome sai de um elenco de Warcraft (`roster.json`, editável; só letras). Papel diz o trabalho. Nome dá identidade. Não precisa saber lore. O prefixo da tabela é só a chave do pool no `pick-name.sh`.
+Nome do agente: o personagem. No Orca, o worktree dele leva `Grom · Builder` como nome de exibição; no Maestri, o badge mostra o papel (`Grom`, badge `Builder`). O nome sai de um elenco de Warcraft (`roster.json`, editável; só letras). Papel diz o trabalho. Nome dá identidade. Não precisa saber lore. O prefixo da tabela é só a chave do pool no `pick-name.sh`.
 
 ## Como usar
 
@@ -40,7 +40,7 @@ Nome no canvas: o personagem; o badge mostra o papel (`Grom`, badge `Builder`). 
 /sdd-karazhan adicionar filtro por empresa no relatório
 ```
 
-O `inventario.sh` imprime oito linhas de fatos: módulos, áreas, specs, mapa, presets, Codex, quem já está conectado. Não lê o pedido. O Orchestrator cruza pedido e fatos com a rubrica (`references/convocacao.md`) e monta a folha, com o porquê de cada papel:
+O `inventario.sh` imprime nove linhas de fatos: módulos, áreas, specs, mapa, presets, Codex, quem já está conectado e, na última, o modo (`orca`, `maestri` ou `subagente`). Não lê o pedido. O Orchestrator cruza pedido e fatos com a rubrica (`references/convocacao.md`) e monta a folha, com o porquê de cada papel:
 
 ```
 Pedido: "adicionar filtro por empresa no relatório"
@@ -51,6 +51,8 @@ Subagentes: Architect Ysera — spec curta de 1 página · Git Manager Gazlowe (
 Não convocar: recon — mapa válido, esqueleto padrão
 Presets: Grom=cc (medio → cc, sem preset medio) Uther=cx Ysera=cc Gazlowe=cc-mini
 ```
+
+No Orca, a linha `Presets:` traz `Nome=agente/tier` (`Grom=claude/medio`), traduzido para modelo e esforço pela chave `orca.tiers` do `karazhan.json`.
 
 Pequena: a folha aparece e o trabalho segue sem esperar; os terminais só nascem depois que você aprova a spec. Para mudar o time, responda `para`. Média e Grande: o time só é montado depois que você aprova a folha. Sem Codex, ou chamada nominal inválida: o Orchestrator pergunta antes.
 
@@ -83,9 +85,9 @@ Arquivos que precisam mudar juntos contam como uma área só, mesmo em módulos 
 |---|---|---|---|---|---|
 | **Pequena** | 1 | 1 | subagente | subagente | automática |
 | **Média** | 2 a `bld_max` (3) | 1 por área | terminal | subagente | você aprova |
-| **Grande** | mais que `bld_max` | `bld_max`, áreas agrupadas | terminal | terminal | você aprova |
+| **Grande** | mais que `bld_max` | `bld_max`, áreas agrupadas | terminal | subagente | você aprova |
 
-Reviewer: sempre um, em Codex. Pequena = 2 terminais executores (Builder + Reviewer) mais o seu. Quem orquestra não implementa. Quem implementa não revisa.
+Terminal quer dizer worker no Orca e aba no Maestri. Reviewer: sempre um, em Codex. Pequena = 2 terminais executores (Builder + Reviewer) mais o seu. Quem orquestra não implementa. Quem implementa não revisa.
 
 **Nível = o contrato.**
 
@@ -111,7 +113,7 @@ Projeto novo: duas folhas. A primeira (Git Manager faz `git init`, Architect esc
 
 1. Um dono por path. Worktree por WP. Hook bloqueia o resto.
 2. Git é só do Git Manager. `pre-commit` rejeita arquivo fora dos paths da WP.
-3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, deletar nó do canvas.
+3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover worktree, deletar nó do canvas.
 4. Handoff é por arquivo. Chat não é contrato.
 5. Quem produz não aprova. Reviewer em Codex, em outro terminal, lendo diff.
 6. Teste de aceite é do Architect, em `tests/aceite/`, um arquivo por WP. Builder não toca. Hook, `pre-commit` e `wp-check` garantem.
@@ -130,22 +132,51 @@ Por que assim: [`docs/pesquisa/2026-10-24-praticas-agentes.md`](docs/pesquisa/20
 
 | Script | Faz |
 |---|---|
-| `inventario.sh` | Lista fatos do repo. O Orchestrator decide o time. Mantém o link estável `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK`) na versão instalada: roles e notas levam caminhos sob ele. |
-| `pick-name.sh bld` | Sorteia nome livre do elenco. |
-| `recrutar.sh Builder Grom --preset p --dir wt --nota arq` | Recruta no Maestri com role, ícone e cor; cria e conecta a nota `tasks-<nome final>`; trata as telas da tabela do `config.json` (trust, update, hooks sem confiar) e espera ocioso. Sai 4 em tela desconhecida, 5 em timeout. |
-| `espera.sh Grom` | Lê a tela até o agente ficar ocioso, sem mandar tecla. Rode antes de ler um retorno. |
+| `inventario.sh` | Lista fatos do repo, com o modo na nona linha. O Orchestrator decide o time. Mantém o link estável `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK`) na versão instalada: roles e notas levam caminhos sob ele. |
+| `pick-name.sh bld` | Sorteia nome livre do elenco. No Orca, lê os nomes em uso do `equipe.md` e dos workers vivos. |
+| `worktree.sh wp 003-slug WP-03 --paths csv` | Só o Git Manager roda. No Orca, cria pelo `orca worktree create` o worktree `<repo>-NNN-slug-WP-NN`, na branch `feat/NNN-slug-WP-NN`; `worktree.sh rev 003-slug` cria o `<repo>-NNN-slug-rev`, desanexado. Ficam fora do repo, em `~/orca/workspaces/<repo>/`. No Maestri e no subagente, `.worktrees/WP-NN` e `.worktrees/rev`. Nos dois casos roda `guard-install.sh` e, se existir, o `setup.sh` do worktree. |
+| `recrutar.sh Builder Grom --dir wt --nota arq --titulo "003 WP-03"` | No Orca: monta a spec do worker (role, nota e o bloco "Retorno no Orca"), dá o nome ao worktree com `orca worktree set --display-name "Grom · Builder"` e sobe o worker com `orca orchestration worker-start` (que não aceita `--display-name`). Imprime nome e `dispatchId`. Antes de um worker Codex, confere a regra de execpolicy e avisa se faltar. Nunca passa flag de bypass. |
+| `recrutar.sh Builder Grom --preset p --dir wt --nota arq` | No Maestri: recruta com role, ícone e cor; cria e conecta a nota `tasks-<nome final>`; trata as telas da tabela do `config.json` (trust, update, hooks sem confiar) e espera ocioso. Sai 4 em tela desconhecida, 5 em timeout. |
+| `delegar.sh <dispatchId> --wp WP-03 --nota arq` | Só no Orca: manda a nota reescrita ao worker (`orca orchestration send --type handoff`). Worker parado recebe como Task de continuação, no mesmo worktree. |
+| `espera.sh Grom` | Só no Maestri: lê a tela até o agente ficar ocioso, sem mandar tecla. Rode antes de ler um retorno. |
 | `nota.sh builder WP-03 --tasks t --orch O --git G` | Imprime a nota do agente (`builder`, `reviewer` ou `pouso`). Builder e Reviewer levam o bloco da WP e a seção da spec copiados literalmente; o pouso não leva nenhum dos dois, só o `wp-check` com `--tudo` e o critério. O Orchestrator cria a nota. |
 | `scaffold.sh 003-slug` | Cria specs e tasks, e `.claude/specs/.gitignore`: equipe, painel, mapa, bloqueios e `karazhan.json` ficam locais; spec, plan, tasks e decisões vão para o git, com papel no lugar do nome do agente. |
 | `mapa-check.sh` | Mapa ainda vale? Idade e impressão digital da árvore. |
 | `donos.sh 003-slug` | Arquivo no escopo sem dono? Lista. |
 | `wp-check.sh WP-03` | Lint, pytest, `aceite` (oráculo da WP), `--dry-run` real, diff restrito aos paths, arquivo fora do path, `aceite-intacto`. `--regressao` soma o aceite das WPs prontas; `--tudo`, o `tests/aceite/` inteiro. |
-| `painel.sh 003-slug` | Gera o painel do `tasks.md`. |
+| `painel.sh 003-slug` | Gera o painel do `tasks.md`. Com `--publicar` no Orca, grava `.claude/specs/painel.md` e põe `003-slug: X/Y pronto` no card do worktree. |
 | `guard-install.sh` | Instala `.sdd-role` e `pre-commit` no worktree. |
 
 ## Onde roda
 
-- **Maestri:** cada papel é um terminal no canvas, com nota própria e worktree próprio. Reviewer em Codex. Os worktrees ficam em `.worktrees/` dentro do repo (escondidos pelo `info/exclude`), não ao lado dele.
-- **Terminal comum, sem Maestri:** os papéis viram subagentes do Claude Code; Reviewer em Claude com preset diferente; guard de path vira só checagem de diff. A skill avisa na primeira linha qual modo está ativo.
+A skill escolhe o modo sozinha (`sdd_modo`, em `lib/common.sh`), nesta ordem, e avisa na primeira linha do relatório qual está ativo. `SDD_MODO=orca|maestri|subagente` força um deles.
+
+- **Orca (principal):** vale quando a sessão foi aberta pelo Orca e `orca status` responde. Sua sessão é o Orchestrator, que coordena. Antes de recrutar, ele abre o Run do andar, uma vez: `orca orchestration run-create --environment local --objective "NNN-slug"`. Só os papéis que rodam em terminal viram workers do Orca, cada um na sua aba: o Builder (Claude), no worktree da WP, e o Reviewer (Codex), no worktree `rev`. O Architect terminal também vira worker, mas no checkout do Orchestrator (`--worktree current`), sem worktree próprio. O retorno chega por mensagem do Orca (`worker_done`, `escalation`, `ask`), sem ler tela. Não há role global nem nota no canvas: o role vai na spec do worker. Tudo do modo em [`skills/sdd-karazhan/references/orca.md`](skills/sdd-karazhan/references/orca.md).
+- **Maestri (modo legado, ainda suportado):** congelado, só recebe correção. Cada papel que roda em terminal é uma aba no canvas, com nota própria; Builder e Reviewer têm worktree próprio. Reviewer em Codex. Os worktrees ficam em `.worktrees/` dentro do repo (escondidos pelo `info/exclude`), não ao lado dele.
+- **Terminal comum, subagente como reserva:** sem Orca nem Maestri, os papéis viram subagentes do Claude Code; Reviewer em Claude com preset diferente; guard de path vira só checagem de diff.
+
+Nos três modos, o Git Manager é subagente do Orchestrator, em Haiku, sem aba nem worktree próprio. Recon também é sempre subagente.
+
+## Requisitos
+
+- `git` e `jq`. `coreutils` no macOS (`brew install coreutils`) para o timeout.
+- `orca` para o modo principal.
+- `maestri` para o modo legado.
+- `codex` para o Reviewer. Sem ele, o Orchestrator pergunta antes de pôr o Reviewer em Claude.
+
+Para o modo Orca, você prepara três coisas antes. A skill nunca grava nenhuma delas.
+
+1. **Codex em "Approve for me"**, no Orca, em Settings > Agents. Nunca em full-access: o `worker-start` não tem flag de permissão, e o worker segue essa configuração. O `recrutar.sh` nunca passa `--dangerously-bypass-approvals-and-sandbox`.
+2. **Regra de execpolicy** em `~/.codex/rules/default.rules`, para o Reviewer Codex falar com o coordenador:
+
+   ```
+   prefix_rule(pattern=["orca", ["orchestration", "status", "skills"]], decision="allow", justification="Worker do Orca falando com o coordenador.")
+   ```
+
+   Sem ela, o sandbox bloqueia todo `orca` e o Reviewer não manda o `worker_done`. A regra libera só `orca orchestration`, `orca status` e `orca skills`. Para conferir: `codex execpolicy check --rules ~/.codex/rules/default.rules orca orchestration check` responde `"decision":"allow"`.
+3. **Regras de `/permissions` no Claude Code**, para o Builder não parar a cada passo: `wp-check.sh`, `python3 -m pytest`, `bash tests/run.sh` e `orca orchestration send`, `ask` e `task-update`. A lista exata está em `references/orca.md`. Nenhum worker Claude roda em full-access.
+
+Hooks ficam no padrão e nunca são confiados por padrão: a skill não desliga hook nem confia hook por ninguém. O trust de pasta num worktree novo você aceita na aba do worker, na primeira vez. Worker parado esperando aprovação não é falha: o Orchestrator diz qual aba precisa de você.
 
 ## Instalar
 
@@ -164,13 +195,13 @@ npx skills add renanpchaves/sdd-karazhan
 
 Instala a skill (roles, referências, scripts). Não registra os hooks `path-guard` e `bash-guard`: a guarda de paths fica só no `pre-commit` e no `wp-check`. Para o Reviewer em Codex é o caminho normal.
 
-Requer `git` e `jq`. `maestri` para o modo completo. `codex` para o Reviewer. `coreutils` no macOS (`brew install coreutils`) para o timeout.
+Requisitos de cada modo: seção [Requisitos](#requisitos).
 
 Outro plugin com os mesmos gatilhos (Maestri, partitura, andar)? Desative um deles com `claude plugin disable <nome>`.
 
-Primeira sessão num workspace cria `.claude/specs/karazhan.json` com uma única pergunta: família e tier de cada preset.
+Primeira sessão num workspace cria `.claude/specs/karazhan.json` com uma única pergunta: família e tier de cada preset. No Orca, a pergunta é sobre `orca agent models` e vai para `orca.tiers`, uma vez por máquina; tier sem entrada usa o modelo padrão do agente.
 
-No Maestri, o plugin cria na máquina até cinco roles globais, um por papel: `Architect`, `Builder`, `Reviewer`, `Git Manager` e `Orchestrator`. Valem para todos os projetos. O Orchestrator se renomeia sozinho (`maestri arrange`), mas o Maestri não deixa um terminal atribuir role a si mesmo: ele pede, uma vez, que você atribua `Orchestrator` ao terminal dele pelo app ("Editar responsabilidade"), de preferência entre sessões, porque reinicia o terminal. Os terminais que ele recruta ganham ícone e cor por papel. Para remover um role (de versão anterior, por exemplo): `maestri role list` e `maestri role delete "<Nome>"`. Cuidado: é destrutivo, e o Orchestrator só pergunta, nunca apaga sozinho.
+No Orca não há role global: o texto do role vai na spec de cada worker. No Maestri, o plugin cria na máquina até cinco roles globais, um por papel: `Architect`, `Builder`, `Reviewer`, `Git Manager` e `Orchestrator`. Valem para todos os projetos. O Orchestrator se renomeia sozinho (`maestri arrange`), mas o Maestri não deixa um terminal atribuir role a si mesmo: ele pede, uma vez, que você atribua `Orchestrator` ao terminal dele pelo app ("Editar responsabilidade"), de preferência entre sessões, porque reinicia o terminal. Os terminais que ele recruta ganham ícone e cor por papel. Para remover um role (de versão anterior, por exemplo): `maestri role list` e `maestri role delete "<Nome>"`. Cuidado: é destrutivo, e o Orchestrator só pergunta, nunca apaga sozinho.
 
 Testes: `bash tests/run.sh`
 
