@@ -235,6 +235,25 @@ assert_eq "execpolicy|check|--rules|$TMP/home/.codex/rules/default.rules|orca|or
 assert_eq "" "$ERR" "orca: regra presente não avisa"
 rm -f "$REPO/.claude/specs/karazhan.json"
 
+# nota chamada "-n" (relativa ao cwd): o conteúdo literal vai para a spec, não vira opção do cat
+novo_orca
+printf 'MARCA-NOTA-TRACO\n' > "$REPO/-n"
+roda_orca Builder Grom --dir "$REPO" --nota -n --titulo "003 WP-01"
+rm -f "$REPO/-n"
+assert_eq 0 "$RC" "orca: nota -n sai 0"
+assert_contains "$(cat "$FAKE_DIR/spec")" "MARCA-NOTA-TRACO" "orca: nota -n literal na spec"
+
+# model ou effort que não é string: 2 sem orca nem codex
+novo_orca
+echo '{"orca":{"tiers":{"claude/capaz":{"model":["x"],"effort":"high"}}}}' > "$REPO/.claude/specs/karazhan.json"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 2 "$RC" "orca: model lista sai 2"
+echo '{"orca":{"tiers":{"claude/capaz":{"model":"m","effort":3}}}}' > "$REPO/.claude/specs/karazhan.json"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 2 "$RC" "orca: effort número sai 2"
+rm -f "$REPO/.claude/specs/karazhan.json"
+assert_eq "" "$(cat "$FAKE_DIR/orca" "$FAKE_DIR/codex")" "orca: tier inválido não chama orca nem codex"
+
 # regra ausente: avisa com a linha, recruta e não cria ~/.codex
 novo_orca
 echo '{"matchedRules":[]}' > "$FAKE_DIR/out.codex"

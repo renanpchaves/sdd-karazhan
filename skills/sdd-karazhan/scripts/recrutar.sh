@@ -112,6 +112,9 @@ recrutar_orca() {
   local kz=".claude/specs/karazhan.json" chave="$familia/$tier" modelo="" esforco=""
   if [ -f "$kz" ]; then
     jq -e 'type == "object"' "$kz" >/dev/null 2>&1 || die "karazhan.json inválido: $kz" 2
+    jq -e --arg k "$chave" '.orca.tiers[$k] // {} | type == "object" and
+      ([.model, .effort] | all(. == null or type == "string"))' "$kz" >/dev/null 2>&1 ||
+      die "orca.tiers[$chave] inválido em $kz: model e effort têm de ser string" 2
     modelo="$(jqr --arg k "$chave" '.orca.tiers[$k].model // empty' "$kz")"
     esforco="$(jqr --arg k "$chave" '.orca.tiers[$k].effort // empty' "$kz")"
   fi
@@ -133,7 +136,7 @@ recrutar_orca() {
   {
     troca_sk "$role" "$link"
     printf '\n\n'
-    cat "$nota"
+    cat <"$nota"
     printf '\n%s\n' "$bloco"
   } >"$spec"
 

@@ -35,6 +35,8 @@ done
 [[ $wp =~ ^WP-[0-9]+$ ]] || die "WP inválida: '$wp' (use WP-NN)" 2
 [ -n "$nota" ] || die "--nota é obrigatório" 2
 [ -f "$nota" ] && [ -r "$nota" ] || die "nota ilegível: $nota" 2
+# O CLI do orca lê "-" como stdin: caminho relativo que começa com "-" ganha "./".
+case "$nota" in -*) nota="./$nota" ;; esac
 modo="$(sdd_modo)"
 [ "$modo" = orca ] || die "delegar.sh é do modo Orca (modo atual: $modo); nos outros modos a nota vai pelo nota.sh" 2
 need orca
