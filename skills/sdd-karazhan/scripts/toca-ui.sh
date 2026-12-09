@@ -234,7 +234,7 @@ if [ -s "$TMPD/codigo" ]; then
       email = (index(bl, "text/html") > 0) || (bl ~ ("contenttype" q "?[ \t]*[:=][ \t]*" q "html" q))
       rela = (bl ~ (q "[^\"\047`]*<(table|html)"))
       if (py) {
-        # Regra de arquivo (emenda 13 da D1): uma chamada de montagem de e-mail e, em qualquer ponto
+        # Regra de arquivo (emenda 15 da D1): uma chamada de montagem de e-mail e, em qualquer ponto
         # do mesmo arquivo, um marcador de HTML ("html", subtype="html" ou "alternative", aspas simples ou duplas).
         if ((b ~ /(MIMEText|set_content|add_alternative|MIMEMultipart)\(/ && b ~ /["\047](html|alternative)["\047]/) ||
             ("premailer" in mods) || ("yagmail" in mods) || ("redmail" in mods) || ("mjml" in mods)) email = 1

@@ -72,7 +72,7 @@ printf 'from email.mime.text import MIMEText\nm = MIMEText(\n    corpo,\n    "ht
 printf 'from email.message import EmailMessage\nm.add_alternative(\n    render(x),\n    subtype="html")\n' > pkg/multi_alt.py
 printf -- '- Possui: pkg/multi_mail.py, pkg/multi_alt.py\n' > "$TMP/r1.md"
 assert_eq "motivos: e-mail HTML (pkg/multi_mail.py) · e-mail HTML (pkg/multi_alt.py)" "$(bash $S --tasks "$TMP/r1.md" | sed -n 2p)" "multilinha"
-# regra de arquivo (emenda 13): chamada e marcador em qualquer ponto do arquivo
+# regra de arquivo (emenda 15): chamada e marcador em qualquer ponto do arquivo
 printf 'm = MIMEText(corpo, "plain")\nx = "texto"\n' > pkg/plain_depois.py
 printf -- '- Possui: pkg/plain_depois.py\n' > "$TMP/r1b.md"
 assert_contains "$(bash $S --tasks "$TMP/r1b.md")" "ui: não" "MIMEText plain sem marcador de HTML"
