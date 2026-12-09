@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 — 2026-12-09
+
+Papel novo: o **UIUX Reviewer**, obrigatório quando a mudança toca UI/UX, inclusive relatório e e-mail HTML. Ele revisa o que o usuário vê; o Reviewer de código continua revisando correção e requisito.
+
+- `toca-ui.sh [--spec] [--tasks] [--base]`: imprime `ui: sim` ou `ui: não` e os motivos, pelos quatro grupos de sinais (e-mail e relatório HTML primeiro; front-end e telas; palavras da spec; seção `## UI`). Sem opção, olha o `git ls-files`. No e-mail HTML, a regra é por arquivo: num `.py`, uma chamada de montagem de e-mail e um marcador de HTML em qualquer ponto do mesmo arquivo bastam. Sai 0 nos dois casos e 2 em argumento inválido.
+- Papel UIUX Reviewer: role `agents/uiux-reviewer.md`, prefixo e pool `ui` (os Ancestrais), sempre Claude tier `capaz`, nunca Codex. Reprova só pelos casos B1 a B5 de `references/principios-ui.md`; o resto vai em `observações:`. Regras do papel em `references/revisao-ui.md`.
+- Lugar no ciclo: conselho na spec (só a seção `## UI`), revisão de cada WP de UI depois do Reviewer de código (lane `aprovado` só com os dois `ok`) e pouso de UI do andar, só com `ui: sim`. Na nova rodada, só o que reprovou; depois de duas rodadas sem resolver, a decisão vai ao usuário em `bloqueios.md`.
+- Guarda: papel `ui` com a regra do `rev` (nenhum commit, nenhuma escrita pelas ferramentas nem pelo shell), com mensagens que dizem "UIUX Reviewer". `nota.sh ui WP-NN` gera a nota com a seção `## UI` literal, o `DESIGN.md` e a pasta das capturas. O `inventario.sh` mostra o papel do pool `ui`.
+- `worktree.sh ui NNN-slug`: o worktree do UIUX Reviewer, com a forma do `rev` (`<repo>-NNN-slug-ui` no Orca, `.worktrees/ui` nos outros modos), desanexado.
+- `recrutar.sh uiux-reviewer`: no Orca, worker Claude com o nome "<Nome> · UIUX Reviewer", do novo campo `rotulo` em `orca.papeis`; no Maestri, sai 2 e diz que lá o papel roda como subagente.
+- Git Manager: depois do pouso de cada WP, remove o worktree e a branch dela sem pedir ok (`worker-stop` do Builder, `orca worktree rm` ou `git worktree remove`, conferência com `git merge-base --is-ancestor` e só então `git branch -D`). Os worktrees do andar (`rev` e `ui`) continuam saindo só com o ok do usuário. O role usa `<SK>/scripts/worktree.sh` com o caminho completo e cita os três modos.
+- `SKILL.md`, `convocacao.md`, `ciclo.md`, `recrutamento.md`, `orca.md` e o README descrevem o papel.
+
+**Migração**
+- Nada a fazer nos projetos em curso. O UIUX Reviewer só entra em andares com `ui: sim`.
+
 ## 0.2.0 — 2026-12-09
 
 O Orca vira o modo principal. O Maestri continua suportado como modo legado, congelado (só correção), e o modo subagente continua como reserva.

@@ -12,7 +12,7 @@ Plugin do Claude Code para orquestrar times de agentes de IA. O modo principal �
 
 1. Arquiteto escreve contrato. Builder cumpre contrato. Ninguém implementa sem contrato.
 2. Um Builder, um worktree, um dono por arquivo. Hook impede o resto.
-3. Quem escreve código é Claude. Quem julga é Codex. Sempre.
+3. Quem escreve código é Claude. Quem julga o código é Codex. Sempre. Quando a mudança toca a tela, um segundo revisor, em Claude, julga o que o usuário vê.
 4. Convoca só quem a missão precisa. Script levanta os fatos, o Orchestrator decide, você vê o porquê.
 
 ## Por que existe
@@ -30,6 +30,7 @@ A resposta: script inventaria o repo, script cria notas, script gera painel, scr
 | **Recon** | `rec` | Entra, mapeia o repo, sai. Subagente. |
 | **Builder** | `bld` | Implementa no worktree dele. **Claude Code.** |
 | **Reviewer** | `rev` | Roda teste, lê diff, aprova ou devolve. **Codex.** |
+| **UIUX Reviewer** | `ui` | Só com `ui: sim`: revisa a tela, o relatório e o e-mail HTML renderizados, depois do Reviewer. **Claude** (tier capaz), nunca Codex. |
 | **Git Manager** | `git` | Worktree, hook, commit, PR. Dono do git. Subagente em Haiku, nos três modos. |
 
 Nome do agente: o personagem. No Orca, o worktree dele leva `Grom · Builder` como nome de exibição; no Maestri, o badge mostra o papel (`Grom`, badge `Builder`). O nome sai de um elenco de Warcraft (`roster.json`, editável; só letras). Papel diz o trabalho. Nome dá identidade. Não precisa saber lore. O prefixo da tabela é só a chave do pool no `pick-name.sh`.
@@ -62,7 +63,7 @@ Já sabe quem quer? Chama pelo nome:
 /sdd-karazhan arch bld git
 ```
 
-Vem só quem você chamou. Builder exige Git Manager; Reviewer exige Builder. Faltou: o Orchestrator avisa e pergunta de novo. `/sdd-karazhan grande <pedido>` não é chamada nominal: só força o tamanho Grande.
+Vem só quem você chamou. Builder exige Git Manager; Reviewer e UIUX Reviewer exigem Builder. Faltou: o Orchestrator avisa e pergunta de novo. `/sdd-karazhan grande <pedido>` não é chamada nominal: só força o tamanho Grande.
 
 ## Tamanho e nível
 
@@ -89,6 +90,8 @@ Arquivos que precisam mudar juntos contam como uma área só, mesmo em módulos 
 
 Terminal quer dizer worker no Orca e aba no Maestri. Reviewer: sempre um, em Codex. Pequena = 2 terminais executores (Builder + Reviewer) mais o seu. Quem orquestra não implementa. Quem implementa não revisa.
 
+**UIUX Reviewer.** O `toca-ui.sh` diz se a mudança toca UI (`ui: sim` ou `ui: não`, com os motivos), olhando os arquivos da spec, do `tasks.md` ou do diff e as palavras da spec. E-mail e relatório HTML são o sinal mais forte: num `.py`, basta uma chamada de montagem de e-mail e um marcador de HTML no mesmo arquivo. Com `ui: sim`, o UIUX Reviewer entra sempre, e só você o dispensa. Ele dá conselho na spec, revisa cada WP de UI depois do Reviewer de código (a WP só fica `aprovado` com os dois `ok`) e confere a consistência no pouso do andar. Roda no worktree `ui` (`<repo>-NNN-slug-ui` no Orca), só de leitura. Na nova rodada confere só o que reprovou; depois de duas rodadas sem resolver, a decisão volta para você. Detalhe em [`references/revisao-ui.md`](skills/sdd-karazhan/references/revisao-ui.md) e critérios em [`references/principios-ui.md`](skills/sdd-karazhan/references/principios-ui.md).
+
 **Nível = o contrato.**
 
 | Nível | Quando | Contrato |
@@ -113,7 +116,7 @@ Projeto novo: duas folhas. A primeira (Git Manager faz `git init`, Architect esc
 
 1. Um dono por path. Worktree por WP. Hook bloqueia o resto.
 2. Git é só do Git Manager. `pre-commit` rejeita arquivo fora dos paths da WP.
-3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover worktree, deletar nó do canvas.
+3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover os worktrees do andar (`rev` e `ui`), deletar nó do canvas. Exceção já autorizada: depois do pouso de cada WP, o Git Manager dispensa o Builder dela e remove o worktree e a branch da WP sem perguntar, com as exceções de [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §7 (a caracterização espera a WP seguinte do módulo).
 4. Handoff é por arquivo. Chat não é contrato.
 5. Quem produz não aprova. Reviewer em Codex, em outro terminal, lendo diff.
 6. Teste de aceite é do Architect, em `tests/aceite/`, um arquivo por WP. Builder não toca. Hook, `pre-commit` e `wp-check` garantem.
@@ -134,17 +137,19 @@ Por que assim: [`docs/pesquisa/2026-10-24-praticas-agentes.md`](docs/pesquisa/20
 |---|---|
 | `inventario.sh` | Lista fatos do repo, com o modo na nona linha. O Orchestrator decide o time. Mantém o link estável `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK`) na versão instalada: roles e notas levam caminhos sob ele. |
 | `pick-name.sh bld` | Sorteia nome livre do elenco. No Orca, lê os nomes em uso do `equipe.md` e dos workers vivos. |
-| `worktree.sh wp 003-slug WP-03 --paths csv` | Só o Git Manager roda. No Orca, cria pelo `orca worktree create` o worktree `<repo>-NNN-slug-WP-NN`, na branch `feat/NNN-slug-WP-NN`; `worktree.sh rev 003-slug` cria o `<repo>-NNN-slug-rev`, desanexado. Ficam fora do repo, em `~/orca/workspaces/<repo>/`. No Maestri e no subagente, `.worktrees/WP-NN` e `.worktrees/rev`. Nos dois casos roda `guard-install.sh` e, se existir, o `setup.sh` do worktree. |
+| `worktree.sh wp 003-slug WP-03 --paths csv` | Só o Git Manager roda. No Orca, cria pelo `orca worktree create` o worktree `<repo>-NNN-slug-WP-NN`, na branch `feat/NNN-slug-WP-NN`; `worktree.sh rev 003-slug` cria o `<repo>-NNN-slug-rev`, desanexado. Ficam fora do repo, em `~/orca/workspaces/<repo>/`. `worktree.sh ui 003-slug` cria o do UIUX Reviewer, `<repo>-NNN-slug-ui`, também desanexado. No Maestri e no subagente, `.worktrees/WP-NN`, `.worktrees/rev` e `.worktrees/ui`. Nos dois casos roda `guard-install.sh` e, se existir, o `setup.sh` do worktree. Depois do pouso da WP, o Git Manager remove o worktree e a branch dela sem pedir ok (`orca worktree rm`, `git merge-base --is-ancestor`, `git branch -D`). |
 | `recrutar.sh Builder Grom --dir wt --nota arq --titulo "003 WP-03"` | No Orca: monta a spec do worker (role, nota e o bloco "Retorno no Orca"), dá o nome ao worktree com `orca worktree set --display-name "Grom · Builder"` e sobe o worker com `orca orchestration worker-start` (que não aceita `--display-name`). Imprime nome e `dispatchId`. Antes de um worker Codex, confere a regra de execpolicy e avisa se faltar. Nunca passa flag de bypass. |
+| `recrutar.sh uiux-reviewer Cenarius --dir wt-ui --nota arq --titulo "003 WP-03"` | No Orca: sobe o UIUX Reviewer em Claude, com o nome "Cenarius · UIUX Reviewer". No Maestri sai 2: lá o UIUX Reviewer roda como subagente. |
 | `recrutar.sh Builder Grom --preset p --dir wt --nota arq` | No Maestri: recruta com role, ícone e cor; cria e conecta a nota `tasks-<nome final>`; trata as telas da tabela do `config.json` (trust, update, hooks sem confiar) e espera ocioso. Sai 4 em tela desconhecida, 5 em timeout. |
 | `delegar.sh <dispatchId> --wp WP-03 --nota arq` | Só no Orca: manda a nota reescrita ao worker (`orca orchestration send --type handoff`). Worker parado recebe como Task de continuação, no mesmo worktree. |
 | `espera.sh Grom` | Só no Maestri: lê a tela até o agente ficar ocioso, sem mandar tecla. Rode antes de ler um retorno. |
-| `nota.sh builder WP-03 --tasks t --orch O --git G` | Imprime a nota do agente (`builder`, `reviewer` ou `pouso`). Builder e Reviewer levam o bloco da WP e a seção da spec copiados literalmente; o pouso não leva nenhum dos dois, só o `wp-check` com `--tudo` e o critério. O Orchestrator cria a nota. |
+| `nota.sh builder WP-03 --tasks t --orch O --git G` | Imprime a nota do agente (`builder`, `reviewer`, `ui` ou `pouso`). A do `ui` leva também a seção `## UI` da spec, o `DESIGN.md` e a pasta das capturas. Builder e Reviewer levam o bloco da WP e a seção da spec copiados literalmente; o pouso não leva nenhum dos dois, só o `wp-check` com `--tudo` e o critério. O Orchestrator cria a nota. |
 | `scaffold.sh 003-slug` | Cria specs e tasks, e `.claude/specs/.gitignore`: equipe, painel, mapa, bloqueios e `karazhan.json` ficam locais; spec, plan, tasks e decisões vão para o git, com papel no lugar do nome do agente. |
 | `mapa-check.sh` | Mapa ainda vale? Idade e impressão digital da árvore. |
 | `donos.sh 003-slug` | Arquivo no escopo sem dono? Lista. |
 | `wp-check.sh WP-03` | Lint, pytest, `aceite` (oráculo da WP), `--dry-run` real, diff restrito aos paths, arquivo fora do path, `aceite-intacto`. `--regressao` soma o aceite das WPs prontas; `--tudo`, o `tests/aceite/` inteiro. |
 | `painel.sh 003-slug` | Gera o painel do `tasks.md`. Com `--publicar` no Orca, grava `.claude/specs/painel.md` e põe `003-slug: X/Y pronto` no card do worktree. |
+| `toca-ui.sh --spec s --tasks t` | Diz se a mudança toca UI: `ui: sim` ou `ui: não` e os motivos. Sem opção, olha os arquivos rastreados. |
 | `guard-install.sh` | Instala `.sdd-role` e `pre-commit` no worktree. |
 
 ## Onde roda
