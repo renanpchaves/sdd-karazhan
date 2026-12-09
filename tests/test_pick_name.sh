@@ -79,3 +79,30 @@ out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_ORCA_PRAZO=1 SDD_SEED=1 bash
 [ $(( $(date +%s) - ini )) -lt 60 ] || fail "prazo da consulta ao orca não cortou"
 # fake de tests/lib.sh: JSON vazio válido, sem aviso
 err=$(SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso /dev/null 2>&1 >/dev/null); assert_eq "" "$err" "orca falso da suíte sem aviso"
+# worker exited com displayName no próprio worker-list não ocupa o nome (mesmo filtro das três fontes)
+cat > $TMP/orca-pick/orca <<'SH'
+#!/bin/sh
+[ "$1 $2" = "orchestration worker-list" ] &&
+  echo '{"ok":true,"result":{"workers":[{"dispatchId":"ctx_9","liveness":"exited","displayName":"Grom · Builder"},{"dispatchId":"ctx_8","displayName":"Saurfang · Builder"}]}}'
+exit 0
+SH
+out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso /dev/null); assert_eq "Grom" "$out" "displayName de worker exited não conta"
+printf 'grom\n' > $TMP/so-grom.txt
+out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso $TMP/so-grom.txt); assert_eq "Durotan" "$out" "displayName de worker sem liveness conta"
+printf '#!/bin/sh\n[ "$1 $2" = "orchestration worker-list" ] && echo %s\nexit 0\n' \
+  "'{\"ok\":true,\"result\":{\"workers\":[{\"liveness\":\"exited\",\"displayName\":\"Grom\"}]}}'" > $TMP/orca-pick/orca
+out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso /dev/null); assert_eq "Grom" "$out" "repro do Reviewer: Grom encerrado volta a ficar livre"
+# com_prazo (lib/common.sh) pelo caminho Perl: filho em segundo plano segurando o stdout não prende a captura
+command -v perl >/dev/null 2>&1 || fail "perl ausente: o caminho principal do com_prazo não roda"
+agora_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
+ini=$(agora_ms)
+out=$(bash -c '. "$1"; com_prazo 1 sh -c "sleep 30 & echo x"' _ skills/sdd-karazhan/lib/common.sh)
+dur=$(( $(agora_ms) - ini ))
+assert_eq "x" "$out" "com_prazo devolve a saída do comando"
+[ "$dur" -lt 2500 ] || fail "com_prazo com filho segurando o stdout levou ${dur} ms no prazo de 1 s"
+ini=$(agora_ms); rc=0
+bash -c '. "$1"; com_prazo 1 sleep 30' _ skills/sdd-karazhan/lib/common.sh || rc=$?
+assert_eq 124 "$rc" "com_prazo: prazo estourado sai 124"
+[ $(( $(agora_ms) - ini )) -lt 2500 ] || fail "com_prazo não cortou o comando travado"
+rc=0; out=$(bash -c '. "$1"; com_prazo 5 sh -c "echo ok; exit 3"' _ skills/sdd-karazhan/lib/common.sh) || rc=$?
+assert_eq "ok 3" "$out $rc" "com_prazo preserva saída e exit do comando que termina a tempo"

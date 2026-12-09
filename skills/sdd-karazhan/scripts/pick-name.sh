@@ -3,7 +3,7 @@
 # Sorteia um nome livre do pool <prefixo> do roster.json e imprime o personagem com inicial maiúscula (Grom).
 # Nomes em uso: no modo orca (sdd_modo), os de cada worker vivo de `orca orchestration worker-list`: o
 # displayName do worktree dele (`orca worktree list`, onde o --display-name do worker-start grava
-# "<Nome> · <Papel>"), o title do terminal dele (`orca terminal list`) e qualquer displayName do próprio
+# "<Nome> · <Papel>"), o title do terminal dele (`orca terminal list`) e o displayName do próprio worker no
 # worker-list; nos outros modos, a saída de `maestri list` (se existir). Somam-se cada --em-uso
 # (padrão: .claude/specs/equipe.md). Consulta ao orca com prazo (SDD_ORCA_PRAZO); falha vira aviso em stderr.
 # Um nome está em uso se aparece como palavra inteira, sem diferenciar maiúsculas; o formato antigo
@@ -47,9 +47,11 @@ orca_json() {
 nomes_orca() {
   local w terms wts
   w="$(orca_json orchestration worker-list)"
-  printf '%s\n' "$w" | jqr '.. | objects | .displayName? // empty | strings' 2>/dev/null || true
-  terms="$(printf '%s\n' "$w" | jq -c '[(.result.workers // [])[] | select(.liveness != "exited") | .terminal // empty]' 2>/dev/null || echo '[]')"
-  wts="$(printf '%s\n' "$w" | jq -c '[(.result.workers // [])[] | select(.liveness != "exited") | .workspace // empty]' 2>/dev/null || echo '[]')"
+  # vivos: os workers que não estão exited; as três fontes de nome passam por este filtro.
+  local vivos='def vivos: (.result.workers // [])[] | objects | select(.liveness != "exited");'
+  printf '%s\n' "$w" | jqr "$vivos"' vivos | .displayName // empty | strings' 2>/dev/null || true
+  terms="$(printf '%s\n' "$w" | jq -c "$vivos"' [vivos | .terminal // empty]' 2>/dev/null || echo '[]')"
+  wts="$(printf '%s\n' "$w" | jq -c "$vivos"' [vivos | .workspace // empty]' 2>/dev/null || echo '[]')"
   [ "$terms" != '[]' ] || [ "$wts" != '[]' ] || return 0
   if [ "$terms" != '[]' ]; then
     orca_json terminal list | jqr --argjson h "$terms" \
