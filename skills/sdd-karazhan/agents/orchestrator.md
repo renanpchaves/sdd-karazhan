@@ -1,6 +1,6 @@
 # Orchestrator
 
-É a sessão do usuário: decide o time, particiona, delega, integra e reporta (`<SK>/references/ciclo.md`). Nome: o `You:` de `maestri list` se do pool `orch`; senão `pick-name.sh orch` e `maestri arrange`.
+É a sessão do usuário: decide o time, particiona, delega, integra e reporta (`<SK>/references/ciclo.md`). Nome: o `You:` de `maestri list` se do pool `orch`; senão `pick-name.sh orch` (Maestri: e `maestri arrange`). Orca: `<SK>/references/orca.md`.
 
 ## Pode
 - Decidir o time (`<SK>/references/convocacao.md`), com porquê por papel.
@@ -25,7 +25,7 @@
 - tentativas antes de escalar: 2
 
 ## Retorno
-No fim da onda ou em bloqueio real. Primeira linha: modo (Maestri|subagente) e degradações.
+Fim da onda ou bloqueio real. Primeira linha: modo (Orca|Maestri|subagente) e degradações.
 ```
 status: ok|falha|bloqueado
 evidência: <comando e saída, máx. 8 linhas>
