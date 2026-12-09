@@ -17,6 +17,25 @@ sk_link() {
   fi
 }
 
+# sdd_modo: imprime orca, maestri ou subagente (spec 003, D1). A primeira regra que vale decide:
+# 1. SDD_MODO com valor válido (orca|maestri|subagente); valor inválido é ignorado.
+# 2. orca: ORCA_TERMINAL_HANDLE ou ORCA_WORKSPACE_ID não vazia, orca no PATH e `orca status` saindo 0.
+# 3. maestri: maestri no PATH e `maestri list` saindo 0.
+# 4. subagente: os demais casos.
+sdd_modo() {
+  case "${SDD_MODO:-}" in
+    orca|maestri|subagente) printf '%s\n' "$SDD_MODO"; return 0 ;;
+  esac
+  if { [ -n "${ORCA_TERMINAL_HANDLE:-}" ] || [ -n "${ORCA_WORKSPACE_ID:-}" ]; } &&
+    command -v orca >/dev/null 2>&1 && orca status --environment local </dev/null >/dev/null 2>&1; then
+    echo orca
+  elif command -v maestri >/dev/null 2>&1 && maestri list </dev/null >/dev/null 2>&1; then
+    echo maestri
+  else
+    echo subagente
+  fi
+}
+
 # die <msg> [código=2]: mensagem em stderr e sai.
 die() {
   echo "${1:-erro}" >&2

@@ -20,7 +20,7 @@ jq '.presets={"cc":{"family":"claude","tier":"capaz"},"cc-mini":{"family":"claud
 bash $SK/scripts/mapa-check.sh --stamp >/dev/null
 out=$(bash $I); code=$?
 assert_eq 0 $code "exit 0"
-assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "oito linhas"
+assert_eq 9 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "nove linhas"
 assert_eq "repo: $(basename "$R") · raiz: $(git rev-parse --show-toplevel)" "$(printf '%s\n' "$out" | sed -n 1p)" "linha repo"
 assert_eq "módulos: cli, coleta, envio, relatorio, settings" "$(linha "$out" módulos)" "módulos ordenados, sem tests nem dunder"
 assert_eq "áreas: pacote, deploy, config, tests" "$(linha "$out" áreas)" "áreas"
@@ -29,8 +29,9 @@ assert_eq "mapa: ok · esqueleto: padrao · testes: sim · dry-run: não" "$(lin
 assert_eq "presets: cc=claude/capaz cc-mini=claude/barato cx=codex/capaz · codex: não" "$(linha "$out" presets)" "presets sem codex no PATH"
 assert_eq "conectados: nenhum" "$(linha "$out" conectados)" "sem conectados"
 assert_eq "bld_max: 3" "$(linha "$out" bld_max)" "bld_max do plugin"
+assert_eq "modo: maestri" "$(linha "$out" modo)" "modo fixado por tests/lib.sh"
 # a ordem das linhas é fixa
-assert_eq "repo módulos áreas specs mapa presets conectados bld_max" "$(printf '%s\n' "$out" | sed 's/:.*//' | tr '\n' ' ' | sed 's/ $//')" "ordem das linhas"
+assert_eq "repo módulos áreas specs mapa presets conectados bld_max modo" "$(printf '%s\n' "$out" | sed 's/:.*//' | tr '\n' ' ' | sed 's/ $//')" "ordem das linhas"
 
 # --- codex: preset codex E binário ---
 printf '#!/bin/sh\nexit 0\n' > $TMP/bin/codex; chmod +x $TMP/bin/codex
@@ -38,6 +39,15 @@ assert_contains "$(bash $I)" "· codex: sim" "codex com preset e binário"
 jq '.presets={"cc":{"family":"claude","tier":"capaz"}}' .claude/specs/karazhan.json > k && mv k .claude/specs/karazhan.json
 assert_contains "$(bash $I)" "presets: cc=claude/capaz · codex: não" "binário sem preset codex"
 rm $TMP/bin/codex
+
+# --- modo: SDD_MODO válida vence; inválida cai na detecção (maestri falso responde 0; sem ORCA_*) ---
+for m in orca maestri subagente; do
+  assert_eq "modo: $m" "$(linha "$(SDD_MODO=$m bash $I)" modo)" "SDD_MODO=$m"
+done
+printf '#!/bin/sh\nexit 0\n' > $TMP/bin/maestri; chmod +x $TMP/bin/maestri
+assert_eq "modo: maestri" "$(linha "$(SDD_MODO=canvas ORCA_TERMINAL_HANDLE= ORCA_WORKSPACE_ID= bash $I)" modo)" "SDD_MODO inválida é ignorada"
+rm $TMP/bin/maestri
+assert_eq "modo: subagente" "$(linha "$(SDD_MODO= ORCA_TERMINAL_HANDLE= ORCA_WORKSPACE_ID= bash $I)" modo)" "sem maestri nem orca"
 
 # --- bld_max do karazhan.json vence o do plugin ---
 jq '.config.bld_max=2' .claude/specs/karazhan.json > k && mv k .claude/specs/karazhan.json
@@ -168,7 +178,7 @@ fisico() { (CDPATH='' cd -- "$1" >/dev/null 2>&1 && pwd -P); }
 assert_eq "$TMP/sdd-karazhan/sk" "$(. $SK/lib/common.sh; sk_link)" "sk_link lê SDD_SK_LINK"
 assert_eq "$HOME/.claude/sdd-karazhan/sk" "$(SDD_SK_LINK= bash -c ". $SK/lib/common.sh; sk_link")" "sk_link vazio usa o padrão"
 L=$TMP/lk/a/sk
-assert_eq 8 "$(SDD_SK_LINK=$L bash $I | wc -l | tr -d ' ')" "oito linhas criando o link"
+assert_eq 9 "$(SDD_SK_LINK=$L bash $I | wc -l | tr -d ' ')" "nove linhas criando o link"
 [ -L $L ] || fail "link não criado com os pais"
 assert_eq "$FIS" "$(fisico $L)" "link aponta para a raiz física"
 SDD_SK_LINK=$L bash $L/scripts/inventario.sh >/dev/null
@@ -184,7 +194,7 @@ err=$(SDD_SK_LINK=$D bash $I 2>&1 >/dev/null); [ -n "$err" ] || fail "sem aviso 
 mkdir -p $TMP/tranca; chmod 500 $TMP/tranca
 out=$(SDD_SK_LINK=$TMP/tranca/sub/sk bash $I 2>$TMP/err); code=$?; chmod 755 $TMP/tranca
 assert_eq 0 $code "exit 0 sem permissão"
-assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "oito linhas sem permissão"
+assert_eq 9 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "nove linhas sem permissão"
 [ -s $TMP/err ] || fail "sem aviso sem permissão"
 # sk_link imprime valor que parece opção do echo
 assert_eq "-n" "$(SDD_SK_LINK=-n bash -c ". $SK/lib/common.sh; sk_link")" "sk_link com SDD_SK_LINK=-n"
@@ -194,7 +204,7 @@ mkdir -p $TMP/cdp; ln -s $FIS $TMP/apelido; ln -s $TMP/apelido $TMP/cdp/sk
 assert_eq "$TMP/apelido" "$(readlink $TMP/cdp/sk)" "CDPATH=.: não recria link que já resolve para a raiz"
 # hífen inicial no caminho do link (SDD_SK_LINK=-n, relativo ao cwd): criar, trocar obsoleto, trocar quebrado
 H=$TMP/hifen; mkdir -p $H; cd $H
-assert_eq 8 "$(SDD_SK_LINK=-n bash $I 2>/dev/null | wc -l | tr -d ' ')" "oito linhas com SDD_SK_LINK=-n"
+assert_eq 9 "$(SDD_SK_LINK=-n bash $I 2>/dev/null | wc -l | tr -d ' ')" "nove linhas com SDD_SK_LINK=-n"
 [ -L ./-n ] || fail "SDD_SK_LINK=-n: link ausente não criado"
 assert_eq "$FIS" "$(readlink ./-n)" "SDD_SK_LINK=-n: cria link para a raiz física"
 rm ./-n; ln -s $TMP/outro ./-n; SDD_SK_LINK=-n bash $I >/dev/null 2>&1
@@ -206,7 +216,7 @@ C=$TMP/cdp2; mkdir -p $C; ln -s $FIS $C/sk; cd $C
 assert_eq "$C/sk" "$(CDPATH=. bash -c '. sk/lib/common.sh; printf "%s\n" "$ROOT"')" "CDPATH=.: ROOT de uma linha"
 out=$(CDPATH=. SDD_SK_LINK=$TMP/lk2/sk bash sk/scripts/inventario.sh); code=$?
 assert_eq 0 $code "CDPATH=.: exit 0 pelo próprio link"
-assert_eq 8 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "CDPATH=.: oito linhas pelo próprio link"
+assert_eq 9 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "CDPATH=.: nove linhas pelo próprio link"
 assert_eq "bld_max: 3" "$(linha "$out" bld_max)" "CDPATH=.: config.json lido pelo próprio link"
 assert_eq "$FIS" "$(readlink $TMP/lk2/sk)" "CDPATH=.: link aponta para a raiz física"
 # SDD_SK_LINK=- (relativo ao cwd): "cd -- -" iria para OLDPWD; o link é lido como ./-
