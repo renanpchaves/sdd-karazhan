@@ -72,9 +72,9 @@ printf 'from email.mime.text import MIMEText\nm = MIMEText(\n    corpo,\n    "ht
 printf 'from email.message import EmailMessage\nm.add_alternative(\n    render(x),\n    subtype="html")\n' > pkg/multi_alt.py
 printf -- '- Possui: pkg/multi_mail.py, pkg/multi_alt.py\n' > "$TMP/r1.md"
 assert_eq "motivos: e-mail HTML (pkg/multi_mail.py) · e-mail HTML (pkg/multi_alt.py)" "$(bash $S --tasks "$TMP/r1.md" | sed -n 2p)" "multilinha"
-printf 'm = MIMEText(corpo, "plain")\nx = "html"\n' > pkg/plain_depois.py
+printf 'm = MIMEText(corpo, "plain")\n\n\n\n\n\n\nx = "html"\n' > pkg/plain_depois.py
 printf -- '- Possui: pkg/plain_depois.py\n' > "$TMP/r1b.md"
-assert_contains "$(bash $S --tasks "$TMP/r1b.md")" "ui: não" "html fora da chamada não conta"
+assert_contains "$(bash $S --tasks "$TMP/r1b.md")" "ui: não" "html longe da chamada não conta"
 # 2. sinais independentes de linguagem em código não Python
 printf 'const body = {\n  contentType: "HTML",\n  content: "<p>Olá</p>" }\n' > pkg/mail.js
 printf 'return new Response(html, { headers: { "content-type": "text/html" } })\n' > pkg/edge.ts
@@ -110,4 +110,31 @@ git add -A; git commit -qm muitos
 t0=$(date +%s); out=$(bash $S); t1=$(date +%s)
 assert_contains "$out" "ui: não" "3000 .py neutros"
 [ $((t1 - t0)) -le 20 ] || fail "varredura de 3000 arquivos levou $((t1 - t0)) s"
+# regressões da rodada 3
+cd "$R"; git switch -q main
+# 1. parêntese aninhado ou dentro de string: fallback por proximidade
+printf 'msg.add_alternative(render(context(user)), subtype="html")\n' > pkg/aninhado.py
+printf 'm = MIMEText("(hello", "html")\n' > pkg/parens_str.py
+printf 'm = MIMEText(\n    montar(a, (b, c)),\n    "html")\n' > pkg/aninhado_multi.py
+for f in aninhado parens_str aninhado_multi; do
+  printf -- '- Possui: pkg/%s.py\n' "$f" > "$TMP/r31.md"
+  assert_eq "motivos: e-mail HTML (pkg/$f.py)" "$(bash $S --tasks "$TMP/r31.md" | sed -n 2p)" "chamada difícil: $f"
+done
+# 2. caminho absoluto dentro do repo no Possui (lógico e físico); fora do repo conta pelo nome
+printf 'from email.mime.text import MIMEText\nm = MIMEText(body, "html")\n' > pkg/sender.py
+printf -- '- Possui: %s/pkg/sender.py, %s/pkg/sender.py\n' "$R" "$(cd "$R" && pwd -P)" > "$TMP/r32.md"
+assert_eq "ui: sim
+motivos: e-mail HTML (pkg/sender.py)" "$(bash $S --tasks "$TMP/r32.md")" "absoluto dentro do repo"
+mkdir -p "$TMP/fora"; printf 'x = "text/html"\n' > "$TMP/fora/x.js"
+printf -- '- Possui: %s/fora/x.js\n' "$TMP" > "$TMP/r32b.md"
+assert_contains "$(bash $S --tasks "$TMP/r32b.md")" "e-mail HTML ($TMP/fora/x.js)" "absoluto fora do repo"
+# arquivo ilegível não derruba as duas linhas
+printf 'x = 1\n' > pkg/fechado.py; chmod 000 pkg/fechado.py
+printf -- '- Possui: pkg/fechado.py, pkg/sender.py\n' > "$TMP/r32c.md"
+out=$(bash $S --tasks "$TMP/r32c.md"); rc=$?; chmod 644 pkg/fechado.py
+assert_eq 0 "$rc" "exit com ilegível"; assert_eq "ui: sim" "$(echo "$out" | sed -n 1p)" "duas linhas com ilegível"
+# 3. --base sem merge-base: 2 sem stdout
+R7=$(fixture_repo plano); cd "$R7"
+git switch -q --orphan orfa; printf 'a {}\n' > file.css; git add file.css; git commit -qm orfa
+inval --base main
 echo ok

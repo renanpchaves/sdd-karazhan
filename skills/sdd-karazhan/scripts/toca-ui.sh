@@ -55,7 +55,7 @@ TMPD="$(mktemp -d)"
 trap 'rm -rf "$TMPD"' EXIT
 
 # linhas_de_nul (stdin): registros separados por NUL (git -z, sem aspas nem escape) viram um por
-# linha; quebra de linha dentro de um nome vira espaço, para o registro não se partir.
+# linha. Nome com quebra de linha não é suportado (vira espaço; o arquivo real não é lido).
 linhas_de_nul() {
   local r nl
   nl="$(printf '\nx')"; nl="${nl%x}"
@@ -118,16 +118,44 @@ if [ "$tem_tasks" -eq 1 ]; then
     tr ',' '\n' | tr -d '`' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' >> "$TMPD/itens"
 fi
 if [ "$tem_base" -eq 1 ]; then
-  git diff -z --name-only "$base...HEAD" | linhas_de_nul >> "$TMPD/itens"
+  # Falha do git (sem merge-base, por exemplo) sai 2 sem stdout, como os outros erros de --base.
+  git diff -z --name-only "$base...HEAD" > "$TMPD/diff" 2>/dev/null ||
+    die "git diff --name-only $base...HEAD falhou (sem merge-base?)"
+  linhas_de_nul < "$TMPD/diff" >> "$TMPD/itens"
 fi
 if [ "$tem_spec$tem_tasks$tem_base" = 000 ]; then
   cat "$(rastreados)" >> "$TMPD/itens"
 fi
 
+# relativo <item>: caminho absoluto que aponta para dentro da raiz (cwd, lógico ou físico)
+# vira relativo a ela; o resto volta como está.
+RAIZ_L="$PWD"
+RAIZ_F="$(pwd -P)"
+relativo() {
+  local it="$1" d
+  case "$it" in
+    "$RAIZ_L"/*) printf '%s\n' "${it#"$RAIZ_L"/}"; return ;;
+    "$RAIZ_F"/*) printf '%s\n' "${it#"$RAIZ_F"/}"; return ;;
+    /*) ;;
+    *) printf '%s\n' "$it"; return ;;
+  esac
+  case "$it" in
+    *'*'*) ;;
+    *)
+      d="$(CDPATH='' cd -- "$(dirname -- "$it")" 2>/dev/null && pwd -P)" || d=""
+      case "$d/" in
+        "$RAIZ_F"/*) d="${d#"$RAIZ_F"}"; d="${d#/}"; printf '%s\n' "${d:+$d/}$(basename -- "$it")"; return ;;
+      esac
+      ;;
+  esac
+  printf '%s\n' "$it"
+}
+
 # Expande os globs pelos arquivos rastreados (um grep por glob); o resto entra como está.
 : > "$TMPD/arquivos"
 while IFS= read -r it; do
   [ -n "$it" ] || continue
+  case "$it" in /*) it="$(relativo "$it")" ;; esac
   case "$it" in
     *'*'*) grep -E -- "$(glob_re "$it")" "$(rastreados)" >> "$TMPD/arquivos" || true ;;
     *) printf '%s\n' "${it#./}" >> "$TMPD/arquivos" ;;
@@ -180,10 +208,12 @@ awk -v codigo="$CODIGO" '
   { n = split($0, p, "/"); if (match(p[n], /\.[^.]+$/) && RSTART > 1 &&
       index(codigo, " " tolower(substr(p[n], RSTART + 1)) " ")) print }
 ' "$TMPD/unicos" | while IFS= read -r f; do
-  [ -f "$f" ] && printf './%s\0' "$f"
+  [ -f "$f" ] && [ -r "$f" ] || continue
+  case "$f" in /*) printf '%s\0' "$f" ;; *) printf './%s\0' "$f" ;; esac
 done > "$TMPD/codigo" || true
 if [ -s "$TMPD/codigo" ]; then
-  # Lotes do xargs preservam a ordem da lista; o prefixo ./ impede que o awk leia "a=b.py" como atribuição.
+  # Lotes do xargs preservam a ordem da lista; o prefixo ./ (ou o / do absoluto) impede que o awk
+  # leia "a=b.py" como atribuição. Erro de leitura não derruba o veredito: as duas linhas saem sempre.
   xargs -0 awk -v q="[\"'\`]" '
     function arg(nome) { return nome "\\(([^()]|\\([^()]*\\))*" }
     function modulo(m) { sub(/^[ \t(]+/, "", m); sub(/[ \t).,;].*$/, "", m); if (m != "") mods[m] = 1 }
@@ -198,11 +228,21 @@ if [ -s "$TMPD/codigo" ]; then
         modulo(l)
       }
     }
+    # proximo: fallback conservador para a chamada que o casamento por parênteses perde (parêntese
+    # aninhado ou dentro de string): nome da chamada e argumento html até 5 linhas depois.
+    function proximo(l) {
+      if (l ~ /MIMEText\(/) lm = FNR
+      if (l ~ /(set_content|add_alternative)\(/) la = FNR
+      if (l ~ /MIMEMultipart\(/) lmm = FNR
+      if (lm && FNR - lm <= 5 && l ~ (q "html" q)) perto = 1
+      if (la && FNR - la <= 5 && l ~ ("subtype[ \t]*=[ \t]*" q "html" q)) perto = 1
+      if (lmm && FNR - lmm <= 5 && l ~ (q "alternative" q)) perto = 1
+    }
     function fecha(   rel, b, bl, email, rela, i, n, telas) {
       if (arq == "") return
       rel = arq; sub(/^\.\//, "", rel)
       b = buf; bl = tolower(buf)
-      email = (index(bl, "text/html") > 0) || (bl ~ ("contenttype" q "?[ \t]*[:=][ \t]*" q "html" q))
+      email = perto || (index(bl, "text/html") > 0) || (bl ~ ("contenttype" q "?[ \t]*[:=][ \t]*" q "html" q))
       rela = (bl ~ (q "[^\"\047`]*<(table|html)"))
       if (py) {
         if (b ~ (arg("MIMEText") q "html" q) || b ~ (arg("(set_content|add_alternative)") "subtype[ \t]*=[ \t]*" q "html" q) ||
@@ -216,10 +256,10 @@ if [ -s "$TMPD/codigo" ]; then
       n = split("streamlit gradio dash flet nicegui textual", telas, " ")
       for (i = 1; i <= n; i++) if (telas[i] in mods) print "6\tPython de tela (" telas[i] ")"
     }
-    FNR == 1 { fecha(); arq = FILENAME; buf = ""; py = (tolower(arq) ~ /\.pyw?$/); split("", mods) }
-    { sub(/\r$/, ""); buf = buf " " $0; if (py) importa($0) }
+    FNR == 1 { fecha(); arq = FILENAME; buf = ""; py = (tolower(arq) ~ /\.pyw?$/); split("", mods); lm = la = lmm = perto = 0 }
+    { sub(/\r$/, ""); buf = buf " " $0; if (py) { importa($0); proximo($0) } }
     END { fecha() }
-  ' < "$TMPD/codigo" >> "$M"
+  ' < "$TMPD/codigo" >> "$M" || true
 fi
 
 # Grupos 7 e 8, pelo texto da spec. Palavras sem diferenciar maiúsculas e acento, palavra inteira.
