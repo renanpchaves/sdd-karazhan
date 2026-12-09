@@ -24,7 +24,7 @@ Pré-requisitos do usuário, que a skill nunca grava: Codex em "Approve for me" 
 | `espera.sh` e `maestri check` | sem polling: `worker_done`, `escalation` e `ask` acordam o Orchestrator |
 | `maestri notify` e nota `painel-NNN-slug` | relatório no chat; `painel.sh --publicar` grava `painel.md` e comenta o worktree |
 | `maestri note delete` + `dismiss` | `worker-stop` (ativo) ou `worker-release` (parado); não há nota a apagar |
-| `.worktrees/WP-NN` e `.worktrees/rev` | `worktree.sh`: `<repo>-NNN-slug-WP-NN` e `<repo>-NNN-slug-rev`, em `~/orca/workspaces/<repo>/` |
+| `.worktrees/WP-NN`, `.worktrees/rev` e `.worktrees/ui` | `worktree.sh`: `<repo>-NNN-slug-WP-NN`, `<repo>-NNN-slug-rev` e `<repo>-NNN-slug-ui`, em `~/orca/workspaces/<repo>/` |
 
 ### Pergunta única de `orca.tiers`
 
@@ -46,10 +46,11 @@ Forma, agente e tier saem da tabela `orca.papeis` do `config.json`, não de cód
 | Builder | worker | claude | capaz |
 | Reviewer | worker | codex | capaz |
 | Git Manager | subagente | claude | barato (Haiku) |
-| `uiux-reviewer` | worker | claude | capaz |
+| UIUX Reviewer (`uiux-reviewer`) | worker | claude | capaz |
 
 - `--tier` troca o tier da tabela (Builder `medio`, pela folha).
-- Papel novo é uma linha nova nessa tabela, sem mudar script. O `uiux-reviewer` é só o ponto de integração da spec 004.
+- Papel novo é uma linha nova nessa tabela, sem mudar script. O nome de exibição vem do campo `rotulo` da entrada (sem ele, a chave): a entrada `uiux-reviewer` tem `"rotulo": "UIUX Reviewer"`, usado no `--display-name` e no `--task-title`.
+- UIUX Reviewer: só com `ui: sim` no `toca-ui.sh`, sempre Claude `capaz`, nunca Codex; `--contingencia-claude` sai 2, porque o papel já é Claude. Gatilho, momentos e rodadas: `references/revisao-ui.md`.
 - Papel `subagente` não sobe worker: `recrutar.sh "Git Manager" ...` sai 2 e diz que é subagente. Convoque-o como na seção Subagentes.
 - Reviewer: sempre Codex. Contingência, nunca padrão: só com o sim explícito do usuário, `--contingencia-claude` com um `--tier` de modelo diferente do Builder, e a degradação vai para `decisoes.md`.
 
@@ -67,6 +68,9 @@ Ordem por andar, no checkout principal:
 SK="${SDD_SK_LINK:-$HOME/.claude/sdd-karazhan/sk}"
 "$SK/scripts/nota.sh" builder WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe" > "$TMPDIR/nota-WP-01"
 "$SK/scripts/recrutar.sh" Builder "Grom" --dir "<worktree da WP>" --nota "$TMPDIR/nota-WP-01" --titulo "001 WP-01"
+# com ui: sim, depois do ok do Reviewer de código na WP:
+"$SK/scripts/nota.sh" ui WP-01 --tasks "<abs>/tasks.md" --orch "Antonidas" --git "Gazlowe" > "$TMPDIR/nota-ui-WP-01"
+"$SK/scripts/recrutar.sh" uiux-reviewer "Cenarius" --dir "<worktree ui>" --nota "$TMPDIR/nota-ui-WP-01" --titulo "001 WP-01"
 # stdout: o nome na primeira linha e o dispatchId na segunda; os dois vão para equipe.md
 ```
 
@@ -78,14 +82,14 @@ orca orchestration worker-start --spec-file <arquivo> --agent claude --worktree 
 
 Antes de um worker Codex, confere a regra de execpolicy (`codex execpolicy check`) e, se faltar, avisa no stderr com a linha a acrescentar; nunca grava em `~/.codex`. Nunca passa `--dangerously-bypass-approvals-and-sandbox` nem `--dangerously-bypass-hook-trust`.
 
-- `--dir`: Builder no worktree da WP; Reviewer no `<repo>-NNN-slug-rev`, desanexado, único no andar; Architect na raiz do repo.
+- `--dir`: Builder no worktree da WP; Reviewer no `<repo>-NNN-slug-rev` e UIUX Reviewer no `<repo>-NNN-slug-ui`, os dois desanexados e únicos no andar; Architect na raiz do repo. O UIUX Reviewer sai com o nome "Cenarius · UIUX Reviewer" e o título "001 WP-01 UIUX Reviewer".
 - Saídas: `0` ok; `2` argumento inválido ou papel subagente, sem chamar o `orca`; `3` o `orca` falhou, com a saída no stderr.
 - `equipe.md`: `Orchestrator: <Nome>` acima da tabela (a linha do role Orchestrator não se aplica); por worker, `agente/tier` e o `dispatchId` na coluna Preset (`codex/capaz · <dispatchId>`).
 
 ### Delegar e acompanhar
 
 - A delegação já vai na spec do worker: não mande mensagem à parte.
-- Nota reescrita (Reviewer a cada WP; Builder depois da caracterização): `"$SK/scripts/delegar.sh" <dispatchId> --wp WP-NN --nota <arquivo>`. Worker parado recebe como Task de continuação, no mesmo worktree. Saídas 0, 2 e 3, como o `recrutar.sh`.
+- Nota reescrita (Reviewer e UIUX Reviewer a cada WP; Builder depois da caracterização): `"$SK/scripts/delegar.sh" <dispatchId> --wp WP-NN --nota <arquivo>`. Worker parado recebe como Task de continuação, no mesmo worktree. Saídas 0, 2 e 3, como o `recrutar.sh`.
 - Sem polling: `worker_done`, `escalation` e `ask` acordam o Orchestrator. Saída do worker: `orca orchestration worker-read --dispatch <id>`; estado: `worker-show`. Retorno fora do bloco fixo: peça de novo no formato.
 - Primeira escalação "Worker stopped without reporting" de um Codex recém-aberto: ignore se o worker seguir (`references/orca.md`).
 - Worker parado esperando aprovação não é falha: diga ao usuário qual aba precisa dele.
@@ -327,7 +331,7 @@ maestri notify "Onda 1 pronta para checkpoint"
 
 ## Subagentes (Git Manager e Recon sempre; Architect conforme a folha)
 
-Vale nos três modos. Prompt do subagente = role com `<SK>` preenchido (`sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md"`) + mensagem de delegação com o nome sorteado, o conteúdo que iria na nota e as quatro linhas. Use o tier da folha (Git Manager: claude/barato, Haiku); registre em `equipe.md` igual a um terminal. O Git Manager roda no checkout do Orchestrator, com as permissões da sessão dele, e continua o único dono do git.
+Vale nos três modos. No Maestri e no modo subagente, o UIUX Reviewer também é subagente (Claude `capaz`, no worktree `ui`): o Maestri não ganha o papel, e `recrutar.sh uiux-reviewer` ali sai 2 sem chamar o `maestri`. Prompt do subagente = role com `<SK>` preenchido (`sed "s|<SK>|$SK|g" "$SK/agents/<arquivo>.md"`) + mensagem de delegação com o nome sorteado, o conteúdo que iria na nota e as quatro linhas. Use o tier da folha (Git Manager: claude/barato, Haiku); registre em `equipe.md` igual a um terminal. O Git Manager roda no checkout do Orchestrator, com as permissões da sessão dele, e continua o único dono do git.
 
 ## Modo subagente (sem Orca nem `maestri`)
 
