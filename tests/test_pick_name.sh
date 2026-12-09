@@ -72,10 +72,10 @@ printf '#!/bin/sh\necho "nao e json"\nexit 1\n' > $TMP/orca-pick/orca
 err=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso /dev/null 2>&1 >/dev/null)
 out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso /dev/null 2>/dev/null); assert_eq "Grom" "$out" "worker-list falhando"
 assert_contains "$err" "aviso: orca orchestration worker-list falhou" "aviso em stderr"
-# orca travado: o prazo corta a consulta
-printf '#!/bin/sh\nsleep 30\n' > $TMP/orca-pick/orca
+# orca travado: o prazo (1 s) corta a consulta; folga de 60 s contra máquina carregada, longe dos 300 s sem prazo
+printf '#!/bin/sh\nsleep 300\n' > $TMP/orca-pick/orca
 ini=$(date +%s)
 out=$(PATH="$TMP/orca-pick:$PATH" SDD_MODO=orca SDD_ORCA_PRAZO=1 SDD_SEED=1 bash $S bld --em-uso /dev/null 2>/dev/null); assert_eq "Grom" "$out" "orca travado"
-[ $(( $(date +%s) - ini )) -lt 10 ] || fail "prazo da consulta ao orca não cortou"
+[ $(( $(date +%s) - ini )) -lt 60 ] || fail "prazo da consulta ao orca não cortou"
 # fake de tests/lib.sh: JSON vazio válido, sem aviso
 err=$(SDD_MODO=orca SDD_SEED=1 bash $S bld --em-uso /dev/null 2>&1 >/dev/null); assert_eq "" "$err" "orca falso da suíte sem aviso"
