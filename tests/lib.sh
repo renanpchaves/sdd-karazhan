@@ -16,8 +16,24 @@ export SDD_SK_LINK
 mkdir -p "$TMP/maestri-falso"
 printf '#!/bin/sh\nexit 0\n' > "$TMP/maestri-falso/maestri"
 chmod +x "$TMP/maestri-falso/maestri"
-PATH="$TMP/maestri-falso:$PATH"
+# orca falso noutro diretório (um teste que tira do PATH os diretórios com maestri não o perde):
+# nenhum teste chama o orca real, mesmo dentro de uma sessão do Orca (exit 0; listas vazias em JSON válido).
+mkdir -p "$TMP/orca-falso"
+cat > "$TMP/orca-falso/orca" <<'ORCA'
+#!/bin/sh
+case "$1 ${2:-}" in
+  "orchestration worker-list") echo '{"ok":true,"result":{"workers":[]}}' ;;
+  "terminal list") echo '{"ok":true,"result":{"terminals":[]}}' ;;
+  "worktree list") echo '{"ok":true,"result":{"worktrees":[]}}' ;;
+esac
+exit 0
+ORCA
+chmod +x "$TMP/orca-falso/orca"
+PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"
 export PATH
+# Modo fixo em maestri: a detecção (sdd_modo) não consulta orca nem maestri. Teste de outro modo passa SDD_MODO.
+SDD_MODO=maestri
+export SDD_MODO
 
 fail() {
   echo "FAIL: $*" >&2

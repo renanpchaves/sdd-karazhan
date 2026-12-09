@@ -17,6 +17,65 @@ sk_link() {
   fi
 }
 
+# com_prazo <segundos> <cmd...>: roda o comando num grupo de processos próprio e limita a captura ao prazo
+# (consulta ao orca que trava não pode travar o script). No prazo, mata o grupo inteiro: um filho em
+# segundo plano que segura o stdout não prende o $(...) de quem chamou. Se o comando sai antes e o grupo
+# esvazia, volta na hora. Exit: o do comando; 124 se o prazo estourou com ele ainda rodando.
+# Perl se houver (o timeout do macOS e o GNU esperam o filho que segura o stdout); senão timeout; senão sem prazo.
+com_prazo() {
+  local s="$1"
+  shift
+  if command -v perl >/dev/null 2>&1; then
+    perl -MPOSIX=WNOHANG -MTime::HiRes=time,sleep -e '
+      my $s = shift @ARGV;
+      my $pid = fork;
+      exit 127 unless defined $pid;
+      if (!$pid) { setpgrp(0, 0); exec @ARGV or POSIX::_exit(127); }
+      setpgrp($pid, $pid);
+      my $fim = time + $s;
+      my $rc;
+      while (1) {
+        if (!defined $rc && waitpid($pid, WNOHANG) == $pid) { $rc = $? }
+        last if defined $rc && !kill(0, -$pid);
+        if (time >= $fim) {
+          kill "KILL", -$pid;
+          if (!defined $rc) { waitpid($pid, 0); $rc = 124 << 8 }
+          last;
+        }
+        sleep 0.02;
+      }
+      exit($rc & 127 ? 128 + ($rc & 127) : $rc >> 8);
+    ' "$s" "$@"
+  elif command -v timeout >/dev/null 2>&1; then
+    timeout "$s" "$@"
+  else
+    "$@"
+  fi
+}
+
+# Prazo, em segundos, de cada consulta ao orca ($SDD_ORCA_PRAZO, padrão 10).
+orca_prazo() { printf '%s\n' "${SDD_ORCA_PRAZO:-10}"; }
+
+# sdd_modo: imprime orca, maestri ou subagente (spec 003, D1). A primeira regra que vale decide:
+# 1. SDD_MODO com valor válido (orca|maestri|subagente); valor inválido é ignorado.
+# 2. orca: ORCA_TERMINAL_HANDLE ou ORCA_WORKSPACE_ID não vazia, orca no PATH e `orca status` saindo 0.
+# 3. maestri: maestri no PATH e `maestri list` saindo 0.
+# 4. subagente: os demais casos.
+sdd_modo() {
+  case "${SDD_MODO:-}" in
+    orca|maestri|subagente) printf '%s\n' "$SDD_MODO"; return 0 ;;
+  esac
+  if { [ -n "${ORCA_TERMINAL_HANDLE:-}" ] || [ -n "${ORCA_WORKSPACE_ID:-}" ]; } &&
+    command -v orca >/dev/null 2>&1 &&
+    com_prazo "$(orca_prazo)" orca status --environment local </dev/null >/dev/null 2>&1; then
+    echo orca
+  elif command -v maestri >/dev/null 2>&1 && maestri list </dev/null >/dev/null 2>&1; then
+    echo maestri
+  else
+    echo subagente
+  fi
+}
+
 # die <msg> [código=2]: mensagem em stderr e sai.
 die() {
   echo "${1:-erro}" >&2

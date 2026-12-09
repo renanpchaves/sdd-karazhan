@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # inventario.sh
-# Lista fatos do repo atual, em oito linhas fixas. Não lê o pedido nem decide time:
+# Lista fatos do repo atual, em nove linhas fixas (a nona, `modo:`, é o sdd_modo de lib/common.sh). Não lê o pedido nem decide time:
 # quem decide é o Orchestrator, com estes fatos e a régua da skill. Exit 0 sempre que a saída sai.
 # Fora de repo git, ou em repo sem código nem pacote, a primeira linha é "repo: novo".
 # Diretório do script; relativo vira ./<dir>: um "-" inicial seria opção do "." (bash 3.2) e "cd -- -" iria para OLDPWD.
@@ -186,3 +186,4 @@ echo "mapa: $mapa · esqueleto: $esqueleto · testes: $testes · dry-run: $dry"
 echo "presets: ${presets:-nenhum} · codex: $codex"
 echo "conectados: $(lista "$conectados" nenhum)"
 echo "bld_max: $bld_max"
+echo "modo: $(sdd_modo)"
