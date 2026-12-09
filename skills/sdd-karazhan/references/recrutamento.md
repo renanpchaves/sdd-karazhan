@@ -95,7 +95,7 @@ Antes de um worker Codex, confere a regra de execpolicy (`codex execpolicy check
 - Worker parado esperando aprovação não é falha: diga ao usuário qual aba precisa dele.
 - `Depende de` não vira `--deps`: só o `aprovado` do Reviewer libera a próxima onda.
 - Dois erros: o Builder antigo recebe `orca orchestration send --interrupt` com "pare de editar"; o novo é outro `recrutar.sh` no mesmo worktree.
-- Dispensar: `orca orchestration worker-stop --dispatch <id> --environment local` (ativo) ou `worker-release` (parado). O Builder de uma WP pousada sai sem pedir ok, com o worktree e a branch dela, na limpeza do `references/ciclo.md` §7 (com as exceções de lá); os outros workers e os worktrees `rev` e `ui`, só com o ok do usuário, no pouso do andar.
+- Dispensar: `orca orchestration worker-stop --dispatch <id> --environment local` (ativo) ou `worker-release` (parado). O Builder de uma WP pousada sai sem pedir ok, com o worktree e a branch dela, na limpeza do `references/ciclo.md` §7 (com as exceções de lá); os outros workers (o Builder substituído no meio da WP, por exemplo) saem a qualquer momento, com o ok do usuário. Só os worktrees `rev` e `ui` esperam o pouso do andar, também com o ok.
 
 ## Pergunta única do `karazhan.json` (modo Maestri)
 
