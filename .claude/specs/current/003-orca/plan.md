@@ -1,6 +1,6 @@
 # Plan — 003-orca
 
-Spec aprovada pelo usuário em 2026-12-08. Pendente: o teste do Codex em "Approve for me" (pergunta A) e as perguntas C a F. Risco novo: o Git Manager Codex em sandbox pode precisar de aprovação para merge e escrita no .git comum (D5).
+Spec aprovada pelo usuário em 2026-12-08. Pendente só o teste do Codex em "Approve for me" (pergunta A), feito pelo coordenador e restrito ao Reviewer. O Git Manager é subagente Claude em todos os modos (D3), então o risco de sandbox no merge saiu.
 
 ## Ordem
 
@@ -19,6 +19,6 @@ Média, nível 2 (integração com ferramenta externa): 4 áreas (lib/scripts de
 ## Riscos
 
 - Codex sem acesso ao `orca` no sandbox: o Reviewer não consegue mandar `worker_done`.
-- Tela de trust ou pedido de permissão parando o worker: por decisão do usuário não se aperta tecla; libera-se antes com `/permissions` ou aprova-se na aba (perguntas B a D).
+- Tela de trust ou pedido de permissão parando o worker: por decisão do usuário não se aperta tecla; libera-se antes com `/permissions` ou aprova-se na aba (perguntas B a D, respondidas).
 - `orca worktree create --branch` diferente do esperado (nome de branch ou base): a D4b foi rejeitada pelo usuário, então um defeito aqui vira bloqueio, não troca de plano.
 - O CLI do Orca muda entre versões: os testes usam `orca` falso, então só o piloto pega uma quebra real.
