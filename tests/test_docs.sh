@@ -88,3 +88,12 @@ dn=$(grep -n '^maestri note delete "tasks-' $R | head -n 1 | cut -d: -f1); dd=$(
 [ -n "$dn" ] && [ -n "$dd" ] && [ "$dn" -lt "$dd" ] || fail "recrutamento.md: note delete da tasks-<Nome> deve vir antes do dismiss"
 grep -q 'Dispensar agente' $SK/references/ciclo.md || fail "ciclo.md não liga o pouso à seção Dispensar agente"
 grep -qF 'tasks-<Nome>' $SK/agents/orchestrator.md || fail "orchestrator.md sem a nota na dispensa"
+# v0.2.0 (003): Orca primeiro, Maestri legado, subagente reserva; Git Manager subagente em todo tamanho
+grep -q 'sdd_modo' $SK/SKILL.md || fail "SKILL.md sem sdd_modo"
+grep -q '^## Modo Orca$' $R || fail "recrutamento.md sem a seção Modo Orca"
+grep -q 'worker-start' $R || fail "recrutamento.md sem worker-start"
+! grep -nE '^orca orchestration worker-start.*--display-name' $R | grep -q . || fail "worker-start não leva --display-name (o nome vai por orca worktree set)"
+grep -qF -- '--display-name "Grom · Builder"' $R || fail "recrutamento.md sem o nome pelo orca worktree set"
+grep -qE '^\| Grande \|.*\| subagente \| o usuário aprova \|$' $C || fail "convocacao.md: Git Manager da Grande não é subagente"
+for p in worktree.sh delegar.sh run-create; do grep -qF "$p" $SK/references/ciclo.md || fail "ciclo.md sem '$p'"; done
+grep -qF 'orca worktree set --worktree current --comment' $SK/references/painel.md || fail "painel.md sem o comentário do Orca"
