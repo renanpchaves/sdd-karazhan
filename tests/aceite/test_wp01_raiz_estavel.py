@@ -49,8 +49,10 @@ def inventario(amb, link=None, script=INV):
 def oito_linhas(r):
     assert r.returncode == 0, f"rc={r.returncode} stderr={r.stderr!r}"
     linhas = r.stdout.splitlines()
-    assert len(linhas) == 8, r.stdout
-    assert [l.split(":", 1)[0] for l in linhas] == CHAVES, r.stdout
+    # 003-orca (D1): a nona linha `modo:` entra no fim; as oito da 002 não mudam.
+    assert len(linhas) == 9, r.stdout
+    assert [l.split(":", 1)[0] for l in linhas[:8]] == CHAVES, r.stdout
+    assert linhas[8].split(":", 1)[0] == "modo", r.stdout
 
 
 def aponta_para_raiz(link):

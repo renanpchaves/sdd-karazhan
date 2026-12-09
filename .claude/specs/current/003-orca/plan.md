@@ -1,6 +1,6 @@
 # Plan — 003-orca
 
-Spec aprovada pelo usuário em 2026-12-08. Nenhuma pergunta em aberto: a A fechou em 2026-12-08 (Codex em "Approve for me" roda o `orca` com a regra de execpolicy em `~/.codex/rules/default.rules`, pré-requisito do usuário). O Git Manager é subagente Claude em todos os modos (D3), então o risco de sandbox no merge saiu.
+Spec aprovada pelo usuário em 2026-12-08. Oráculo e WPs escritos em 2026-12-08, aguardando a aprovação do oráculo. Nenhuma pergunta em aberto: a A fechou em 2026-12-08 (Codex em "Approve for me" roda o `orca` com a regra de execpolicy em `~/.codex/rules/default.rules`, pré-requisito do usuário). O Git Manager é subagente Claude em todos os modos (D3), então o risco de sandbox no merge saiu.
 
 ## Ordem
 

@@ -23,12 +23,14 @@ def secao_0_1_4(texto):
 
 
 def test_versao_014_nos_manifests_e_no_teste():
+    # 003-orca: a versão dos manifests passou a ser contrato de tests/aceite/test_wp05_prosa_versao.py
+    # (0.2.0). Aqui fica só que a 0.1.4 não voltou atrás.
     plugin = json.loads((RAIZ / ".claude-plugin" / "plugin.json").read_text())
     market = json.loads((RAIZ / ".claude-plugin" / "marketplace.json").read_text())
-    assert plugin["version"] == "0.1.4"
-    assert market["plugins"][0]["version"] == "0.1.4"
+    for v in (plugin["version"], market["plugins"][0]["version"]):
+        assert tuple(int(x) for x in v.split(".")) >= (0, 1, 4), v
     tm = (RAIZ / "tests" / "test_manifests.sh").read_text()
-    assert "0.1.4" in tm and "0.1.3" not in tm
+    assert "0.1.3" not in tm
 
 
 def test_changelog_014_com_migracao_role_write_e_link():

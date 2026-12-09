@@ -1,6 +1,6 @@
 # Spec — 003-orca
 
-> **Spec aprovada pelo usuário em 2026-12-08.** Ele respondeu às 8 perguntas do rascunho e aprovou D1 a D4 como estavam ("de resto: concordo"); as respostas estão em "Respostas do usuário", no fim. Nada foi implementado. Todas as perguntas (A a F) estão respondidas; a A fechou em 2026-12-08 com o teste do coordenador (D5). O oráculo `tests/aceite/test_wp*_*.py` é o próximo passo, do Architect.
+> **Spec aprovada pelo usuário em 2026-12-08.** Ele respondeu às 8 perguntas do rascunho e aprovou D1 a D4 como estavam ("de resto: concordo"); as respostas estão em "Respostas do usuário", no fim. Nada foi implementado. Todas as perguntas (A a F) estão respondidas; a A fechou em 2026-12-08 com o teste do coordenador (D5). Oráculo escrito em 2026-12-08 (seção "Oráculo", abaixo), **aguardando a aprovação do usuário** antes de virar código.
 
 ## Objetivo
 
@@ -25,9 +25,21 @@ Fazer o sdd-karazhan rodar o time completo dentro do Orca: Builder em Claude e R
 - skills/sdd-karazhan/config.json
 - skills/sdd-karazhan/agents/**
 - skills/sdd-karazhan/SKILL.md
-- skills/sdd-karazhan/references/**
+- skills/sdd-karazhan/references/orca.md
+- skills/sdd-karazhan/references/ciclo.md
+- skills/sdd-karazhan/references/recrutamento.md
+- skills/sdd-karazhan/references/convocacao.md
+- skills/sdd-karazhan/references/painel.md
 - tests/lib.sh
-- tests/test_*.sh
+- tests/test_inventario.sh
+- tests/test_pick_name.sh
+- tests/test_worktree.sh
+- tests/test_recrutar.sh
+- tests/test_delegar.sh
+- tests/test_painel.sh
+- tests/test_docs.sh
+- tests/test_manifests.sh
+- tests/test_scaffold.sh
 - README.md
 - CHANGELOG.md
 - .claude-plugin/**
@@ -93,7 +105,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - Dependências entre WPs: o campo `Depende de` **não** vira `--deps`. O Orca libera o dependente mesmo quando a WP volta com defeito, e aqui só o `aprovado` do Reviewer libera a próxima onda. O Orchestrator inicia a onda seguinte sozinho, como hoje.
 - Dispensar: com o ok do usuário, `worker-stop --dispatch <id>` (worker ativo) ou `worker-release --dispatch <id>` (parado). Não há nota a apagar. Regra dos dois erros: o Builder antigo recebe `send --interrupt` com "pare de editar"; o novo é outro `worker-start` no mesmo worktree.
 - Architect terminal (`--agent claude`): worker com `--worktree current`, que é o checkout do Orchestrator. O Git Manager não é worker (subagente, acima). A descoberta com o Architect acontece na aba do worker, que o usuário abre no Orca.
-- Painel: `painel.sh --publicar` no modo Orca grava `.claude/specs/painel.md` (como no modo subagente) e põe uma linha de status no card com `orca worktree set --worktree current --comment "<NNN-slug: onda N, X/Y pronto>"`.
+- Painel: `painel.sh --publicar` no modo Orca grava `.claude/specs/painel.md` (como no modo subagente) e põe uma linha de status no card com `orca worktree set --worktree current --comment "<NNN-slug>: X/Y pronto"`.
 - Nome do Orchestrator: no Orca não há `You:` nem `arrange`. O nome sai do `equipe.md` ou do `pick-name.sh orch`, sem renomear nada. A linha `role Orchestrator: atribuído|recusado` não se aplica.
 - Hooks, trust e permissões: o usuário respondeu "hooks no worker é sempre o padrão, dont trust, com /permissions pra permitir approve for me". Leitura adotada, a do coordenador:
   - Os workers sobem com os hooks padrão. A skill nunca desliga hook e nunca aceita trust apertando teclas. Não há equivalente do `ask --raw`, e a skill do Orca também proíbe pilotar o worker pelo terminal.
@@ -154,7 +166,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 
 ## Aceite
 
-- `python3 -m pytest tests/aceite/test_wp0{1,2,3,4,5,6}_*.py` sai com 0.
+- `python3 -m pytest tests/aceite/` sai com 0 (os oráculos da 003 e os da 001 e da 002, como regressão).
 - `bash tests/run.sh` sai com 0.
 - Piloto real, fora da suíte e com o usuário: um andar Pequeno num repo de teste, com um Builder Claude e um Reviewer Codex no Orca, até o `aprovado`. O resultado vai para `decisoes.md`.
 
@@ -169,15 +181,18 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - `maestri list` 0 sem `ORCA_*` dá `maestri`;
   - sem nada, dá `subagente`;
   - a nona linha é `modo:`, e as oito primeiras não mudam;
-  - `pick-name.sh` no modo Orca lê os nomes em uso de `equipe.md` e do `worker-list`.
+  - `pick-name.sh` no modo Orca lê os nomes em uso de `equipe.md` e do `worker-list`;
+  - `SDD_MODO` com valor inválido é ignorada; `ORCA_*` vazias não valem; `orca status` e `worker-list` levam `--environment local`;
+  - `bash tests/run.sh` rodado dentro de uma sessão do Orca (`ORCA_*` definidas, `orca` real no PATH) sai 0 sem chamar o `orca` do PATH: `tests/lib.sh` põe um `orca` falso e `SDD_MODO=maestri` por padrão, o que mantém os testes de hoje no ramo Maestri.
 - Depende de: nenhuma.
 
 ## WP-02 — worktrees do Orca
 
-- Objetivo: `scripts/worktree.sh <wp|rev> NNN-slug [WP-NN] --paths <csv>` (D4). No modo Orca, cria pelo `orca worktree create` com `--branch` e `--base-branch` e imprime o caminho. Nos outros modos, faz o `git worktree add` em `.worktrees/` de hoje. Nos dois casos, roda `guard-install.sh` e `setup.sh`, se existir.
+- Objetivo: `scripts/worktree.sh wp NNN-slug WP-NN --paths <csv>` e `scripts/worktree.sh rev NNN-slug` (D4), rodado no checkout principal. No modo Orca, cria pelo `orca worktree create` com `--branch` e `--base-branch` e imprime o caminho. Nos outros modos, faz o `git worktree add` em `.worktrees/` de hoje. Nos dois casos, roda `guard-install.sh` e `setup.sh`, se existir.
 - Possui: `skills/sdd-karazhan/scripts/worktree.sh`, `skills/sdd-karazhan/lib/orca.sh`, `tests/test_worktree.sh`.
 - Aceite:
-  - argv do `orca worktree create` com `--branch feat/NNN-slug-WP-NN`, `--base-branch feat/NNN-slug` e `--environment local`;
+  - argv do `orca worktree create` com `--name <repo>-NNN-WP-NN` (`<repo>` = nome da pasta do checkout principal), `--branch feat/NNN-slug-WP-NN`, `--base-branch feat/NNN-slug`, `--parent-worktree active`, `--setup skip`, `--json` e `--environment local`; o caminho sai de `result.worktree.path` do JSON;
+  - `.sdd-role` gravado pelo `guard-install.sh` (`bld` com WP e paths; `rev` no do Reviewer) e `setup.sh` rodado no worktree novo;
   - `rev` termina desanexado;
   - caminho impresso na primeira linha;
   - o modo Maestri não chama o `orca`;
@@ -187,6 +202,11 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 
 ## WP-03 — recrutar e delegar no Orca
 
+- Interface no modo Orca, rodado no checkout principal (lê `.claude/specs/karazhan.json` do cwd):
+  - `recrutar.sh <Papel> <Nome> --dir <worktree> --nota <arquivo> --titulo "<NNN WP-NN>" [--tier <tier>] [--contingencia-claude]`; `--task-title` = `<titulo> <Papel>`; `--worktree path:<dir>`.
+  - `delegar.sh <dispatchId> --wp <WP-NN> --nota <arquivo>`.
+  - `orca.papeis` em `config.json`: papel → `{"forma": "worker|subagente", "familia": "claude|codex", "tier": "<tier>", "role": "<arquivo em agents/>"}`, com Architect, Builder, Reviewer, Git Manager (`subagente`/`claude`/`barato`) e UIUX Reviewer (`worker`/`claude`/`capaz`). `--tier` troca o tier da tabela; a entrada de `orca.tiers` é `<familia>/<tier>`.
+  - O `dispatchId` sai da primeira chave `dispatchId` do JSON do `worker-start`. A regra de execpolicy está presente quando o `codex execpolicy check` responde `"decision":"allow"`.
 - Objetivo: `recrutar.sh` ganha o ramo Orca (D3). Ele monta a `--spec-file` (role com `<SK>`, nota e bloco de retorno), chama `worker-start` com `--agent` pela família do papel e `--model`/`--effort` de `karazhan.json`, e imprime o nome e o `dispatchId`. `scripts/delegar.sh <dispatchId> --nota <arquivo>` faz o `send --type handoff`. O ramo Maestri do `recrutar.sh` não muda.
 - Possui: `skills/sdd-karazhan/scripts/recrutar.sh`, `skills/sdd-karazhan/scripts/delegar.sh`, `skills/sdd-karazhan/config.json`, `tests/test_recrutar.sh`, `tests/test_delegar.sh`.
 - Aceite:
@@ -222,7 +242,8 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - `references/orca.md` traz a regra de execpolicy literal, o arquivo `~/.codex/rules/default.rules`, o sintoma sem ela (`runtime_access_denied ... (EPERM)`, deadlock) e o comando `codex execpolicy check` para conferir;
   - `references/orca.md` diz que o Orchestrator ignora a primeira escalação "Worker stopped without reporting" de um Codex recém-aberto se o worker seguir;
   - os limites de palavras continuam;
-  - `painel.sh` no modo Orca não chama o `maestri` e chama `orca worktree set --comment`.
+  - `references/orca.md` traz as seis regras sugeridas de `/permissions` (pergunta D), literais;
+  - `painel.sh` no modo Orca não chama o `maestri` e chama `orca worktree set --worktree current --comment "<NNN-slug>: X/Y pronto"` (o painel não sabe a onda; ela sai do comentário).
 - Depende de: WP-01.
 
 ## WP-05 — prosa da skill, migração e versão 0.2.0
@@ -232,11 +253,13 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - `ciclo.md`, `recrutamento.md` (nova seção "Modo Orca", primeiro, com a tabela do `levantamento.md`), `convocacao.md` (Git Manager subagente claude/barato em todos os modos e tamanhos, inclusive a Grande, e UIUX Reviewer só como ponto de integração) e `painel.md`.
   - CHANGELOG com a migração e plugin em 0.2.0 (decisão do usuário).
   - `scaffold.sh`: o `karazhan.json` novo ganha a chave `orca`.
-- Possui: `skills/sdd-karazhan/SKILL.md`, `skills/sdd-karazhan/references/ciclo.md`, `skills/sdd-karazhan/references/recrutamento.md`, `skills/sdd-karazhan/references/convocacao.md`, `skills/sdd-karazhan/references/painel.md`, `skills/sdd-karazhan/scripts/scaffold.sh`, `CHANGELOG.md`, `.claude-plugin/**`, `tests/test_docs.sh`, `tests/test_manifests.sh`.
+- Possui: `skills/sdd-karazhan/SKILL.md`, `skills/sdd-karazhan/references/ciclo.md`, `skills/sdd-karazhan/references/recrutamento.md`, `skills/sdd-karazhan/references/convocacao.md`, `skills/sdd-karazhan/references/painel.md`, `skills/sdd-karazhan/scripts/scaffold.sh`, `CHANGELOG.md`, `.claude-plugin/**`, `tests/test_docs.sh`, `tests/test_manifests.sh`, `tests/test_scaffold.sh`.
 - Aceite:
-  - versão 0.2.0 nos manifests;
-  - `recrutamento.md` com a seção Modo Orca e o `worker-start`;
-  - `SKILL.md` com os três modos;
+  - versão 0.2.0 nos manifests e `## 0.2.0` no topo do CHANGELOG, citando Orca e Maestri;
+  - `recrutamento.md` com a seção `## Modo Orca`, antes de toda seção do Maestri, e o `worker-start` nela;
+  - `SKILL.md` com os três modos e o `sdd_modo`; na descrição, o Orca vem antes do Maestri;
+  - `convocacao.md` com o Git Manager `subagente` na Pequena, na Média e na Grande;
+  - o `karazhan.json` novo do `scaffold.sh` tem `"orca": {"tiers": {}}`;
   - limites de palavras mantidos;
   - `run.sh` sai 0.
 - Depende de: WP-02, WP-03 e WP-04.
@@ -254,11 +277,23 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
   - a primeira menção de modo no README é o Orca;
   - o Maestri aparece como legado e suportado;
   - o subagente aparece como reserva;
-  - os requisitos citam `orca`;
+  - uma seção `Requisitos` cita `orca`, `maestri` e `codex`;
   - os requisitos dizem que o Codex roda em "Approve for me" e nunca em full-access (D5);
   - os requisitos trazem a regra de execpolicy em `~/.codex/rules/default.rules` (D5);
   - o README cita `references/orca.md`.
 - Depende de: WP-05 (a prosa da skill que o README resume).
+
+## Oráculo (2026-12-08, aguardando aprovação)
+
+- Arquivos, um por WP, e um auxiliar:
+  - `tests/aceite/orca_falso.py`: `orca`, `maestri` e `codex` falsos, PATH limpo, HOME temporário e `ORCA_*`/`SDD_MODO` limpos. Não é coletado pelo pytest.
+  - `test_wp01_modo.py`, `test_wp02_worktree.py`, `test_wp03_orca_recrutar.py`, `test_wp04_roles_orca_md.py`, `test_wp05_prosa_versao.py` e `test_wp06_readme.py`.
+- Estado conferido em 2026-12-08: 82 testes falham pelo motivo certo (script, função ou texto ainda ausente), e 7 já passam porque o comportamento de hoje vale (por exemplo, argumento inválido sai 2). Os testes que rodam a suíte inteira não foram rodados agora.
+- Emendas nos oráculos da 002, onde a 003 muda o contrato de propósito (o Architect é o dono de `tests/aceite/**`):
+  - `test_wp01_raiz_estavel.py`: o inventário passa de oito para nove linhas, com `modo:` no fim (D1).
+  - `test_wp03_recrutar.py`: força `SDD_MODO=maestri`, porque rodado de dentro de uma sessão do Orca cairia no ramo Orca.
+  - `test_wp04_docs_versao.py`: a versão exata sai (agora é contrato da `test_wp05_prosa_versao.py`); fica só "versão ≥ 0.1.4" e "0.1.3 fora do `test_manifests.sh`".
+- Os oráculos da 001 e da 002 entram na regressão das WPs da 003 pelo número: `wp-check WP-01` roda `test_wp01_*`, que inclui `test_wp01_guarda_bash.py` e `test_wp01_raiz_estavel.py`.
 
 ## Fora de escopo
 

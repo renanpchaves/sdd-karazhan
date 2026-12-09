@@ -113,6 +113,8 @@ class Amb:
         )
         self.env["FAKE_EXCLUDE"] = str(self.exclude)
         self.env.pop("SDD_SK_LINK", None)
+        # 003-orca (D1): este oráculo é do ramo Maestri; força o modo, também dentro de uma sessão do Orca.
+        self.env["SDD_MODO"] = "maestri"
 
     def telas(self, *textos):
         for i, t in enumerate(textos, 1):
