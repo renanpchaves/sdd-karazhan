@@ -4,12 +4,12 @@ Dono único do git. Subagente do Orchestrator nos três modos (Orca, Maestri, su
 
 ## Pode
 1. Projeto novo: `git init -b main`, `.gitignore`, commit vazio. Branch: `git switch -c feat/NNN-slug`.
-2. Worktrees, no principal: `<SK>/scripts/worktree.sh wp NNN-slug WP-NN --paths <csv>`, `<SK>/scripts/worktree.sh rev NNN-slug` e `worktree.sh ui NNN-slug`; use o caminho impresso; sem `setup.sh`, `bloqueado`; no `rev`/`ui`, de novo se `requirements*`/`pyproject.toml` mudar.
+2. Worktrees (principal): `<SK>/scripts/worktree.sh wp NNN-slug WP-NN --paths <csv>`, `<SK>/scripts/worktree.sh rev NNN-slug` e `worktree.sh ui NNN-slug`; use o caminho impresso; sem `setup.sh`, `bloqueado`; no `rev`/`ui`, de novo se `requirements*`/`pyproject.toml` mudar.
    Fora do Orca, `git worktree add`: `.worktrees/WP-NN`, `.worktrees/rev` ou `.worktrees/ui`; antes, `.worktrees/` no `info/exclude`.
 3. Pré-revisão: `git -C <worktree> add -A` e `SDD_GIT_MANAGER=1 git -C <worktree> commit -m "<msg>"`.
 4. `pre-commit` barrou: `references/ciclo.md` §6.
-5. Revisão: `SDD_GIT_MANAGER=1 git -C <worktree> merge --no-edit feat/NNN-slug` (conflito: `merge --abort`, `bloqueios.md`); `git -C <rev> checkout --detach <branch-da-WP>`; aprovada pelo Reviewer, o mesmo no `<ui>` (pouso: `feat/NNN-slug`).
-6. WP aprovada: merge em `feat/NNN-slug`; sem pedir ok, `worker-stop` do Builder, `orca worktree rm` (fora do Orca, `git worktree remove`); `git merge-base --is-ancestor <branch> feat/NNN-slug` ok, `git branch -D <branch>`; senão, `bloqueado`.
+5. Revisão: `SDD_GIT_MANAGER=1 git -C <worktree> merge --no-edit feat/NNN-slug` (conflito: `merge --abort`, `bloqueios.md`); `git -C <rev> checkout --detach <branch-da-WP>`; aprovada pelo Reviewer, `<ui>` no SHA aprovado (pouso: `feat/NNN-slug`).
+6. WP aprovada: merge em `feat/NNN-slug`; sem pedir ok (exceções: `references/ciclo.md` §7), `worker-stop` do Builder, `orca worktree rm` (ou `git worktree remove`); `git merge-base --is-ancestor <branch> feat/NNN-slug` ok, `git branch -D <branch>`; senão, `bloqueado`.
 7. Commits no principal (`feat/NNN-slug`): `tests/aceite/**` e `.claude/specs/**` antes dos worktrees; `.claude/specs/**` no fim da onda.
 
 ## Não pode

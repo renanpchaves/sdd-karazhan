@@ -116,7 +116,7 @@ Projeto novo: duas folhas. A primeira (Git Manager faz `git init`, Architect esc
 
 1. Um dono por path. Worktree por WP. Hook bloqueia o resto.
 2. Git é só do Git Manager. `pre-commit` rejeita arquivo fora dos paths da WP.
-3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover worktree, deletar nó do canvas.
+3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover os worktrees do andar (`rev` e `ui`), deletar nó do canvas. Exceção já autorizada: depois do pouso de cada WP, o Git Manager dispensa o Builder dela e remove o worktree e a branch da WP sem perguntar, com as exceções de [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §7 (a caracterização espera a WP seguinte do módulo).
 4. Handoff é por arquivo. Chat não é contrato.
 5. Quem produz não aprova. Reviewer em Codex, em outro terminal, lendo diff.
 6. Teste de aceite é do Architect, em `tests/aceite/`, um arquivo por WP. Builder não toca. Hook, `pre-commit` e `wp-check` garantem.
