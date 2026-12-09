@@ -162,4 +162,140 @@ assert_eq 3 "$RC" "recruit falho sai 3"
 assert_contains "$ERR" "erro do maestri" "saída do maestri no stderr"
 assert_eq 1 "$(wc -l < "$FAKE_DIR/calls" | tr -d ' ')" "só o recruit"
 
+# --- modo Orca (SDD_MODO=orca): orca e codex falsos gravam cada chamada (argumentos separados por |) ---
+mkdir -p "$TMP/obin"
+cat > "$TMP/obin/orca" <<'ORCA'
+#!/bin/bash
+d="$FAKE_DIR"
+(IFS='|'; printf '%s\n' "$*") >> "$d/orca"
+prev=""
+for a in "$@"; do
+  [ "$prev" = --spec-file ] && cp "$a" "$d/spec"
+  prev="$a"
+done
+chave="$1_${2:-}"
+[ -f "$d/out.$chave" ] && cat "$d/out.$chave"
+[ -f "$d/rc.$chave" ] && exit "$(cat "$d/rc.$chave")"
+exit 0
+ORCA
+cat > "$TMP/obin/codex" <<'CODEX'
+#!/bin/bash
+(IFS='|'; printf '%s\n' "$*") >> "$FAKE_DIR/codex"
+cat "$FAKE_DIR/out.codex" 2>/dev/null || echo '{"matchedRules":[]}'
+CODEX
+chmod +x "$TMP/obin/orca" "$TMP/obin/codex"
+
+novo_orca() {
+  N=$((N + 1))
+  FAKE_DIR="$TMP/fake$N"
+  export FAKE_DIR
+  mkdir -p "$FAKE_DIR"
+  : > "$FAKE_DIR/orca"
+  : > "$FAKE_DIR/codex"
+  : > "$FAKE_DIR/calls"
+  echo '{"ok":true,"result":{"dispatch":{"dispatchId":"ctx_1"}}}' > "$FAKE_DIR/out.orchestration_worker-start"
+  echo '{"matchedRules":[],"decision":"allow"}' > "$FAKE_DIR/out.codex"
+}
+
+roda_orca() { # <args...>: roda no REPO (lê .claude/specs/karazhan.json do cwd), HOME temporário
+  RC=0
+  OUT="$(cd "$REPO" && PATH="$TMP/obin:$PATH" SDD_MODO=orca HOME="$TMP/home" bash "$RECRUTAR" "$@" 2>"$TMP/err")" || RC=$?
+  ERR="$(cat "$TMP/err")"
+}
+mkdir -p "$TMP/home" "$REPO/.claude/specs"
+ws() { grep '^orchestration|worker-start' "$FAKE_DIR/orca" || true; }
+
+# Builder: claude, nome no worktree antes do worker-start, nome e dispatchId no stdout, sem maestri nem codex
+novo_orca
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 0 "$RC" "orca: Builder sai 0"
+assert_eq "Grom
+ctx_1" "$OUT" "orca: nome e dispatchId"
+assert_eq "worktree|set|--worktree|path:$REPO|--display-name|Grom · Builder|--environment|local" \
+  "$(sed -n 1p "$FAKE_DIR/orca")" "orca: worktree set primeiro"
+assert_contains "$(ws)" "--agent|claude|--worktree|path:$REPO|--task-title|003 WP-01 Builder" "orca: argv do worker-start"
+assert_contains "$(ws)" "|--environment|local|--json" "orca: environment local"
+case "$(ws)" in *--display-name*|*--model*|*dangerously*) fail "orca: argv proibido no worker-start: $(ws)" ;; esac
+assert_eq "" "$(cat "$FAKE_DIR/calls" "$FAKE_DIR/codex")" "orca: Builder não chama maestri nem codex"
+assert_contains "$(head -n 1 "$FAKE_DIR/spec")" "# Builder" "orca: spec começa pelo role"
+assert_contains "$(cat "$FAKE_DIR/spec")" "$SDD_SK_LINK/references/orca.md" "orca: <SK> trocado pelo link"
+assert_contains "$(cat "$FAKE_DIR/spec")" "linha 2" "orca: nota na spec"
+assert_contains "$(cat "$FAKE_DIR/spec")" "Retorno no Orca (o coordenador" "orca: bloco de retorno na spec"
+case "$(cat "$FAKE_DIR/spec")" in *"<SK>"*) fail "orca: <SK> sobrou na spec" ;; esac
+
+# Reviewer: codex e confere a regra; com tier no karazhan.json passa --model e --effort
+novo_orca
+echo '{"orca":{"tiers":{"codex/capaz":{"model":"gpt-x","effort":"high"}}}}' > "$REPO/.claude/specs/karazhan.json"
+roda_orca Reviewer Uther --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 0 "$RC" "orca: Reviewer sai 0"
+assert_contains "$(ws)" "--agent|codex" "orca: Reviewer em codex"
+assert_contains "$(ws)" "--model|gpt-x|--effort|high" "orca: model e effort do tier"
+assert_eq "execpolicy|check|--rules|$TMP/home/.codex/rules/default.rules|orca|orchestration|check" \
+  "$(cat "$FAKE_DIR/codex")" "orca: confere a regra"
+assert_eq "" "$ERR" "orca: regra presente não avisa"
+rm -f "$REPO/.claude/specs/karazhan.json"
+
+# nota chamada "-n" (relativa ao cwd): o conteúdo literal vai para a spec, não vira opção do cat
+novo_orca
+printf 'MARCA-NOTA-TRACO\n' > "$REPO/-n"
+roda_orca Builder Grom --dir "$REPO" --nota -n --titulo "003 WP-01"
+rm -f "$REPO/-n"
+assert_eq 0 "$RC" "orca: nota -n sai 0"
+assert_contains "$(cat "$FAKE_DIR/spec")" "MARCA-NOTA-TRACO" "orca: nota -n literal na spec"
+
+# model ou effort que não é string: 2 sem orca nem codex
+novo_orca
+echo '{"orca":{"tiers":{"claude/capaz":{"model":["x"],"effort":"high"}}}}' > "$REPO/.claude/specs/karazhan.json"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 2 "$RC" "orca: model lista sai 2"
+echo '{"orca":{"tiers":{"claude/capaz":{"model":"m","effort":3}}}}' > "$REPO/.claude/specs/karazhan.json"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 2 "$RC" "orca: effort número sai 2"
+rm -f "$REPO/.claude/specs/karazhan.json"
+assert_eq "" "$(cat "$FAKE_DIR/orca" "$FAKE_DIR/codex")" "orca: tier inválido não chama orca nem codex"
+
+# regra ausente: avisa com a linha, recruta e não cria ~/.codex
+novo_orca
+echo '{"matchedRules":[]}' > "$FAKE_DIR/out.codex"
+roda_orca Reviewer Uther --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 0 "$RC" "orca: regra ausente sai 0"
+assert_contains "$ERR" 'prefix_rule(pattern=["orca", ["orchestration", "status", "skills"]]' "orca: aviso com a regra"
+[ ! -e "$TMP/home/.codex" ] || fail "orca: gravou em ~/.codex"
+
+# contingência: Reviewer só vira claude com a flag; papel claude recusa a flag
+novo_orca
+roda_orca Reviewer Uther --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01" --contingencia-claude
+assert_eq 0 "$RC" "orca: contingência sai 0"
+assert_contains "$(ws)" "--agent|claude" "orca: contingência em claude"
+novo_orca
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01" --contingencia-claude
+assert_eq 2 "$RC" "orca: contingência em papel claude sai 2"
+
+# Git Manager é subagente; papel inválido, sem --titulo e model que vira opção: 2 sem orca nem codex
+roda_orca "Git Manager" Gazlowe --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 2 "$RC" "orca: Git Manager sai 2"
+assert_contains "$ERR" "subagente" "orca: diz que é subagente"
+roda_orca Mago Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 2 "$RC" "orca: papel inválido sai 2"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA"
+assert_eq 2 "$RC" "orca: sem --titulo sai 2"
+echo '{"orca":{"tiers":{"claude/capaz":{"model":"--dangerously-bypass-approvals-and-sandbox"}}}}' > "$REPO/.claude/specs/karazhan.json"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 2 "$RC" "orca: model que vira opção sai 2"
+rm -f "$REPO/.claude/specs/karazhan.json"
+assert_eq "" "$(cat "$FAKE_DIR/orca" "$FAKE_DIR/codex")" "orca: argumento inválido não chama orca nem codex"
+
+# worktree set falhando só avisa; worker-start falhando sai 3 com a saída do orca
+novo_orca
+echo 1 > "$FAKE_DIR/rc.worktree_set"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 0 "$RC" "orca: worktree set falho segue"
+assert_contains "$ERR" "worktree set" "orca: aviso do worktree set"
+novo_orca
+echo "erro do orca" > "$FAKE_DIR/out.orchestration_worker-start"
+echo 1 > "$FAKE_DIR/rc.orchestration_worker-start"
+roda_orca Builder Grom --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 3 "$RC" "orca: worker-start falho sai 3"
+assert_contains "$ERR" "erro do orca" "orca: saída do orca no stderr"
+
 echo "ok test_recrutar"
