@@ -43,6 +43,7 @@ Qualquer um destes sinais basta para `ui: sim`:
 
 1. **Relatório e e-mail HTML** (o sinal mais forte, por decisão do usuário). Vale para todo arquivo de código e template em `## Dentro`, nos `Possui` ou no diff:
    - Python que monta e-mail HTML: `MIMEText(` com `"html"`, `set_content(` ou `add_alternative(` com `subtype="html"`, `MIMEMultipart("alternative")`, `text/html`, envio pelo Graph com `contentType` `HTML`, bibliotecas `premailer`, `yagmail`, `redmail`, `mjml`.
+   - **Regra de arquivo para as chamadas de e-mail (emenda de 2026-12-09, decisão do usuário):** num arquivo `.py`, basta existir uma chamada de montagem de e-mail (`MIMEText(`, `set_content(`, `add_alternative(` ou `MIMEMultipart(`) e, em qualquer ponto do mesmo arquivo, um marcador de HTML (`"html"` ou `'html'`, `subtype="html"`, `"alternative"`). O script não tenta casar o argumento com a chamada nem conta linhas: três rodadas de revisão da WP-01 mostraram que qualquer distância fixa deixa falso negativo. O falso positivo que sobra custa uma pergunta ao usuário.
    - Python que gera relatório HTML: `.to_html(` (pandas), `jinja2` com template `.html`/`.j2`, escrita de arquivo `.html`, `<table` ou `<html` em string, `weasyprint`, `pdfkit` e `xhtml2pdf` (HTML que vira PDF).
    - Templates e pastas: `.html .htm .j2 .jinja .jinja2 .mjml .eml` e caminhos com `templates/ emails/ email/ relatorios/ relatorio/ reports/ report/`.
 2. **Front-end e telas:**
@@ -363,3 +364,4 @@ Feitas pelo Architect depois de a 003 pousar no `main`, conferindo a spec contra
 12. **Nota do UIUX Reviewer:** formato exato na D3 (linhas `UI:`, seção literal, `DESIGN.md:` e `Capturas:` antes de `Base:`), para o oráculo ter um golden.
 13. **Contrato do `toca-ui.sh`:** fontes de arquivos, rótulos dos motivos, varredura sem opção (`git ls-files`) e saídas de erro escritos na D1, para o oráculo. Nenhum sinal da lista do usuário mudou.
 14. **Ondas:** WP-01, WP-02 e WP-04 em paralelo; WP-03 depois de WP-02 e WP-04; WP-05 por último (`tasks.md`).
+13. **Regra de arquivo no gatilho de e-mail (D1), decisão do usuário em 2026-12-09.** A WP-01 foi reprovada três vezes pelo casamento de chamada com argumento em Bash (multilinha, parênteses aninhados, janela de cinco linhas). O usuário escolheu simplificar: chamada de e-mail e marcador de HTML no mesmo arquivo `.py` dão `ui: sim`.
