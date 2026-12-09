@@ -4,6 +4,8 @@
 
 O UIUX Reviewer responde a uma pergunta: **esta mudança deixa a interface (tela, relatório HTML ou e-mail HTML) pior para quem a usa, ou fora do que a spec e o sistema do projeto pedem?** Ele não substitui o Reviewer de código (correção e requisito, em Codex). Ele olha o que o Reviewer de código não olha: a interface renderizada, os estados, o texto da tela, a acessibilidade e a coerência com o sistema de design do repo.
 
+Nas citações, `[Sn]` identifica uma das três skills de design instaladas e `[Fn]` uma fonte externa.
+
 Três ideias guiam o papel:
 
 1. **Ver o resultado, não a intenção.** Quem escreveu o código lê nele o que quis fazer. O revisor julga a tela renderizada nos tamanhos em que ela vai ser usada [S1 SKILL.md, S2 critique.md]. O GitLab exige o mesmo dos seus designers: revisar sempre num ambiente rodando, porque a captura de tela esconde hover e acessibilidade [F39].

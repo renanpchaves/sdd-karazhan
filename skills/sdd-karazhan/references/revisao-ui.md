@@ -30,7 +30,7 @@ Só os dois últimos bloqueiam.
 
 ## Worktree `ui`
 
-O UIUX Reviewer tem um worktree próprio, desanexado e único no andar: o `rev` é do Codex e é usado em série, e subir servidor ou gerar relatório nele misturaria artefatos com a revisão de código. O Git Manager cria o worktree com a mesma forma do `rev` (sem WP e sem `--paths`):
+O UIUX Reviewer tem um worktree próprio, desanexado e único no andar: o `rev` é do Codex e é usado em série, e subir servidor ou gerar relatório nele misturaria artefatos com a revisão de código. O Git Manager, subagente do Orchestrator em Claude Haiku nos três modos, cria o worktree com a mesma forma do `rev` (sem WP e sem `--paths`):
 
 ```bash
 <SK>/scripts/worktree.sh ui NNN-slug
@@ -43,7 +43,7 @@ Argumento a mais (inclusive `--paths`) sai 2 sem criar nada. O Git Manager insta
 
 ## Recrutamento por modo
 
-- **Orca** (principal): `<SK>/scripts/recrutar.sh uiux-reviewer <Nome> --dir <worktree ui> --nota <arquivo> --titulo "<NNN WP-NN>"`. Sai com `--agent claude` e o modelo de `orca.tiers["claude/capaz"]`; nunca Codex, e `--contingencia-claude` sai 2. O nome de exibição é "<Nome> · UIUX Reviewer", do campo `rotulo` da entrada `uiux-reviewer` de `orca.papeis`. A nota da WP vai por `delegar.sh` a cada revisão, como a do Reviewer.
+- **Orca** (principal): `<SK>/scripts/recrutar.sh uiux-reviewer <Nome> --dir <worktree ui> --nota <arquivo> --titulo "<NNN WP-NN>"`. Sai com `--agent claude` e o modelo de `orca.tiers["claude/capaz"]`; nunca Codex, e `--contingencia-claude` sai 2. O nome de exibição é "<Nome> · UIUX Reviewer", do campo `rotulo` da entrada `uiux-reviewer` de `orca.papeis`. O `recrutar.sh` o aplica antes do `worker-start` com `orca worktree set --worktree path:<worktree ui> --display-name "<Nome> · UIUX Reviewer" --environment local`, porque o `worker-start` recusa `--display-name` em worktree existente; se o `worktree set` falha, o `recrutar.sh` só avisa no stderr. A nota da WP vai por `delegar.sh` a cada revisão, como a do Reviewer.
 - **Subagente:** subagente Claude no `.worktrees/ui`.
 - **Maestri** (congelado): o Maestri não ganha o papel. `recrutar.sh uiux-reviewer` ali sai 2, sem chamar o `maestri`, dizendo que no Maestri o UIUX Reviewer roda como subagente. Num andar Maestri, o UIUX Reviewer roda como subagente da sessão do Orchestrator, e a folha diz isso na primeira linha, como as outras degradações.
 
