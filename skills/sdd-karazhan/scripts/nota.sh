@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# nota.sh <builder|reviewer|pouso> WP-NN --tasks <tasks.md> --orch <Nome> --git <Nome>
+# nota.sh <builder|reviewer|ui|pouso> WP-NN --tasks <tasks.md> --orch <Nome> --git <Nome>
 # Imprime no stdout o texto da nota tasks-<Nome> do agente. Quem cria a nota no Maestri é o Orchestrator.
 # T = --tasks absoluto (cd + pwd, sem resolver links); S = <dir de T>/spec.md;
 # B e D = bloqueios.md e decisoes.md três níveis acima de T (<repo>/.claude/specs/);
 # slug = nome do diretório de T; L = sk_link (link estável da skill), sem resolver.
 # builder: cabeçalho, bloco da WP no tasks.md, linha Spec, seção da WP na spec, Bloqueios, Decisões,
 # wp-check e Base. reviewer: igual, sem Decisões e com --regressao. pouso: sem bloco nem seção, com --tudo.
+# ui (UIUX Reviewer): a nota reviewer com, antes de Base, a linha UI, a seção "## UI" literal da spec,
+# DESIGN.md (<raiz do repo>/DESIGN.md ou "ausente"; raiz = acima de .claude/specs/, sem resolver links)
+# e Capturas ($TMPDIR literal, que o revisor expande).
 # Exit 0 com a nota; 2, com mensagem em stderr e stdout vazio, se o papel é inválido, falta argumento,
-# tasks.md ou spec.md não existe, a WP não está no tasks.md, a seção não está na spec (builder e
-# reviewer) ou <L>/scripts/wp-check.sh não existe.
+# tasks.md ou spec.md não existe, a WP não está no tasks.md, a seção não está na spec (builder,
+# reviewer e ui), a spec não tem "## UI" (ui) ou <L>/scripts/wp-check.sh não existe.
 . "$(dirname "$0")/../lib/common.sh"
 . "$ROOT/lib/tasks.sh"
 
-AJUDA="uso: nota.sh <builder|reviewer|pouso> WP-NN --tasks <tasks.md> --orch <Nome> --git <Nome>"
+AJUDA="uso: nota.sh <builder|reviewer|ui|pouso> WP-NN --tasks <tasks.md> --orch <Nome> --git <Nome>"
 case "${1:-}" in -h|--help) usage "$AJUDA" ;; esac
 
 papel=""
@@ -40,7 +43,7 @@ $AJUDA"
 done
 
 case "$papel" in
-  builder|reviewer|pouso) ;;
+  builder|reviewer|ui|pouso) ;;
   "") die "$AJUDA" ;;
   *) die "papel inválido: $papel
 $AJUDA" ;;
@@ -105,12 +108,30 @@ fi
 secao="$(tasks_sem_comentarios "$S" | _recorte '##' '## WP-')" || die "seção $wp não está em $S"
 titulo="$(printf '%s\n' "$secao" | head -n 1)"
 
+if [ "$papel" = ui ]; then
+  # Seção "## UI" da spec, do título até antes do próximo "## ", sem as linhas em branco finais.
+  ui="$(tasks_sem_comentarios "$S" | awk '
+    em && substr($0, 1, 3) == "## " { exit }
+    !em && $0 ~ /^## UI[ \t]*$/ { em = 1; achou = 1 }
+    em { n++; l[n] = $0; if ($0 !~ /^[ \t]*$/) u = n }
+    END {
+      for (k = 1; k <= u; k++) print l[k]
+      exit achou ? 0 : 3
+    }')" || die "seção \"## UI\" não está em $S"
+  raiz="$(dirname -- "$(dirname -- "$specs")")"
+  if [ -f "$raiz/DESIGN.md" ]; then design="$raiz/DESIGN.md"; else design="ausente"; fi
+fi
+
 {
   printf '%s\n' "Orchestrator: $orch · Git Manager: $git_m" "$bloco" "Spec: $S, seção \"$titulo\"" "$secao" "Bloqueios: $B"
   if [ "$papel" = builder ]; then
     printf '%s\n' "Decisões: $D" "wp-check: $L/scripts/wp-check.sh $wp --tasks $T"
   else
     printf '%s\n' "wp-check: $L/scripts/wp-check.sh $wp --tasks $T --regressao"
+  fi
+  if [ "$papel" = ui ]; then
+    printf '%s\n' "UI: $S, seção \"## UI\"" "$ui" "DESIGN.md: $design"
+    printf 'Capturas: $TMPDIR/sdd-ui/%s/%s\n' "$slug" "$wp"
   fi
   printf '%s\n' "Base: feat/$slug"
 }
