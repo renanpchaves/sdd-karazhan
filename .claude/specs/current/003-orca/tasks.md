@@ -73,3 +73,14 @@ Oráculo em `tests/aceite/` (spec.md, seção "Oráculo"), aprovado pelo usuári
 - Aceite: `python3 -m pytest tests/aceite/test_wp06_*.py` sai 0 e `bash tests/run.sh` sai 0.
 - Evidência: saída do `wp-check.sh WP-06`.
 - Depende de: WP-05
+
+### WP-07 — ajustes da revisão da WP-05
+- Lane: planejado
+- Dono: Builder
+- Possui: skills/sdd-karazhan/scripts/recrutar.sh, skills/sdd-karazhan/agents/git-manager.md, tests/test_recrutar.sh
+- Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/orca.sh, skills/sdd-karazhan/scripts/worktree.sh, skills/sdd-karazhan/references/**, README.md
+- Objetivo: (1) no modo Orca, o `recrutar.sh` não chama `orca worktree set` para o Architect, que trabalha no checkout do Orchestrator (D3), e avisa no stderr que o nome fica só no `equipe.md`; os outros papéis seguem nomeando o próprio worktree. (2) `agents/git-manager.md` manda usar `<SK>/scripts/worktree.sh wp` e `worktree.sh rev` (e o caminho que ele imprime) no modo Orca, e restringe o `git worktree add` em `.worktrees/` aos outros modos, dentro do limite de 250 palavras.
+- Aceite: `python3 -m pytest tests/aceite/test_wp07_*.py tests/aceite/test_wp03_*.py` sai 0 e `bash tests/run.sh` sai 0.
+- Evidência: saída do `wp-check.sh WP-07`.
+- Depende de: WP-05
+- Origem: decisão do usuário em 2026-12-09, depois de o Reviewer Codex confirmar os dois pontos na revisão da WP-05.
