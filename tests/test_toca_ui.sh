@@ -1,0 +1,64 @@
+. "$(dirname "$0")/lib.sh"; S=$PWD/skills/sdd-karazhan/scripts/toca-ui.sh
+# toca-ui.sh (spec 004, D1): ui: sim|não, motivos na ordem dos grupos, fontes e saídas de erro.
+R=$(fixture_repo padrao); cd "$R"
+# --help e argumentos inválidos: 2 sem stdout
+assert_contains "$(bash $S --help)" "uso:" "--help"
+for a in "--xyz" "--spec" "--spec $TMP/nao.md" "--tasks $TMP/nao.md" "--base nao-existe"; do
+  # shellcheck disable=SC2086
+  out=$(bash $S $a 2>/dev/null) && fail "aceitou: $a"
+  rc=0; bash $S $a >/dev/null 2>&1 || rc=$?
+  assert_eq 2 "$rc" "exit de: $a"; assert_eq "" "$out" "stdout vazio em: $a"
+done
+# sem opção: repo só Python sem tela dá não
+assert_eq "ui: não
+motivos: nenhum" "$(bash $S)" "repo só Python"
+# e-mail HTML e relatório HTML pelo conteúdo, só de Python que existe
+printf 'from email.mime.text import MIMEText\nm = MIMEText(c, "html")\n' > pkg/envio.py
+printf 'from email.mime.text import MIMEText\nm = MIMEText(c, "plain")\n' > pkg/texto.py
+printf 'def f(df):\n    return df.to_html()\n' > pkg/relatorio.py
+printf 'import jinja2\nT = "mensal.j2"\n' > pkg/jinja.py
+printf 'import streamlit as st\n' > pkg/app_tela.py
+printf 'import dash_extra\n' > pkg/falso_dash.py
+cat > "$TMP/tasks.md" <<'EOF'
+# Tasks
+<!--
+- Possui: web/comentado.tsx
+-->
+### WP-01 — x
+- Possui: `pkg/envio.py`, pkg/texto.py, pkg/relatorio.py (gera o resumo), pkg/jinja.py
+### WP-02 — y
+- Possui: pkg/app_tela.py, pkg/falso_dash.py, web/novo.tsx, pkg/novo.tsx
+EOF
+out=$(bash $S --tasks "$TMP/tasks.md")
+assert_eq "ui: sim
+motivos: e-mail HTML (pkg/envio.py) · relatório HTML (pkg/relatorio.py) · relatório HTML (pkg/jinja.py) · ext .tsx · Python de tela (streamlit)" "$out" "ordem dos grupos e motivo único"
+case "$out" in *texto.py*|*comentado*|*dash*) fail "sinal indevido: $out" ;; esac
+# só texto puro: não
+printf -- '- Possui: pkg/texto.py\n' > "$TMP/t2.md"
+assert_contains "$(bash $S --tasks "$TMP/t2.md")" "ui: não" "MIMEText plain"
+# caminho, arquivo de sistema e app/ só com package.json
+printf -- '- Possui: pkg/ui/a.txt, tailwind.config.ts, .storybook/main.js, app/rotas.txt\n' > "$TMP/t3.md"
+out=$(bash $S --tasks "$TMP/t3.md")
+assert_eq "motivos: caminho ui/ · arquivo de sistema tailwind.config.ts · arquivo de sistema .storybook/" "$(echo "$out" | sed -n 2p)" "nome sem package.json"
+: > package.json
+assert_contains "$(bash $S --tasks "$TMP/t3.md")" "caminho app/" "app/ com package.json"
+rm package.json
+# glob do Possui vale pelos arquivos rastreados que casam
+mkdir -p web; printf 'a {}\n' > web/a.scss; git add web/a.scss; git commit -qm scss
+printf -- '- Possui: web/**, outro/*.vue\n' > "$TMP/t4.md"
+assert_eq "motivos: ext .scss" "$(bash $S --tasks "$TMP/t4.md" | sed -n 2p)" "glob"
+# spec: Dentro, palavra sem acento e maiúsculas, seção ## UI
+printf '# Spec\n\n## Objetivo\n\nMudar o RELATORIO mensal.\n\n## Dentro\n\n- `pkg/cli.py`: entrada\n- pkg/estilos.LESS\n\n## Fora\n\n- web/x.vue\n' > "$TMP/spec.md"
+assert_eq 'motivos: ext .less · palavra "relatório" na spec' "$(bash $S --spec "$TMP/spec.md" | sed -n 2p)" "spec"
+printf '\n## UI\n\n- nada\n' >> "$TMP/spec.md"
+assert_contains "$(bash $S --spec "$TMP/spec.md")" "seção ## UI na spec" "## UI"
+printf '# Spec\n\n## Dentro\n\n- pkg/cli.py\n\nConstruir a Fortela sem uix.\n' > "$TMP/s2.md"
+assert_contains "$(bash $S --spec "$TMP/s2.md")" "ui: não" "palavra inteira"
+# --base lê só o diff
+git switch -qc feat/x; printf 'X = 1\n' > pkg/novo.py; git add pkg/novo.py; git commit -qm py
+assert_contains "$(bash $S --base main)" "ui: não" "diff só Python (web/a.scss fora do diff)"
+mkdir -p pkg/templates; printf '<p>\n' > pkg/templates/m.txt; git add pkg/templates; git commit -qm tpl
+assert_eq "motivos: caminho templates/" "$(bash $S --base main | sed -n 2p)" "diff com templates/"
+# sem opção: rastreados
+assert_contains "$(bash $S)" "ext .scss" "ls-files"
+echo ok
