@@ -3,15 +3,18 @@
 # Recruta o agente no Maestri com role, ícone e cor do papel; cria a nota tasks-<nome final> com o
 # conteúdo do arquivo; conecta; lê a tela até ocioso, mandando só as teclas da tabela `maestri.telas`
 # do config.json (uma vez por tela). Imprime o nome final na primeira linha do stdout em 0, 4 e 5.
-# Saídas: 0 ok; 2 argumento inválido (sem chamar o maestri); 3 comando do maestri falhou;
+# Saídas: 0 ok; 2 argumento inválido (sem chamar o maestri), inclusive `uiux-reviewer`, que no Maestri é
+# subagente (spec 004, D2); 3 comando do maestri falhou;
 # 4 tela que pede decisão; 5 timeout. Em 4 e 5, as últimas linhas da tela vão para o stderr.
 #
 # Modo Orca (sdd_modo imprime orca; spec 003, D3 e D5), rodado no checkout principal:
 # recrutar.sh <Papel> <Nome> --dir <worktree> --nota <arquivo> --titulo "<NNN WP-NN>" [--tier <t>] [--contingencia-claude]
-# O papel vem de `orca.papeis` no config.json (forma, familia, tier, role); papel de forma `subagente`
+# O papel vem de `orca.papeis` no config.json (forma, familia, tier, role, rotulo); papel de forma `subagente`
 # não sobe worker. Monta a --spec-file com o role (<SK> trocado pelo link estável), a nota e o bloco
-# "Retorno no Orca" de references/orca.md; dá o nome no worktree (`orca worktree set --display-name`,
-# falha só avisa; o Architect, no checkout do Orchestrator, não renomeia e só avisa) e sobe o worker (`orca orchestration worker-start`) com --model/--effort da entrada
+# "Retorno no Orca" de references/orca.md; dá o nome no worktree (`orca worktree set --display-name
+# "<Nome> · <rótulo>"`, com o `rotulo` da entrada ou a chave sem ele, que também vai no --task-title;
+# falha só avisa; o Architect, no checkout do Orchestrator, não renomeia e só avisa) e sobe o worker
+# (`orca orchestration worker-start`) com --model/--effort da entrada
 # <familia>/<tier> de `orca.tiers` em .claude/specs/karazhan.json do cwd. Worker Codex: confere antes a
 # regra de execpolicy e avisa no stderr se faltar (nunca grava em ~/.codex). Nunca passa flag de bypass.
 # O Reviewer só sai em Claude com --contingencia-claude (o Orchestrator passa depois do sim do usuário).
@@ -86,10 +89,13 @@ recrutar_orca() {
   cfg="$ROOT/config.json"
   entrada="$(jq -c --arg p "$papel" '.orca.papeis[$p] // empty' "$cfg")" || die "config.json inválido: $cfg" 2
   [ -n "$entrada" ] || die "papel inválido: $papel (use um de: $(jq -r '.orca.papeis | keys | join(", ")' "$cfg"))" 2
-  local forma familia role_arq
+  local forma familia role_arq rotulo
   forma="$(printf '%s' "$entrada" | jqr '.forma // empty')"
   familia="$(printf '%s' "$entrada" | jqr '.familia // empty')"
   role_arq="$(printf '%s' "$entrada" | jqr '.role // empty')"
+  # Rótulo de exibição (spec 004, D2): o campo `rotulo` da entrada ou, sem ele, a própria chave.
+  rotulo="$(printf '%s' "$entrada" | jqr '.rotulo // empty')"
+  [ -n "$rotulo" ] || rotulo="$papel"
   [ -n "$tier" ] || tier="$(printf '%s' "$entrada" | jqr '.tier // empty')"
   [ "$forma" != subagente ] ||
     die "$papel é subagente do Orchestrator no modo Orca: não sobe worker (convoque como subagente)" 2
@@ -150,7 +156,7 @@ recrutar_orca() {
     printf 'aviso: o Architect usa o checkout do Orchestrator; o worktree não é renomeado e o nome %s fica só no equipe.md.\n' \
       "$nome" >&2
   else
-    out="$(com_prazo "$(orca_prazo)" orca worktree set --worktree "path:$dir" --display-name "$nome · $papel" \
+    out="$(com_prazo "$(orca_prazo)" orca worktree set --worktree "path:$dir" --display-name "$nome · $rotulo" \
       --environment local </dev/null 2>&1)" || rc=$?
     if [ "$rc" -ne 0 ]; then
       printf 'aviso: orca worktree set falhou (exit %s); o worker sobe sem o nome no worktree.\n' "$rc" >&2
@@ -158,7 +164,7 @@ recrutar_orca() {
     fi
   fi
 
-  set -- --spec-file "$spec" --agent "$familia" --worktree "path:$dir" --task-title "$titulo $papel"
+  set -- --spec-file "$spec" --agent "$familia" --worktree "path:$dir" --task-title "$titulo $rotulo"
   [ -z "$modelo" ] || set -- "$@" --model "$modelo"
   [ -z "$esforco" ] || set -- "$@" --effort "$esforco"
   o_json "$(orca_prazo_longo)" orchestration worker-start "$@"
@@ -174,6 +180,9 @@ if [ "$(sdd_modo)" = orca ]; then
   exit 0
 fi
 
+# O UIUX Reviewer (spec 004, D2) não existe no Maestri: ali ele roda como subagente do Orchestrator.
+[ "${1:-}" != uiux-reviewer ] ||
+  die "uiux-reviewer não sobe no Maestri: o UIUX Reviewer roda como subagente da sessão do Orchestrator" 2
 [ $# -ge 2 ] || die "$AJUDA" 2
 papel="$1"
 nome="$2"
