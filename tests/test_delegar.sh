@@ -52,6 +52,19 @@ assert_eq "orchestration|send|--to|dispatch:ctx_abc|--type|handoff|--subject|WP-
   "$(cat "$FAKE_DIR/orca")" "argv do send"
 assert_eq "$(cat "$NOTA")" "$(cat "$FAKE_DIR/body")" "nota literal no body-file"
 
+# nota relativa chamada "-n": vai como ./-n (o orca lê "-" como stdin), com o conteúdo literal
+novo
+mkdir -p "$TMP/cwd"
+printf 'MARCA-NOTA-TRACO\n' > "$TMP/cwd/-n"
+RC=0
+(cd "$TMP/cwd" && SDD_MODO=orca bash "$DELEGAR" ctx_abc --wp WP-02 --nota -n) >/dev/null 2>&1 || RC=$?
+assert_eq 0 "$RC" "nota -n sai 0"
+assert_contains "$(cat "$FAKE_DIR/orca")" "|--body-file|./-n|" "nota -n vai como ./-n"
+assert_eq "MARCA-NOTA-TRACO" "$(cat "$FAKE_DIR/body")" "nota -n literal no body-file"
+
+# executável, como o recrutar.sh
+[ -x "$DELEGAR" ] || fail "delegar.sh sem bit de execução"
+
 # argumento inválido: 2 sem orca
 novo
 roda
