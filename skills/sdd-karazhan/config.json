@@ -6,6 +6,15 @@
     "tests": "tests",
     "run": "run.sh"
   },
+  "orca": {
+    "papeis": {
+      "Architect": { "forma": "worker", "familia": "claude", "tier": "capaz", "role": "architect.md" },
+      "Builder": { "forma": "worker", "familia": "claude", "tier": "capaz", "role": "builder.md" },
+      "Reviewer": { "forma": "worker", "familia": "codex", "tier": "capaz", "role": "reviewer.md" },
+      "Git Manager": { "forma": "subagente", "familia": "claude", "tier": "barato", "role": "git-manager.md" },
+      "uiux-reviewer": { "forma": "worker", "familia": "claude", "tier": "capaz", "role": "uiux-reviewer.md" }
+    }
+  },
   "maestri": {
     "janela": 25,
     "intervalo": 2,
