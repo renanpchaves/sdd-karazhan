@@ -72,9 +72,14 @@ printf 'from email.mime.text import MIMEText\nm = MIMEText(\n    corpo,\n    "ht
 printf 'from email.message import EmailMessage\nm.add_alternative(\n    render(x),\n    subtype="html")\n' > pkg/multi_alt.py
 printf -- '- Possui: pkg/multi_mail.py, pkg/multi_alt.py\n' > "$TMP/r1.md"
 assert_eq "motivos: e-mail HTML (pkg/multi_mail.py) · e-mail HTML (pkg/multi_alt.py)" "$(bash $S --tasks "$TMP/r1.md" | sed -n 2p)" "multilinha"
-printf 'm = MIMEText(corpo, "plain")\n\n\n\n\n\n\nx = "html"\n' > pkg/plain_depois.py
+# regra de arquivo (emenda 13): chamada e marcador em qualquer ponto do arquivo
+printf 'm = MIMEText(corpo, "plain")\nx = "texto"\n' > pkg/plain_depois.py
 printf -- '- Possui: pkg/plain_depois.py\n' > "$TMP/r1b.md"
-assert_contains "$(bash $S --tasks "$TMP/r1b.md")" "ui: não" "html longe da chamada não conta"
+assert_contains "$(bash $S --tasks "$TMP/r1b.md")" "ui: não" "MIMEText plain sem marcador de HTML"
+printf 'msg.add_alternative(\n    corpo,\n    a,\n    b,\n    c,\n    subtype = \047html\047)\n' > pkg/sexta.py
+{ printf 'm = MIMEMultipart(tipo)\n'; i=0; while [ $i -lt 50 ]; do echo "x$i = $i"; i=$((i + 1)); done; echo 'TIPO = "alternative"'; } > pkg/longe.py
+printf -- '- Possui: pkg/sexta.py, pkg/longe.py\n' > "$TMP/r1c.md"
+assert_eq "motivos: e-mail HTML (pkg/sexta.py) · e-mail HTML (pkg/longe.py)" "$(bash $S --tasks "$TMP/r1c.md" | sed -n 2p)" "marcador na sexta e na 51ª linha"
 # 2. sinais independentes de linguagem em código não Python
 printf 'const body = {\n  contentType: "HTML",\n  content: "<p>Olá</p>" }\n' > pkg/mail.js
 printf 'return new Response(html, { headers: { "content-type": "text/html" } })\n' > pkg/edge.ts

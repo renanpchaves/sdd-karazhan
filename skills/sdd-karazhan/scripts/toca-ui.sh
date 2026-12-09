@@ -6,7 +6,7 @@
 # de cada linha "- Possui:" de --tasks (separados por vírgula, fora de comentários HTML); git diff
 # --name-only <base>...HEAD com --base. Sem nenhuma das três, git ls-files. Glob (*) vale pelos
 # arquivos rastreados que casam. O nome conta mesmo que o arquivo não exista; o conteúdo dos
-# arquivos de código só é lido se ele existe (chamadas em várias linhas contam).
+# arquivos de código só é lido se ele existe.
 # Sinais, na ordem dos rótulos: e-mail HTML, relatório HTML, ext, caminho, arquivo de sistema,
 # Python de tela, palavra na spec, seção ## UI na spec. Motivo repetido sai uma vez.
 # Exit 0 em sim e em não; 2 em argumento inválido (nada no stdout). Executar na raiz do repo.
@@ -199,8 +199,8 @@ awk -v pkg="$pkg" '
 ' "$TMPD/unicos" >> "$M"
 
 # Grupos 1, 2 e 6, pelo conteúdo dos arquivos de código que existem: um awk só para a lista
-# inteira (em lotes do xargs). Cada arquivo é lido inteiro, com as linhas unidas por espaço, para
-# casar chamada e argumento em linhas diferentes. Sinais independentes de linguagem (text/html,
+# inteira (em lotes do xargs). Cada arquivo é lido inteiro, com as linhas unidas por espaço; o
+# e-mail HTML em Python segue a regra de arquivo (chamada e marcador em qualquer ponto). Sinais independentes de linguagem (text/html,
 # contentType HTML do Graph, <table ou <html em string) valem para todo arquivo de código; os de
 # Python (MIMEText, set_content, to_html, imports) só para .py. Imports: import a, b as c; from a.b import x.
 CODIGO=" py pyw js mjs cjs ts mts cts jsx tsx vue svelte php rb go java kt kts cs vb fs swift rs scala dart lua pl pm r ex exs sh bash zsh ps1 psm1 "
@@ -215,7 +215,6 @@ if [ -s "$TMPD/codigo" ]; then
   # Lotes do xargs preservam a ordem da lista; o prefixo ./ (ou o / do absoluto) impede que o awk
   # leia "a=b.py" como atribuição. Erro de leitura não derruba o veredito: as duas linhas saem sempre.
   xargs -0 awk -v q="[\"'\`]" '
-    function arg(nome) { return nome "\\(([^()]|\\([^()]*\\))*" }
     function modulo(m) { sub(/^[ \t(]+/, "", m); sub(/[ \t).,;].*$/, "", m); if (m != "") mods[m] = 1 }
     function importa(l,   n, i, partes) {
       sub(/#.*/, "", l)
@@ -228,25 +227,16 @@ if [ -s "$TMPD/codigo" ]; then
         modulo(l)
       }
     }
-    # proximo: fallback conservador para a chamada que o casamento por parênteses perde (parêntese
-    # aninhado ou dentro de string): nome da chamada e argumento html até 5 linhas depois.
-    function proximo(l) {
-      if (l ~ /MIMEText\(/) lm = FNR
-      if (l ~ /(set_content|add_alternative)\(/) la = FNR
-      if (l ~ /MIMEMultipart\(/) lmm = FNR
-      if (lm && FNR - lm <= 5 && l ~ (q "html" q)) perto = 1
-      if (la && FNR - la <= 5 && l ~ ("subtype[ \t]*=[ \t]*" q "html" q)) perto = 1
-      if (lmm && FNR - lmm <= 5 && l ~ (q "alternative" q)) perto = 1
-    }
     function fecha(   rel, b, bl, email, rela, i, n, telas) {
       if (arq == "") return
       rel = arq; sub(/^\.\//, "", rel)
       b = buf; bl = tolower(buf)
-      email = perto || (index(bl, "text/html") > 0) || (bl ~ ("contenttype" q "?[ \t]*[:=][ \t]*" q "html" q))
+      email = (index(bl, "text/html") > 0) || (bl ~ ("contenttype" q "?[ \t]*[:=][ \t]*" q "html" q))
       rela = (bl ~ (q "[^\"\047`]*<(table|html)"))
       if (py) {
-        if (b ~ (arg("MIMEText") q "html" q) || b ~ (arg("(set_content|add_alternative)") "subtype[ \t]*=[ \t]*" q "html" q) ||
-            b ~ ("MIMEMultipart\\([ \t]*" q "alternative" q) ||
+        # Regra de arquivo (emenda 13 da D1): uma chamada de montagem de e-mail e, em qualquer ponto
+        # do mesmo arquivo, um marcador de HTML ("html", subtype="html" ou "alternative", aspas simples ou duplas).
+        if ((b ~ /(MIMEText|set_content|add_alternative|MIMEMultipart)\(/ && b ~ /["\047](html|alternative)["\047]/) ||
             ("premailer" in mods) || ("yagmail" in mods) || ("redmail" in mods) || ("mjml" in mods)) email = 1
         if (index(b, ".to_html(") || b ~ ("\\.html?" q) || ("weasyprint" in mods) || ("pdfkit" in mods) ||
             ("xhtml2pdf" in mods) || (("jinja2" in mods) && b ~ ("\\.(j2|jinja2?)" q))) rela = 1
@@ -256,8 +246,8 @@ if [ -s "$TMPD/codigo" ]; then
       n = split("streamlit gradio dash flet nicegui textual", telas, " ")
       for (i = 1; i <= n; i++) if (telas[i] in mods) print "6\tPython de tela (" telas[i] ")"
     }
-    FNR == 1 { fecha(); arq = FILENAME; buf = ""; py = (tolower(arq) ~ /\.pyw?$/); split("", mods); lm = la = lmm = perto = 0 }
-    { sub(/\r$/, ""); buf = buf " " $0; if (py) { importa($0); proximo($0) } }
+    FNR == 1 { fecha(); arq = FILENAME; buf = ""; py = (tolower(arq) ~ /\.pyw?$/); split("", mods) }
+    { sub(/\r$/, ""); buf = buf " " $0; if (py) importa($0) }
     END { fecha() }
   ' < "$TMPD/codigo" >> "$M" || true
 fi
