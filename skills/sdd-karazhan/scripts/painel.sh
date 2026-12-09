@@ -4,7 +4,8 @@
 # (.claude/specs/bloqueios.md) e equipe (.claude/specs/equipe.md).
 # --publicar, pelo modo de sdd_modo: maestri escreve na nota "painel-NNN-slug" (cria se não existir);
 # orca grava .claude/specs/painel.md e comenta o worktree atual com
-# `orca worktree set --worktree current --comment "NNN-slug: X/Y pronto"` (X = WPs na lane pronto);
+# `orca worktree set --worktree current --comment "NNN-slug: X/Y pronto"` (X = WPs na lane pronto,
+# com ou sem anotação depois; o set tem o prazo de orca_prazo);
 # subagente (ou maestri sem o comando no PATH) grava .claude/specs/painel.md.
 # Falha no comentário do Orca só avisa no stderr: o painel.md já foi gravado.
 # Exit 2 se current/NNN-slug/tasks.md não existe ou os argumentos são inválidos.
@@ -103,7 +104,8 @@ if [ "$publicar" -eq 1 ]; then
       [ -n "$id" ] || continue
       total=$((total + 1))
       lane="$(wp_field "$tasks" "$id" Lane 2>/dev/null)" || lane=""
-      [ "$lane" = pronto ] && prontas=$((prontas + 1))
+      # pronto, com ou sem anotação depois (ex.: "pronto (merge ca9a5d3)").
+      case "$lane" in pronto|"pronto "*|"pronto("*|pronto[,\;:]*) prontas=$((prontas + 1)) ;; esac
     done <<EOT
 $ids
 EOT

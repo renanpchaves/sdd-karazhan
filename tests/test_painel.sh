@@ -94,3 +94,14 @@ assert_contains "$err" "aviso: orca worktree set falhou" "orca: aviso da falha"
 rm -f $ORCA_STUB/rc $ORCA_STUB/args
 SDD_MODO=orca PATH="$ORCA_STUB:$STUB:$PATH" bash $P 001-x >/dev/null
 [ ! -e $ORCA_STUB/args ] || fail "orca chamado sem --publicar"
+# lane pronto com anotação depois conta como pronto (bash 3.2); "prontos"/"pronto-x" não
+printf '### WP-01 — a\n- Lane: pronto (merge ca9a5d3)\n### WP-02 — b\n- Lane: pronto\n### WP-03 — c\n- Lane: prontodemais\n### WP-04 — d\n- Lane: revisão\n' > .claude/specs/current/001-x/tasks.md
+SDD_MODO=orca PATH="$ORCA_STUB:$STUB:$PATH" bash $P 001-x --publicar >/dev/null
+grep -qx '001-x: 2/4 pronto' $ORCA_STUB/args || fail "lane anotada: $(cat $ORCA_STUB/args)"
+# orca worktree set que estoura o prazo: aviso, painel.md gravado, exit 0, sem esperar o orca
+printf '#!/usr/bin/env bash\nsleep 30\n' > $ORCA_STUB/orca; chmod +x $ORCA_STUB/orca; rm -f .claude/specs/painel.md
+ini=$(date +%s)
+err=$(SDD_ORCA_PRAZO=1 SDD_MODO=orca PATH="$ORCA_STUB:$STUB:$PATH" bash $P 001-x --publicar 2>&1 >/dev/null) || fail "orca travado derrubou o painel"
+[ $(( $(date +%s) - ini )) -lt 15 ] || fail "painel esperou o orca travado"
+assert_contains "$err" "aviso: orca worktree set falhou" "orca travado: aviso"
+[ -f .claude/specs/painel.md ] || fail "orca travado: painel.md não gravado"
