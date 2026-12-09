@@ -1,6 +1,6 @@
 ---
 name: sdd-karazhan
-description: Orquestra times de agentes de IA, no canvas do Maestri ou com subagentes no terminal, com a spec em markdown como contrato. Convoca só o time que a missão precisa, decidido sobre fatos do repo, com Builder em Claude Code e Reviewer em Codex. Use quando o usuário mencionar Maestri, Modo Maestro, partitura, andar (do Maestri), recrutar agente, git manager, sdd-karazhan, ou pedir para orquestrar agentes ou planejar uma feature com time.
+description: Orquestra times de agentes de IA, como workers do Orca, no canvas do Maestri (legado) ou com subagentes no terminal, com a spec em markdown como contrato. Convoca só o time que a missão precisa, decidido sobre fatos do repo, com Builder em Claude Code e Reviewer em Codex. Use quando o usuário mencionar Orca, workers do Orca, Maestri, Modo Maestro, partitura, andar (do Maestri), recrutar agente, git manager, sdd-karazhan, ou pedir para orquestrar agentes ou planejar uma feature com time.
 ---
 
 # sdd-karazhan
@@ -9,11 +9,17 @@ description: Orquestra times de agentes de IA, no canvas do Maestri ou com subag
 
 1. A spec é o contrato. Ninguém implementa sem ela.
 2. O time mínimo sai dos fatos do `inventario.sh` e da rubrica, não de palpite.
-3. Builder em Claude, Reviewer em Codex. Quem produz não aprova.
+3. Builder em Claude, Reviewer em Codex.
 
 ## Antes de tudo
 
-Rode `maestri list`. Sem `maestri`, siga em modo subagente e diga isso na primeira linha do relatório (`references/recrutamento.md`).
+O modo sai do `sdd_modo` (`lib/common.sh`), na linha `modo:` do `inventario.sh`; vale a primeira regra:
+
+- `orca`: sessão do Orca com `orca status` respondendo. Principal: Builder e Reviewer viram workers (`references/orca.md`).
+- `maestri`: `maestri list` responde. Legado, ainda suportado.
+- `subagente`: nenhum dos dois; reserva.
+
+`SDD_MODO` força o modo. Modo e degradações vão na primeira linha do relatório.
 
 ## Ciclo
 
@@ -31,7 +37,7 @@ Níveis de contrato: 0 (diff de uma frase: sem skill), 1 (Pequena: spec de 1 pá
 
 ## Papéis
 
-Cada role fica em `agents/<arquivo>.md`. Nome do agente: o personagem (`Grom`); no Maestri, o badge mostra o papel. Prefixo é só a chave do pool no `pick-name.sh`.
+Roles em `agents/<arquivo>.md`. Nome do agente: o personagem (`Grom`); o nome do worktree (Orca) ou o badge (Maestri) mostra o papel. Prefixo é só a chave do pool no `pick-name.sh`.
 
 | Papel | Prefixo | Faz |
 |---|---|---|
@@ -40,7 +46,7 @@ Cada role fica em `agents/<arquivo>.md`. Nome do agente: o personagem (`Grom`); 
 | Recon | `rec` | Mapeia o repo. Subagente. |
 | Builder | `bld` | Implementa a WP no worktree. |
 | Reviewer | `rev` | Testa, lê o diff, aprova ou devolve. |
-| Git Manager | `git` | Dono do git: worktree, commit, PR. |
+| Git Manager | `git` | Dono do git: worktree, commit, PR. Subagente. |
 
 ## Regras
 

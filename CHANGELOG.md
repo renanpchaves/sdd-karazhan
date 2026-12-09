@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0 — 2026-12-09
+
+O Orca vira o modo principal. O Maestri continua suportado como modo legado, congelado (só correção), e o modo subagente continua como reserva.
+
+- Modo: `sdd_modo` (`lib/common.sh`) imprime `orca`, `maestri` ou `subagente`, e a primeira regra que vale decide: `SDD_MODO` válida; sessão aberta pelo Orca (`ORCA_TERMINAL_HANDLE` ou `ORCA_WORKSPACE_ID`) com `orca status` saindo 0; `maestri list` saindo 0; o resto. O `inventario.sh` ganha a nona linha, `modo:`, no fim; as oito primeiras não mudam. O `pick-name.sh` no Orca lê os nomes em uso dos workers vivos (`orca orchestration worker-list`).
+- Worktrees: `worktree.sh wp NNN-slug WP-NN --paths <csv>` e `worktree.sh rev NNN-slug`. No Orca, `orca worktree create` com a branch da convenção (`feat/NNN-slug-WP-NN`, `feat/NNN-slug-rev`) e os nomes `<repo>-NNN-slug-WP-NN` e `<repo>-NNN-slug-rev`, fora do repo; o do Reviewer termina desanexado. Nos outros modos, `.worktrees/WP-NN` e `.worktrees/rev`, como antes. Nos dois, `guard-install.sh` e `setup.sh`.
+- `recrutar.sh` ganha o ramo Orca: monta a `--spec-file` com o role (`<SK>` trocado pelo link), a nota do `nota.sh` e o bloco "Retorno no Orca" de `references/orca.md`; dá o nome com `orca worktree set --display-name "<Nome> · <Papel>"` (o `worker-start` não aceita `--display-name` em worktree existente; falha só avisa) e sobe o worker com `orca orchestration worker-start`. Agente, forma e tier saem da tabela `orca.papeis` do `config.json`; modelo e esforço, de `orca.tiers` no `karazhan.json`. Builder em Claude; Reviewer em Codex, e em Claude só com `--contingencia-claude` depois do sim do usuário. Antes de um worker Codex, confere a regra de execpolicy e avisa se faltar. Nunca passa flag de bypass. Imprime o nome e o `dispatchId`; saídas 0, 2 e 3.
+- `delegar.sh <dispatchId> --wp WP-NN --nota <arquivo>`: manda a nota reescrita por `orca orchestration send --type handoff --body-file`.
+- Git Manager: subagente do Orchestrator, em Claude barato (Haiku), nos três modos e nos três tamanhos. No Maestri, a Grande deixa de ter Git Manager terminal.
+- `references/orca.md`: bloco "Retorno no Orca" (`worker_done`, `escalation`, `ask`), hooks no padrão e trust nunca aceito por tecla, as seis regras sugeridas de `/permissions`, Codex em "Approve for me" (nunca full-access), a regra de execpolicy e a escalação falsa na abertura do Codex. Os roles citam os três modos e apontam para ele.
+- `painel.sh --publicar` no Orca grava `.claude/specs/painel.md` e comenta o worktree atual (`<NNN-slug>: X/Y pronto`).
+- `SKILL.md`, `ciclo.md`, `recrutamento.md` (seção "Modo Orca" primeiro), `convocacao.md` e `painel.md` descrevem os três modos, com o Orca primeiro.
+- `scaffold.sh`: o `karazhan.json` novo leva `"orca": {"tiers": {}}`.
+
+**Migração**
+- Pré-requisitos do modo Orca, que a skill nunca grava: Codex em "Approve for me" (Orca, Settings > Agents) e a regra de execpolicy em `~/.codex/rules/default.rules` (`references/orca.md`). Sem a regra, o Reviewer Codex não fala com o coordenador.
+- `karazhan.json` existente: o Orchestrator acrescenta `orca.tiers` com a pergunta única sobre `orca agent models`, uma vez por máquina. Tier sem entrada usa o modelo padrão do agente.
+- No Orca não há role global: o texto do role vai na spec do worker. Roles do Maestri ficam como estão.
+- Maestri: nada muda nos scripts. Só a folha da Grande passa a ter o Git Manager como subagente.
+
 ## 0.1.4 — 2026-12-07
 
 Lições repetidas do Maestri viram script.
