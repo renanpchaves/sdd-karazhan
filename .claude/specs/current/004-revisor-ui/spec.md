@@ -343,7 +343,7 @@ Decorrem das respostas, sem pergunta nova. Se alguma não servir, o usuário cor
 Nenhuma bloqueia as WP-01 a WP-04. Quem decide, e quando:
 
 - O Orchestrator confirma o tamanho (Média) e o nível (2) na folha.
-- **Versão versus oráculo da 003 (precisa do usuário antes da WP-05).** O `tests/aceite/test_wp05_prosa_versao.py` da 003 exige `version == "0.2.0"` nos manifests e `0.2.0` no topo do CHANGELOG, e o `wp-check.sh WP-05` desta spec roda esse arquivo (mesmo número). Subir para 0.3.0 reprova a regressão. Caminhos: (a) o usuário autoriza o Architect a emendar esse oráculo da 003 para "versão ≥ 0.2.0, com a 0.2.0 no CHANGELOG", como a 003 fez com o `test_wp04_docs_versao.py` da 002; ou (b) a 004 não sobe a versão. O oráculo desta spec assume (a) e exige versão maior que 0.2.0.
+- **Versão versus oráculo da 003: resolvida em 2026-12-09 pelo Orchestrator, opção (a).** O oráculo da 003 passou a aceitar versão >= 0.2.0 e a 004 sobe para a 0.3.0. Texto original da pergunta: O `tests/aceite/test_wp05_prosa_versao.py` da 003 exige `version == "0.2.0"` nos manifests e `0.2.0` no topo do CHANGELOG, e o `wp-check.sh WP-05` desta spec roda esse arquivo (mesmo número). Subir para 0.3.0 reprova a regressão. Caminhos: (a) o usuário autoriza o Architect a emendar esse oráculo da 003 para "versão ≥ 0.2.0, com a 0.2.0 no CHANGELOG", como a 003 fez com o `test_wp04_docs_versao.py` da 002; ou (b) a 004 não sobe a versão. O oráculo desta spec assume (a) e exige versão maior que 0.2.0.
 
 ## Emendas de 2026-12-09
 

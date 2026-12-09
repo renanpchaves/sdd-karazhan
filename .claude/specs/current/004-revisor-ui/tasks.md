@@ -12,7 +12,7 @@
 - Depende de: <WP-NN ou nenhuma>
 -->
 
-Oráculo em `tests/aceite/` (spec.md, seção "Oráculo"), escrito pelo Architect em 2026-12-09 e ainda sem o ok do usuário. Ondas: WP-01, WP-02 e WP-04 em paralelo (nenhum arquivo em comum nos `Possui`); WP-03, que depende da WP-02 (`guard-install.sh ... ui`) e da WP-04 (o role); WP-05, por último. Antes da WP-05, o usuário responde à pergunta da versão (spec.md, "Perguntas em aberto"), porque o `test_wp05_prosa_versao.py` da 003 fixa a 0.2.0.
+Oráculo em `tests/aceite/` (spec.md, seção "Oráculo"), escrito pelo Architect em 2026-12-09 e com o ok do usuário para seguir em 2026-12-09. Ondas: WP-01, WP-02 e WP-04 em paralelo (nenhum arquivo em comum nos `Possui`); WP-03, que depende da WP-02 (`guard-install.sh ... ui`) e da WP-04 (o role); WP-05, por último. A pergunta da versão foi resolvida pelo Orchestrator em 2026-12-09 pela opção (a), como a 003 fez com a 002: o `test_wp05_prosa_versao.py` da 003 passou a aceitar versão >= 0.2.0, e a 004 sobe para a 0.3.0.
 
 Estado do oráculo em 2026-12-09, antes de qualquer WP (os testes verdes conferem o que já vale e tem de continuar valendo):
 - `test_wp01_toca_ui.py`: 93 testes, 93 falham (script ausente).
@@ -68,5 +68,5 @@ Estado do oráculo em 2026-12-09, antes de qualquer WP (os testes verdes confere
 - Fora de escopo: tests/aceite/**, os outros arquivos de skills/sdd-karazhan/agents/, skills/sdd-karazhan/references/principios-ui.md e revisao-ui.md (WP-04), skills/sdd-karazhan/references/guardrails.md (WP-02), skills/sdd-karazhan/scripts/**
 - Objetivo: o UIUX Reviewer na tabela do `SKILL.md` (prefixo `ui`), no `convocacao.md` (uma linha para `revisao-ui.md`, com corte equivalente), no Modo Orca do `recrutamento.md` (`recrutar.sh uiux-reviewer`), no `orca.md` e nos passos 3, 5, 6 e 7 do `ciclo.md`; a limpeza do worktree e da branch da WP depois do pouso dela, sem pedir ok (emenda 9), no `ciclo.md` e no `git-manager.md`; no `git-manager.md`, também o `worktree.sh ui`, `<SK>/scripts/worktree.sh rev` e os três modos, em ≤ 250 palavras (`rascunho-git-manager.md` mostra que cabe); `test_docs.sh` com o role novo; README; CHANGELOG e manifests na versão nova.
 - Aceite: `python3 -m pytest tests/aceite/test_wp05_ui_prosa_versao.py` sai 0 e `bash tests/run.sh` sai 0.
-- Evidência: saída do `wp-check.sh WP-05`. A regressão inclui o `test_wp05_prosa_versao.py` da 003, que hoje fixa a 0.2.0: sem a resposta do usuário à pergunta da versão, esta WP não fecha.
+- Evidência: saída do `wp-check.sh WP-05`. A regressão inclui o `test_wp05_prosa_versao.py` da 003, já afrouxado para versão >= 0.2.0.
 - Depende de: WP-01, WP-02, WP-03, WP-04
