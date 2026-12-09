@@ -2,8 +2,11 @@
 # painel.sh NNN-slug [--publicar]
 # Imprime o painel (markdown) da feature: tabela de WPs (de tasks.md), bloqueios abertos
 # (.claude/specs/bloqueios.md) e equipe (.claude/specs/equipe.md).
-# --publicar: com maestri no PATH escreve na nota "painel-NNN-slug" (cria se não existir);
-# sem maestri grava em .claude/specs/painel.md.
+# --publicar, pelo modo de sdd_modo: maestri escreve na nota "painel-NNN-slug" (cria se não existir);
+# orca grava .claude/specs/painel.md e comenta o worktree atual com
+# `orca worktree set --worktree current --comment "NNN-slug: X/Y pronto"` (X = WPs na lane pronto);
+# subagente (ou maestri sem o comando no PATH) grava .claude/specs/painel.md.
+# Falha no comentário do Orca só avisa no stderr: o painel.md já foi gravado.
 # Exit 2 se current/NNN-slug/tasks.md não existe ou os argumentos são inválidos.
 . "$(dirname "$0")/../lib/common.sh"
 . "$ROOT/lib/tasks.sh"
@@ -78,16 +81,39 @@ ${equipe:-sem equipe registrada}"
 
 printf '%s\n' "$painel"
 
+grava_md() {
+  printf '%s\n' "$painel" > .claude/specs/painel.md
+  echo "publicado em .claude/specs/painel.md"
+}
+
 if [ "$publicar" -eq 1 ]; then
-  if command -v maestri >/dev/null 2>&1; then
+  modo="$(sdd_modo)"
+  if [ "$modo" = maestri ] && command -v maestri >/dev/null 2>&1; then
     nota="painel-$slug"
     if maestri list 2>/dev/null | grep -qF "$nota"; then
       maestri note write "$nota" "$painel"
     else
       maestri note create --name "$nota" "$painel"
     fi
+  elif [ "$modo" = orca ]; then
+    grava_md
+    total=0
+    prontas=0
+    while IFS= read -r id; do
+      [ -n "$id" ] || continue
+      total=$((total + 1))
+      lane="$(wp_field "$tasks" "$id" Lane 2>/dev/null)" || lane=""
+      [ "$lane" = pronto ] && prontas=$((prontas + 1))
+    done <<EOT
+$ids
+EOT
+    comentario="$slug: $prontas/$total pronto"
+    if com_prazo "$(orca_prazo)" orca worktree set --worktree current --comment "$comentario" --environment local </dev/null >/dev/null; then
+      echo "comentário do worktree: $comentario"
+    else
+      echo "aviso: orca worktree set falhou; o painel.md foi gravado" >&2
+    fi
   else
-    printf '%s\n' "$painel" > .claude/specs/painel.md
-    echo "publicado em .claude/specs/painel.md"
+    grava_md
   fi
 fi
