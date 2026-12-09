@@ -223,6 +223,16 @@ assert_contains "$(cat "$FAKE_DIR/spec")" "linha 2" "orca: nota na spec"
 assert_contains "$(cat "$FAKE_DIR/spec")" "Retorno no Orca (o coordenador" "orca: bloco de retorno na spec"
 case "$(cat "$FAKE_DIR/spec")" in *"<SK>"*) fail "orca: <SK> sobrou na spec" ;; esac
 
+# Architect: usa o checkout do Orchestrator (D3); não renomeia o worktree, avisa e sobe o worker
+novo_orca
+roda_orca Architect Khadgar --dir "$REPO" --nota "$NOTA" --titulo "003 WP-01"
+assert_eq 0 "$RC" "orca: Architect sai 0"
+assert_eq "Khadgar
+ctx_1" "$OUT" "orca: Architect nome e dispatchId"
+assert_eq "" "$(grep '^worktree|set' "$FAKE_DIR/orca" || true)" "orca: Architect não chama worktree set"
+assert_eq 1 "$(ws | wc -l | tr -d ' ')" "orca: Architect sobe um worker"
+assert_contains "$ERR" "equipe.md" "orca: Architect avisa que o nome fica no equipe.md"
+
 # Reviewer: codex e confere a regra; com tier no karazhan.json passa --model e --effort
 novo_orca
 echo '{"orca":{"tiers":{"codex/capaz":{"model":"gpt-x","effort":"high"}}}}' > "$REPO/.claude/specs/karazhan.json"

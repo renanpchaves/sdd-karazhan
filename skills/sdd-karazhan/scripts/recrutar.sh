@@ -11,7 +11,7 @@
 # O papel vem de `orca.papeis` no config.json (forma, familia, tier, role); papel de forma `subagente`
 # não sobe worker. Monta a --spec-file com o role (<SK> trocado pelo link estável), a nota e o bloco
 # "Retorno no Orca" de references/orca.md; dá o nome no worktree (`orca worktree set --display-name`,
-# falha só avisa) e sobe o worker (`orca orchestration worker-start`) com --model/--effort da entrada
+# falha só avisa; o Architect, no checkout do Orchestrator, não renomeia e só avisa) e sobe o worker (`orca orchestration worker-start`) com --model/--effort da entrada
 # <familia>/<tier> de `orca.tiers` em .claude/specs/karazhan.json do cwd. Worker Codex: confere antes a
 # regra de execpolicy e avisa no stderr se faltar (nunca grava em ~/.codex). Nunca passa flag de bypass.
 # O Reviewer só sai em Claude com --contingencia-claude (o Orchestrator passa depois do sim do usuário).
@@ -143,12 +143,19 @@ recrutar_orca() {
   [ "$familia" != codex ] || avisa_execpolicy
 
   # Nome de exibição no worktree: o worker-start recusa --display-name em worktree existente (D3).
+  # O Architect trabalha no checkout do Orchestrator (D3): renomear o worktree trocaria o nome do card
+  # do próprio Orchestrator, então o nome dele fica só no equipe.md.
   local out rc=0
-  out="$(com_prazo "$(orca_prazo)" orca worktree set --worktree "path:$dir" --display-name "$nome · $papel" \
-    --environment local </dev/null 2>&1)" || rc=$?
-  if [ "$rc" -ne 0 ]; then
-    printf 'aviso: orca worktree set falhou (exit %s); o worker sobe sem o nome no worktree.\n' "$rc" >&2
-    [ -z "$out" ] || printf '%s\n' "$out" >&2
+  if [ "$papel" = Architect ]; then
+    printf 'aviso: o Architect usa o checkout do Orchestrator; o worktree não é renomeado e o nome %s fica só no equipe.md.\n' \
+      "$nome" >&2
+  else
+    out="$(com_prazo "$(orca_prazo)" orca worktree set --worktree "path:$dir" --display-name "$nome · $papel" \
+      --environment local </dev/null 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      printf 'aviso: orca worktree set falhou (exit %s); o worker sobe sem o nome no worktree.\n' "$rc" >&2
+      [ -z "$out" ] || printf '%s\n' "$out" >&2
+    fi
   fi
 
   set -- --spec-file "$spec" --agent "$familia" --worktree "path:$dir" --task-title "$titulo $papel"
