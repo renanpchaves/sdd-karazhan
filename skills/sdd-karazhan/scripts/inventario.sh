@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # inventario.sh
-# Lista fatos do repo atual, em oito linhas fixas. Não lê o pedido nem decide time:
+# Lista fatos do repo atual, em nove linhas fixas (a nona, `modo:`, é o sdd_modo de lib/common.sh). Não lê o pedido nem decide time:
 # quem decide é o Orchestrator, com estes fatos e a régua da skill. Exit 0 sempre que a saída sai.
 # Fora de repo git, ou em repo sem código nem pacote, a primeira linha é "repo: novo".
-. "$(dirname "$0")/../lib/common.sh"
-. "$(dirname "$0")/../lib/tasks.sh"
+# Diretório do script; relativo vira ./<dir>: um "-" inicial seria opção do "." (bash 3.2) e "cd -- -" iria para OLDPWD.
+DIR0="$(dirname -- "$0")"
+case "$DIR0" in /*) ;; *) DIR0="./$DIR0" ;; esac
+. "$DIR0/../lib/common.sh"
+. "$DIR0/../lib/tasks.sh"
 
 AJUDA='uso: inventario.sh (sem argumentos), executado no diretório do projeto'
 case "${1:-}" in
@@ -14,14 +17,40 @@ case "${1:-}" in
 esac
 need jq
 
-SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
+SCRIPTS="$(CDPATH='' cd -- "$DIR0" >/dev/null && pwd)"
 cfg="$ROOT/config.json"
 tmpd="$(mktemp -d)"
 trap 'rm -rf "$tmpd"' EXIT
 
+# --- link estável para a raiz física da skill (só stderr; nunca muda o stdout nem o exit) ---
+# Ausente: cria com os pais. Já resolve para a raiz: não toca. Outro alvo ou quebrado: troca.
+# Existe e não é link: não toca e avisa. Falha ao criar: avisa.
+garante_link() {
+  local fis link atual
+  # CDPATH vazio e stdout do cd descartado: com CDPATH, cd imprime o destino e suja a comparação.
+  # "--" antes de todo caminho: um $SDD_SK_LINK como "-n" é caminho, não opção.
+  fis="$(CDPATH='' cd -- "$DIR0/.." >/dev/null && pwd -P)" || return 0
+  link="$(sk_link)"
+  # Relativo vira ./<caminho>: "cd -- -" iria para OLDPWD, e ./ também desliga a busca no CDPATH.
+  case "$link" in /*) ;; *) link="./$link" ;; esac
+  if [ -L "$link" ]; then
+    atual="$(CDPATH='' cd -- "$link" >/dev/null 2>&1 && pwd -P || true)"
+    [ "$atual" = "$fis" ] && return 0
+    { rm -f -- "$link" && ln -s -- "$fis" "$link"; } 2>/dev/null ||
+      echo "aviso: não consegui trocar o link $link para $fis" >&2
+  elif [ -e "$link" ]; then
+    echo "aviso: $link existe e não é link; não toquei" >&2
+  else
+    { mkdir -p -- "$(dirname -- "$link")" && ln -s -- "$fis" "$link"; } 2>/dev/null ||
+      echo "aviso: não consegui criar o link $link para $fis" >&2
+  fi
+  return 0
+}
+garante_link
+
 top=""
 if command -v git >/dev/null 2>&1 && top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
-  cd "$top"
+  CDPATH='' cd -- "$top" >/dev/null || die "não consegui entrar em $top"
 else
   top=""
 fi
@@ -157,3 +186,4 @@ echo "mapa: $mapa · esqueleto: $esqueleto · testes: $testes · dry-run: $dry"
 echo "presets: ${presets:-nenhum} · codex: $codex"
 echo "conectados: $(lista "$conectados" nenhum)"
 echo "bld_max: $bld_max"
+echo "modo: $(sdd_modo)"

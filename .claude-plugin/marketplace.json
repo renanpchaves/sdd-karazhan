@@ -7,8 +7,8 @@
     {
       "name": "sdd-karazhan",
       "source": "./",
-      "version": "0.1.3",
-      "description": "Orquestração SDD de times de agentes, no canvas do Maestri ou com subagentes no terminal: time mínimo decidido sobre fatos do repo, guardrails de ambiente e spec como contrato."
+      "version": "0.2.0",
+      "description": "Orquestração SDD de times de agentes, como workers do Orca, no canvas do Maestri (legado) ou com subagentes no terminal: time mínimo decidido sobre fatos do repo, guardrails de ambiente e spec como contrato."
     }
   ]
 }

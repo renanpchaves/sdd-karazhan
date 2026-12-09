@@ -1,28 +1,33 @@
 # Ciclo
 
-Sete passos, sempre nesta ordem. Os scripts ficam em `scripts/` da skill: o Orchestrator resolve a raiz do plugin (`${CLAUDE_PLUGIN_ROOT}/skills/sdd-karazhan`, ou o diretório base informado ao carregar a skill) e passa **caminhos absolutos** a todo agente, inclusive ao Reviewer no Codex. Nos roles essa raiz é o placeholder `<SK>`, o único deles, preenchido ao criar o role do papel (`references/recrutamento.md`); o resto do que é de cada agente vai na nota `tasks-<Nome>`. Scripts rodam na raiz do repo alvo, salvo indicação.
+Sete passos, sempre nesta ordem. Os scripts ficam em `scripts/` da skill. A raiz que os agentes recebem é o link estável `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK` se definida), que o `inventario.sh` mantém apontado para a versão instalada; nunca o caminho do cache do plugin, que muda a cada versão. O Orchestrator passa **caminhos absolutos** sob o link a todo agente, inclusive ao Reviewer no Codex. Nos roles essa raiz é o placeholder `<SK>`, o único deles, preenchido ao criar o role do papel (`references/recrutamento.md`); o resto do que é de cada agente vai na nota: `tasks-<Nome>` no Maestri, a spec do Task do worker no Orca, a mensagem no modo subagente.
+
+Modo: o `sdd_modo` decide (`orca`, `maestri` ou `subagente`; `SKILL.md`, Antes de tudo). Onde um passo muda com o modo, o texto diz qual; o Orca vem primeiro, o Maestri é legado ainda suportado e o subagente é a reserva. Scripts rodam na raiz do repo alvo, salvo indicação.
 
 ## 1. Inventariar
 
 ```bash
-maestri list                     # responde → modo Maestri; comando ausente → modo subagente
-maestri preset list              # presets do workspace (só no modo Maestri)
-scripts/inventario.sh            # oito linhas de fatos: repo, módulos, áreas, specs, mapa, presets, conectados, bld_max
-scripts/pick-name.sh orch        # só se o You: não é nome do pool orch; no Maestri, depois, maestri arrange (ver abaixo)
+scripts/inventario.sh            # nove linhas de fatos: repo, módulos, áreas, specs, mapa, presets, conectados, bld_max, modo
+orca agent installed             # modo Orca: agentes instalados (claude, codex); orca agent models para orca.tiers
+maestri preset list              # modo Maestri: presets do workspace
+scripts/pick-name.sh orch        # Orca: só sem a linha Orchestrator: em equipe.md; Maestri: só se o You: não é nome do pool orch (ver abaixo)
 ```
 
-- Preset sem entrada em `.claude/specs/karazhan.json`: faça a pergunta única (`references/recrutamento.md`) antes de convocar.
+- A linha `modo:` é o `sdd_modo`. Diga o modo e as degradações na primeira linha do relatório.
+- Orca: `orca.tiers` sem a entrada `agente/tier` que a folha vai usar, faça a pergunta única (`references/recrutamento.md`, Modo Orca) antes de convocar. Maestri: preset sem entrada em `.claude/specs/karazhan.json`, a pergunta única dos presets.
 - O script só coleta fatos. Não lê o pedido nem decide o time.
-- Nome e role do Orchestrator (`references/recrutamento.md`): se o `You:` de `maestri list` já é um nome do pool `orch` (sem diferenciar maiúsculas), use-o; senão sorteie com `pick-name.sh orch` e, no Maestri, renomeie-se com `maestri arrange "<nome atual>" --name "<Nome>"` (sem reinício), avisando o usuário numa linha e usando o nome devolvido se vier `#2`. Garanta o role global `Orchestrator` (criação: seção Roles). Sem a linha `Orchestrator: <Nome> — role Orchestrator: atribuído|recusado (usuário, <data>)` em `.claude/specs/equipe.md` (acima da tabela; crie o arquivo como o `scaffold.sh` se faltar), pergunte uma vez: o role só se atribui pelo app (o Maestri recusa em si mesmo; reinicia o terminal). Registre `atribuído` assim que ele disser que vai atribuir, `recusado` se negar; "depois" não registra. Com a linha, não pergunte. Sem o role, siga. Modo subagente: só o sorteio.
+- O `inventario.sh` também mantém o link `~/.claude/sdd-karazhan/sk` (`$SDD_SK_LINK`) na raiz física da skill: cria se falta, troca se aponta para outra versão ou quebrou, e só avisa em stderr se o caminho existe e não é link. Roles, notas e delegações levam caminhos sob o link (`<link>/scripts/wp-check.sh`), que sobrevivem à troca de versão do plugin.
+- Nome do Orchestrator no Orca: a linha `Orchestrator: <Nome>` de `equipe.md`; sem ela, `pick-name.sh orch` e grave a linha. O Orca não tem `You:` nem `arrange`: nada é renomeado, e a linha do role Orchestrator não se aplica.
+- Nome e role do Orchestrator no Maestri (`references/recrutamento.md`): se o `You:` de `maestri list` já é um nome do pool `orch` (sem diferenciar maiúsculas), use-o; senão sorteie com `pick-name.sh orch` e, no Maestri, renomeie-se com `maestri arrange "<nome atual>" --name "<Nome>"` (sem reinício), avisando o usuário numa linha e usando o nome devolvido se vier `#2`. Garanta o role global `Orchestrator` (criação: seção Roles). Sem a linha `Orchestrator: <Nome> — role Orchestrator: atribuído|recusado (usuário, <data>)` em `.claude/specs/equipe.md` (acima da tabela; crie o arquivo como o `scaffold.sh` se faltar), pergunte uma vez: o role só se atribui pelo app (o Maestri recusa em si mesmo; reinicia o terminal). Registre `atribuído` assim que ele disser que vai atribuir, `recusado` se negar; "depois" não registra. Com a linha, não pergunte. Sem o role, siga. Modo subagente: só o sorteio.
 
 ## 2. Decidir
 
 - Antes da folha, leia as entradas `lição` de `decisoes.md` (passo 7): elas valem como regra para esta feature.
-- Com o pedido e o inventário, aplique `references/convocacao.md`: nível de contrato (0/1/2), tamanho do time, papéis, tiers, presets e nomes (`pick-name.sh <prefixo>` por papel; Git Manager em `conectados` com origem `terminal` é reaproveitado).
+- Com o pedido e o inventário, aplique `references/convocacao.md`: nível de contrato (0/1/2), tamanho do time, papéis, tiers, presets (no Orca, `agente/tier`) e nomes (`pick-name.sh <prefixo>` por papel). O Git Manager é subagente em todo modo e tamanho.
 - Nível 0: o Orchestrator diz ao usuário que não vai usar a skill e para; o usuário faz direto.
 - Mostre a folha (sete linhas, porquê inline; a linha `Tamanho:` diz Pequena, Média ou Grande). Pequena: siga sem esperar; os terminais só nascem depois do checkpoint da spec (passo 3), e o usuário responde `para` para ajustar o time. Média e Grande: espere uma palavra.
 - Chamada nominal (`arch bld rev git`): só os papéis pedidos; `arch` nominal é terminal. `bld` sem `git` ou `rev` sem `bld`: mostre o motivo e pergunte de novo. Não complete a lista por conta própria. `grande` sozinho não é chamada nominal: só força o tamanho Grande.
-- `Reviewer: NÃO CONVOCADO (sem Codex)` na linha `Terminais:`: pergunte ao usuário se segue sem Reviewer ou se configura um preset Codex. Não siga em silêncio.
+- `Reviewer: NÃO CONVOCADO (sem Codex)` na linha `Terminais:`: pergunte ao usuário se segue sem Reviewer, se configura o Codex (Orca: instalado, em "Approve for me" e com a regra de execpolicy, `references/orca.md`; Maestri: um preset Codex) ou, só com o sim dele, se o Reviewer sobe em Claude noutro modelo (no Orca, `recrutar.sh --contingencia-claude`), com a degradação em `decisoes.md`. Não siga em silêncio.
 - Registre em `decisoes.md` cada papel convocado e o sinal que o justificou; desvio da rubrica, com o motivo.
 - `repo: novo`: duas folhas. Folha 1 (git + arch, com `Tamanho: a definir (até o plan.md)`) sempre espera uma palavra, porque o tamanho ainda não existe; o Git Manager subagente faz `git init -b main`, `.gitignore` e commit vazio, e o Architect escreve `spec.md` e `plan.md`. Folha 2 sai depois do `plan.md`, com uma área por fronteira (módulo ou pacote do `plan.md`, não arquivo), e segue as regras normais.
 - Folha com Recon: rode-o como subagente com `agents/recon.md` antes do Architect (passo 3). Sem Recon, o Architect lê o mapa válido existente (`.claude/specs/mapa.md` ou `<brain_dir>/repos/<repo>.md`) mais o `mapa-padrao.md`.
@@ -34,7 +39,7 @@ scripts/scaffold.sh NNN-slug     # NNN = próximo número livre em current/ e ar
 ```
 
 - Spec existente (`spec=sim`): siga a regra da rubrica; continuar ou reusar slug dispensa o `scaffold.sh`.
-- Architect terminal (2+ áreas, chamada nominal `arch` ou Grande): conduz a descoberta e escreve `spec.md` e `plan.md`.
+- Architect terminal (2+ áreas, chamada nominal `arch` ou Grande): conduz a descoberta e escreve `spec.md` e `plan.md`. No Orca é um worker na raiz do repo, e a descoberta acontece na aba dele, que o usuário abre no Orca.
 - Architect subagente (demais casos): escreve a spec curta com o que o Orchestrator passar. Na Pequena, a conversa de descoberta com o usuário é do Orchestrator, que entrega as respostas ao subagente; o Architect só escreve.
 - Nível 1: spec de 1 página com comandos de aceitação; `plan.md` opcional. Nível 2: spec curta, testes de contrato e fixtures aprovados pelo usuário antes das WPs de implementação, `plan.md` obrigatório. Pequena + Nível 2: spec curta + lista dos testes de contrato exigidos; `plan.md` só com mais de uma WP.
 - Brownfield: o Architect confere `tests/test_<mod>*` dos módulos que mudam. Sem teste, a WP-01 é o teste de caracterização (fixture gravada em `tests/fixtures/`, teste em `tests/`), feita em série pelo mesmo Builder da WP que muda o módulo, no mesmo worktree, antes dela, e revisada antes da WP do módulo. Não conta como área nem muda o tamanho. O oráculo dela, `tests/aceite/test_wp01_<mod>.py`, confere que `tests/test_<mod>*.py` existe (glob não vazio) e passa: `subprocess.run([sys.executable, "-m", "pytest", *arquivos])` com `returncode == 0`.
@@ -58,7 +63,7 @@ Lanes: `planejado` → `fazendo` → `revisão` → `aprovado` → `pronto` (int
 
 ## 5. Recrutar
 
-Git Manager primeiro, nesta ordem (`agents/git-manager.md`):
+Git Manager primeiro: subagente do Orchestrator em todo modo e tamanho, em claude/barato (Haiku), no checkout do Orchestrator. Nesta ordem (`agents/git-manager.md`):
 
 1. `.worktrees/` no `info/exclude` comum, antes de qualquer commit no principal e de todo `worktree add`: os worktrees ficam dentro do repo, e sem a linha o `git add -A` do principal tentaria embuti-los. Fica fora do `.gitignore` versionado: o repo do usuário não muda.
 2. Branch `feat/NNN-slug` no worktree principal (`git switch -c feat/NNN-slug`, se faltar).
@@ -74,15 +79,24 @@ git worktree add --detach .worktrees/rev feat/NNN-slug        # uma vez por anda
 scripts/guard-install.sh .worktrees/rev rev WP-NN <paths-csv> # para rev, WP e paths não restringem: todo commit é bloqueado
 ```
 
+- Modo Orca: antes dos workers, o Orchestrator abre o Run do andar, `orca orchestration run-create --environment local --objective "NNN-slug"`. O passo 1 não se aplica, porque os worktrees ficam fora do repo, em `~/orca/workspaces/<repo>/`. No passo 4, o Git Manager cria os worktrees com `scripts/worktree.sh`, que chama `orca worktree create` com a branch da convenção, roda `guard-install.sh` e `setup.sh` e imprime o caminho; o do Reviewer termina desanexado. Daqui em diante, onde está `.worktrees/WP-NN` ou `.worktrees/rev`, use no Orca o caminho que o script imprimiu. Remover worktree: `orca worktree rm --worktree <selector>`, só com o ok do usuário.
+
+```bash
+scripts/worktree.sh wp NNN-slug WP-NN --paths <paths-csv>   # Orca: <repo>-NNN-slug-WP-NN, branch feat/NNN-slug-WP-NN
+scripts/worktree.sh rev NNN-slug                             # Orca: <repo>-NNN-slug-rev (branch feat/NNN-slug-rev), desanexado
+```
+
+  Nos modos Maestri e subagente, o mesmo `worktree.sh` faz o `git worktree add` em `.worktrees/WP-NN` e `.worktrees/rev`. Saídas: 0 ok; 2 argumento inválido ou `feat/NNN-slug` inexistente; 3 `orca` ou `git worktree` falhou; 4 `setup.sh` falhou (o worktree fica criado).
 - Os comandos rodam na raiz do repo. O `guard-install.sh` também garante a linha `.worktrees/` no exclude, mas só depois do `worktree add`: não substitui o passo 1.
 - Migração: se `git worktree list` mostrar worktrees irmãos de versão anterior (`../<repo>-WP-*`, `../<repo>-rev`), o Orchestrator não mexe neles no meio de um andar (o Git Manager segue usando os caminhos que o `git worktree list` mostra); no pouso, propõe ao usuário `git worktree remove` dos que estão limpos e integrados, só com o ok dele.
 
-- Uma WP por Builder por andar: nova WP é novo agente, novo worktree, novo `.sdd-role` e nova nota. Única exceção: a caracterização (WP-01) e a WP seguinte do mesmo módulo correm no mesmo worktree e na mesma branch (`feat/NNN-slug-WP-01`), com o mesmo Builder. Aprovada a WP-01, o Git Manager faz o merge dela em `feat/NNN-slug` e roda de novo `scripts/guard-install.sh <worktree> bld WP-02 <paths da WP-02>` (sobrescreve o `.sdd-role`); o Orchestrator delega a WP-02 reescrevendo a nota `tasks-<Nome>`. Sem terminal nem worktree novos: o role é o do papel e não muda; só a nota `tasks-<Nome>` é reescrita. A caracterização fixa só comportamento que deve ser preservado: mudança intencional de comportamento caracterizado é bloqueio, com emenda do Architect, e o arquivo de teste passa ao `Possui` da WP que muda o comportamento.
-- Depois Builders e Reviewer, com os comandos de `references/recrutamento.md`. Registre cada um em `equipe.md`.
+- Uma WP por Builder por andar: nova WP é novo agente, novo worktree, novo `.sdd-role` e nova nota. Única exceção: a caracterização (WP-01) e a WP seguinte do mesmo módulo correm no mesmo worktree e na mesma branch (`feat/NNN-slug-WP-01`), com o mesmo Builder. Aprovada a WP-01, o Git Manager faz o merge dela em `feat/NNN-slug` e roda de novo `scripts/guard-install.sh <worktree> bld WP-02 <paths da WP-02>` (sobrescreve o `.sdd-role`); o Orchestrator delega a WP-02 reescrevendo a nota `tasks-<Nome>` (no Orca, `delegar.sh <dispatchId> --wp WP-02 --nota <arquivo>`). Sem terminal nem worktree novos: o role é o do papel e não muda; só a nota `tasks-<Nome>` é reescrita. A caracterização fixa só comportamento que deve ser preservado: mudança intencional de comportamento caracterizado é bloqueio, com emenda do Architect, e o arquivo de teste passa ao `Possui` da WP que muda o comportamento.
+- Depois Builders e Reviewer, com os comandos de `references/recrutamento.md` (no Orca, `recrutar.sh`, um worker por agente, com o nome no worktree). Registre cada um em `equipe.md`; no Orca, com `agente/tier` e o `dispatchId`.
 
 ## 6. Delegar
 
 - Mensagem de quatro linhas: objetivo, WP, fronteira, formato de retorno (o bloco fixo do role).
+- Orca: a nota e o bloco "Retorno no Orca" já vão na spec do worker; a nota reescrita (Reviewer a cada WP, Builder depois da caracterização) vai por `scripts/delegar.sh <dispatchId> --wp WP-NN --nota <arquivo>`. Não há polling: `worker_done`, `escalation` e `ask` acordam o Orchestrator (`references/orca.md`). `Depende de` não vira `--deps`: só o `aprovado` do Reviewer libera a próxima onda.
 - A nota `tasks-<Nome>` traz o bloco da WP e o comando exato de evidência:
 
 ```bash
@@ -94,14 +108,14 @@ scripts/wp-check.sh WP-NN --tasks <abs>/.claude/specs/current/NNN-slug/tasks.md
 - Revisões em série: o worktree `.worktrees/rev` é único, então o Reviewer revisa uma WP por vez. O Orchestrator enfileira os pedidos de revisão e só manda o próximo depois do retorno do anterior.
 - `pre-commit` bloqueou por arquivo fora dos paths: se for artefato gerado conhecido (`__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `*.pyc`, `.claude/settings.local.json`), o Git Manager tira do stage só esses artefatos (`git -C <worktree> rm -r --cached <artefato>`), acrescenta o padrão a `$(git -C <worktree> rev-parse --git-path info/exclude)` (num worktree ligado `.git` é arquivo, não diretório) e repete o commit uma vez. O hook para no primeiro arquivo barrado: liste todos os artefatos em stage com `git -C <worktree> diff --cached --name-only` antes de tirar. Nenhum outro arquivo sai do stage. Qualquer outro arquivo: o Git Manager devolve `bloqueado` com a lista, e o Orchestrator manda ao Builder como `falha`. O Builder remove ou move o que gerou (pode apagar arquivo não rastreado que criou pelo shell) e reporta de novo.
 - Builder `bloqueado`, ou segunda reprovação da mesma WP por ambiguidade de contrato ou regra de negócio: registre em `bloqueios.md` (formato em `references/painel.md`) e acione o dono da decisão (Architect para contrato, usuário para regra de negócio).
-- Dois erros, Builder novo: na segunda reprovação da mesma WP por outro motivo, o contexto do Builder já está gasto. Recrute outro Builder (`pick-name.sh bld`, contexto limpo) para a mesma WP, no mesmo worktree e guarda, com a nota e os defeitos do Reviewer. O Orchestrator manda o antigo parar de editar e não lhe manda mais nada; dispensá-lo só com ok do usuário, nunca por conta própria, e junto com a nota `tasks-<Nome>` dele (`references/recrutamento.md`, Dispensar agente). Registre a troca em `decisoes.md` (por papel e WP, sem nome) e em `equipe.md`. Builder novo também com duas reprovações: vira bloqueio em `bloqueios.md`, e o usuário decide.
+- Dois erros, Builder novo: na segunda reprovação da mesma WP por outro motivo, o contexto do Builder já está gasto. Recrute outro Builder (`pick-name.sh bld`, contexto limpo) para a mesma WP, no mesmo worktree e guarda, com a nota e os defeitos do Reviewer. O Orchestrator manda o antigo parar de editar (no Orca, `orca orchestration send --interrupt`) e não lhe manda mais nada; dispensá-lo só com ok do usuário, nunca por conta própria: no Maestri, junto com a nota `tasks-<Nome>` dele (`references/recrutamento.md`, Dispensar agente); no Orca, `worker-stop` ou `worker-release`, sem nota a apagar. Registre a troca em `decisoes.md` (por papel e WP, sem nome) e em `equipe.md`. Builder novo também com duas reprovações: vira bloqueio em `bloqueios.md`, e o usuário decide.
 - Atualize a lane em `tasks.md` a cada passagem.
 
 ## 7. Integrar
 
 - Git Manager faz merge das WPs `aprovado` em `feat/NNN-slug` logo após a aprovação, antes da integração da próxima revisão. Lane `pronto`.
 - `.claude/specs/**` é commitado pelo Git Manager na branch `feat/NNN-slug`, no worktree principal (sem `.sdd-role`, hook no-op), no fim de cada onda.
-- Fim da onda: `scripts/painel.sh NNN-slug --publicar` e checkpoint com o usuário (`references/painel.md`).
+- Fim da onda: `scripts/painel.sh NNN-slug --publicar` e checkpoint com o usuário (`references/painel.md`). No Orca, o checkpoint é no chat; o painel grava `painel.md` e comenta o worktree.
 - Push e PR só com autorização explícita do usuário.
 - Erro recorrente vira harness: quando um defeito, bloqueio ou `observações:` repete um problema já visto noutra feature (em `bloqueios.md` ou `decisoes.md`), registre em `decisoes.md` uma entrada `## <data> · Orchestrator · lição: <problema>` e corrija o harness, não só o código: teste estrutural ou linha no `CLAUDE.md` do repo viram WP com dono (na feature atual ou na próxima); linha no `mapa-padrao.md` da skill, o Orchestrator propõe e o usuário aplica.
-- Pouso do andar: o Git Manager posiciona o worktree do Reviewer em `feat/NNN-slug` (`git -C .worktrees/rev checkout --detach feat/NNN-slug`) e o Reviewer roda `scripts/wp-check.sh WP-NN --tasks <abs> --tudo` (qualquer WP; o diff sai vazio; nota de pouso em `references/recrutamento.md`): aprova com `aceite: ok` no `tests/aceite/` inteiro e `testes: ok`; senão volta ao Orchestrator como bloqueio. Depois, mova as WPs `pronto` para `tasks-done.md`, libere os nomes em `equipe.md` (a linha do Orchestrator fica), mova `current/NNN-slug/` para `archive/<dominio>/NNN-slug/` e atualize `archive/INDEX.md`. Remover worktree ou dispensar terminal só com autorização. No Maestri, terminal dispensado leva a nota `tasks-<Nome>` dele, apagada antes do `dismiss` (`references/recrutamento.md`, Dispensar agente).
+- Pouso do andar: o Git Manager posiciona o worktree do Reviewer em `feat/NNN-slug` (`git -C .worktrees/rev checkout --detach feat/NNN-slug`) e o Reviewer roda `scripts/wp-check.sh WP-NN --tasks <abs> --tudo` (qualquer WP; o diff sai vazio; nota de pouso em `references/recrutamento.md`): aprova com `aceite: ok` no `tests/aceite/` inteiro e `testes: ok`; senão volta ao Orchestrator como bloqueio. Depois, mova as WPs `pronto` para `tasks-done.md`, libere os nomes em `equipe.md` (a linha do Orchestrator fica), mova `current/NNN-slug/` para `archive/<dominio>/NNN-slug/` e atualize `archive/INDEX.md`. Remover worktree ou dispensar terminal só com autorização. No Maestri, terminal dispensado leva a nota `tasks-<Nome>` dele, apagada antes do `dismiss` (`references/recrutamento.md`, Dispensar agente). No Orca, worker sai com `worker-stop` ou `worker-release` e worktree com `orca worktree rm`, os dois só com o ok do usuário.

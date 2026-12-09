@@ -7,6 +7,7 @@ echo "x" >> .claude/specs/decisoes.md
 out=$(bash $S 001-login); assert_contains "$out" "mantido: .claude/specs/decisoes.md" "idempotente"
 assert_eq "x" "$(tail -n1 .claude/specs/decisoes.md)" "não sobrescreve"
 assert_exit 0 jq -e '.brain_dir == null' .claude/specs/karazhan.json
+assert_exit 0 jq -e '.orca == {"tiers": {}} and .presets == {}' .claude/specs/karazhan.json   # modo Orca (003)
 # subdiretório: cria na raiz e imprime caminhos relativos à raiz
 R2=$(fixture_repo padrao); cd $R2/pkg
 out=$(bash $S 002-sub)

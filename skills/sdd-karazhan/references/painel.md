@@ -18,8 +18,11 @@ scripts/painel.sh NNN-slug              # imprime o painel (markdown)
 scripts/painel.sh NNN-slug --publicar   # e publica
 ```
 
-- Com `maestri`: escreve na nota `painel-NNN-slug` (cria na primeira vez, substitui nas seguintes).
-- Sem `maestri`: grava `.claude/specs/painel.md`.
+O `--publicar` segue o `sdd_modo`:
+
+- Orca: grava `.claude/specs/painel.md` e põe uma linha de status no card do worktree atual, `orca worktree set --worktree current --comment "<NNN-slug>: X/Y pronto"` (X = WPs na lane `pronto`; o painel não sabe a onda). Falha no comentário só avisa no stderr: o `painel.md` já foi gravado. O Orca não avisa o usuário por nota: o relatório é no chat.
+- Maestri: escreve na nota `painel-NNN-slug` (cria na primeira vez, substitui nas seguintes).
+- Subagente (ou Maestri sem o comando no PATH): grava `.claude/specs/painel.md`.
 
 Conteúdo: tabela de WPs (WP, lane, dono como está no `tasks.md`, ou seja, o papel; possui), bloqueios abertos e equipe. Painel errado se corrige na fonte (`tasks.md`, `bloqueios.md`, `equipe.md`) e se gera de novo.
 

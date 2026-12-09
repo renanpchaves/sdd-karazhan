@@ -306,14 +306,6 @@ def test_suite_do_plugin_tem_test_bash_guard():
     assert (RAIZ / "tests" / "test_bash_guard.sh").is_file()
 
 
-def test_versao_013_e_changelog():
-    plugin = json.loads((RAIZ / ".claude-plugin" / "plugin.json").read_text())
-    market = json.loads((RAIZ / ".claude-plugin" / "marketplace.json").read_text())
-    assert plugin["version"] == "0.1.3"
-    assert market["plugins"][0]["version"] == "0.1.3"
-    assert "## 0.1.3" in (RAIZ / "CHANGELOG.md").read_text()
-
-
 def test_guardrails_documenta_bash_guard_e_limite():
     g = (SK / "references" / "guardrails.md").read_text()
     assert "bash-guard.sh" in g

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # scaffold.sh NNN-slug
 # Cria .claude/specs/current/NNN-slug/{spec,plan,tasks,tasks-done}.md e, se faltarem,
-# .claude/specs/{bloqueios,decisoes,equipe}.md e karazhan.json. Nunca sobrescreve.
+# .claude/specs/{bloqueios,decisoes,equipe}.md e karazhan.json (com a chave orca.tiers do modo Orca,
+# vazia). Nunca sobrescreve.
 # Também garante .claude/specs/.gitignore com o estado local (equipe, painel, karazhan.json,
 # mapa, bloqueios): só acrescenta as linhas que faltam; o .gitignore da raiz não é tocado.
 # Executar na raiz do repo alvo.
@@ -75,7 +76,7 @@ Uma linha por agente: nome, papel, preset, paths possuídos e andar.
 | Nome | Papel | Preset | Possui | Andar |
 |---|---|---|---|---|"
 
-criar ".claude/specs/karazhan.json" '{"presets":{},"config":{},"brain_dir":null}'
+criar ".claude/specs/karazhan.json" '{"presets":{},"config":{},"brain_dir":null,"orca":{"tiers":{}}}'
 
 # .claude/specs/.gitignore: estado local fora do git; spec, plan, tasks, decisoes e aceite continuam versionados.
 gi=".claude/specs/.gitignore"
