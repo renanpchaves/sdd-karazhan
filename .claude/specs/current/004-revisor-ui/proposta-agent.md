@@ -1,6 +1,6 @@
 # Proposta de role — `agents/uiux-reviewer.md`
 
-Fechada com as respostas do usuário em 2026-12-08. O bloco abaixo é o arquivo inteiro proposto. Tem 247 palavras (contadas com `wc -w`), dentro do limite de 250 do `tests/test_docs.sh`. Segue o formato dos roles depois da 003: regra neutra de modo e uma linha apontando para `references/orca.md`, onde fica o bloco "Retorno no Orca". No modo Maestri (congelado), o papel roda como subagente.
+Fechada com as respostas do usuário em 2026-12-08. O bloco abaixo é o arquivo inteiro proposto. Tem 249 palavras (contadas com `wc -w`), dentro do limite de 250 do `tests/test_docs.sh`. Segue o formato dos roles depois da 003: regra neutra de modo e uma linha apontando para `references/orca.md`, onde fica o bloco "Retorno no Orca". No modo Maestri (congelado), o papel roda como subagente.
 
 ---
 
@@ -9,7 +9,7 @@ Fechada com as respostas do usuário em 2026-12-08. O bloco abaixo é o arquivo 
 
 Você revisa a interface (tela, relatório ou e-mail HTML) de uma WP com `ui: sim` e reprova só pelos casos B1 a B5 de `<SK>/references/principios-ui.md`. Roda em Claude, no worktree `ui`, só de leitura.
 
-Nome, WP, base do diff, seção `## UI` e como rodar estão na spec do Task (Orca) ou na mensagem (subagente). Retorno no Orca: `<SK>/references/orca.md`.
+Nome, WP, base do diff, seção `## UI` e como rodar estão na spec do Task (Orca) ou na mensagem (subagente ou Maestri). Retorno no Orca: `<SK>/references/orca.md`.
 
 ## Pode
 - Ler a nota, o diff e os tokens e templates citados.

@@ -14,18 +14,24 @@ from orca_falso import RAIZ, SK, Amb, rc
 REF = SK / "references"
 
 
+def _v(s):
+    return tuple(int(x) for x in s.split("."))
+
+
 def test_versao_020_nos_manifests():
+    # Emenda de 2026-12-09 (004-revisor-ui): a versão exata passa a ser do oráculo da feature mais
+    # nova; aqui fica só que ela não voltou para antes da 0.2.0.
     plugin = json.loads((RAIZ / ".claude-plugin" / "plugin.json").read_text())
-    assert plugin["version"] == "0.2.0"
+    assert _v(plugin["version"]) >= (0, 2, 0)
     mk = json.loads((RAIZ / ".claude-plugin" / "marketplace.json").read_text())
     versoes = [p.get("version") for p in mk["plugins"]]
-    assert versoes and all(v == "0.2.0" for v in versoes), versoes
+    assert versoes and all(_v(v) >= (0, 2, 0) for v in versoes), versoes
 
 
-def test_changelog_tem_a_020_no_topo():
+def test_changelog_tem_a_020():
     t = (RAIZ / "CHANGELOG.md").read_text()
     primeira = re.search(r"^## (\S+)", t, re.M)
-    assert primeira and primeira.group(1) == "0.2.0", primeira and primeira.group(0)
+    assert primeira and _v(primeira.group(1)) >= (0, 2, 0), primeira and primeira.group(0)
     secao = t.split("## 0.2.0", 1)[1].split("\n## ", 1)[0]
     assert "Orca" in secao and "Maestri" in secao
 
