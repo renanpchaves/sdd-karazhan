@@ -3,12 +3,16 @@
 R=$(fixture_repo padrao); cd "$R"
 # --help e argumentos inválidos: 2 sem stdout
 assert_contains "$(bash $S --help)" "uso:" "--help"
-for a in "--xyz" "--spec" "--spec $TMP/nao.md" "--tasks $TMP/nao.md" "--base nao-existe"; do
-  # shellcheck disable=SC2086
-  out=$(bash $S $a 2>/dev/null) && fail "aceitou: $a"
-  rc=0; bash $S $a >/dev/null 2>&1 || rc=$?
-  assert_eq 2 "$rc" "exit de: $a"; assert_eq "" "$out" "stdout vazio em: $a"
-done
+printf -- '- Possui: pkg/cli.py\n' > "$TMP/t0.md"
+# 2 sem stdout: opção desconhecida, sem valor, valor vazio, opção no lugar do valor, arquivo ou ref inexistente
+inval() {
+  local out rc=0
+  out=$(bash $S "$@" 2>/dev/null) || rc=$?
+  assert_eq 2 "$rc" "exit de: $*"; assert_eq "" "$out" "stdout vazio em: $*"
+}
+inval --xyz; inval --spec; inval --spec "$TMP/nao.md"; inval --tasks "$TMP/nao.md"; inval --base nao-existe
+inval --spec ""; inval --tasks ""; inval --base ""; inval --spec "" --tasks "$TMP/t0.md"
+inval --spec --tasks "$TMP/t0.md"; inval --tasks --base main
 # sem opção: repo só Python sem tela dá não
 assert_eq "ui: não
 motivos: nenhum" "$(bash $S)" "repo só Python"
@@ -25,7 +29,7 @@ cat > "$TMP/tasks.md" <<'EOF'
 - Possui: web/comentado.tsx
 -->
 ### WP-01 — x
-- Possui: `pkg/envio.py`, pkg/texto.py, pkg/relatorio.py (gera o resumo), pkg/jinja.py
+- Possui: `pkg/envio.py`, pkg/texto.py, pkg/relatorio.py, pkg/jinja.py
 ### WP-02 — y
 - Possui: pkg/app_tela.py, pkg/falso_dash.py, web/novo.tsx, pkg/novo.tsx
 EOF
@@ -61,4 +65,49 @@ mkdir -p pkg/templates; printf '<p>\n' > pkg/templates/m.txt; git add pkg/templa
 assert_eq "motivos: caminho templates/" "$(bash $S --base main | sed -n 2p)" "diff com templates/"
 # sem opção: rastreados
 assert_contains "$(bash $S)" "ext .scss" "ls-files"
+# regressões da rodada 2 (parecer do Reviewer)
+git switch -q main
+# 1. chamada em várias linhas
+printf 'from email.mime.text import MIMEText\nm = MIMEText(\n    corpo,\n    "html",\n)\n' > pkg/multi_mail.py
+printf 'from email.message import EmailMessage\nm.add_alternative(\n    render(x),\n    subtype="html")\n' > pkg/multi_alt.py
+printf -- '- Possui: pkg/multi_mail.py, pkg/multi_alt.py\n' > "$TMP/r1.md"
+assert_eq "motivos: e-mail HTML (pkg/multi_mail.py) · e-mail HTML (pkg/multi_alt.py)" "$(bash $S --tasks "$TMP/r1.md" | sed -n 2p)" "multilinha"
+printf 'm = MIMEText(corpo, "plain")\nx = "html"\n' > pkg/plain_depois.py
+printf -- '- Possui: pkg/plain_depois.py\n' > "$TMP/r1b.md"
+assert_contains "$(bash $S --tasks "$TMP/r1b.md")" "ui: não" "html fora da chamada não conta"
+# 2. sinais independentes de linguagem em código não Python
+printf 'const body = {\n  contentType: "HTML",\n  content: "<p>Olá</p>" }\n' > pkg/mail.js
+printf 'return new Response(html, { headers: { "content-type": "text/html" } })\n' > pkg/edge.ts
+printf 'const t = `<table>${linhas}</table>`\n' > pkg/tabela.mjs
+printf 'MIMEText(c, "html") e <table> num texto\n' > pkg/notas.md
+printf -- '- Possui: pkg/mail.js, pkg/edge.ts, pkg/tabela.mjs, pkg/notas.md\n' > "$TMP/r2.md"
+assert_eq "motivos: e-mail HTML (pkg/mail.js) · e-mail HTML (pkg/edge.ts) · relatório HTML (pkg/tabela.mjs)" "$(bash $S --tasks "$TMP/r2.md" | sed -n 2p)" "código não Python"
+# 3. imports compostos
+printf 'import json, streamlit\n' > pkg/t1.py
+printf 'import os\nimport gradio as gr\n' > pkg/t2.py
+printf 'from textual.app import App\n' > pkg/t3.py
+printf 'try:\n    import json as j, nicegui.ui as n\nexcept ImportError:\n    pass\n' > pkg/t4.py
+printf 'import dashboard_util\nfrom dashing import x\n' > pkg/t5.py
+printf -- '- Possui: pkg/t1.py, pkg/t2.py, pkg/t3.py, pkg/t4.py, pkg/t5.py\n' > "$TMP/r3.md"
+assert_eq "motivos: Python de tela (streamlit) · Python de tela (gradio) · Python de tela (textual) · Python de tela (nicegui)" "$(bash $S --tasks "$TMP/r3.md" | sed -n 2p)" "imports compostos"
+# 4. item do Possui com espaço; Dentro segue pelo primeiro token
+printf -- '- Possui: `pkg/sub/a b.j2` , pkg/cli.py\n' > "$TMP/r4.md"
+assert_eq "motivos: ext .j2" "$(bash $S --tasks "$TMP/r4.md" | sed -n 2p)" "Possui com espaço"
+printf '# S\n\n## Dentro\n\n- pkg/cli.py (troca a b.j2)\n' > "$TMP/r4s.md"
+assert_contains "$(bash $S --spec "$TMP/r4s.md")" "ui: não" "Dentro pelo primeiro token"
+# 5. nome com acento e caractere especial: ls-files, glob e diff com -z
+R5=$(fixture_repo plano); cd "$R5"
+mkdir -p pkg; printf 'x\n' > "pkg/café.j2"; git add -A; git commit -qm acento
+assert_eq "motivos: ext .j2" "$(bash $S | sed -n 2p)" "ls-files com acento"
+printf -- '- Possui: pkg/*.j2\n' > "$TMP/r5.md"
+assert_eq "motivos: ext .j2" "$(bash $S --tasks "$TMP/r5.md" | sed -n 2p)" "glob com acento"
+git switch -qc feat/z; printf 'x\n' > "pkg/tab	\"aspas\".css"; git add -A; git commit -qm especial
+assert_eq "motivos: ext .css" "$(bash $S --base main | sed -n 2p)" "diff com tab e aspas"
+# desempenho: alguns milhares de arquivos sem opção, em poucos segundos
+R6=$(fixture_repo plano); cd "$R6"; mkdir -p m
+i=0; while [ $i -lt 3000 ]; do printf 'import json\n\n\ndef f():\n    return json.dumps(%d)\n' $i > m/f$i.py; i=$((i + 1)); done
+git add -A; git commit -qm muitos
+t0=$(date +%s); out=$(bash $S); t1=$(date +%s)
+assert_contains "$out" "ui: não" "3000 .py neutros"
+[ $((t1 - t0)) -le 20 ] || fail "varredura de 3000 arquivos levou $((t1 - t0)) s"
 echo ok

@@ -3,9 +3,10 @@
 # Gatilho do UIUX Reviewer (spec 004, D1): diz se a mudança toca UI/UX, sobre fatos do repo.
 # Linha 1: "ui: sim" ou "ui: não". Linha 2: "motivos: <m1> · <m2> ...", ou "motivos: nenhum".
 # Arquivos examinados: primeiro token de cada linha "- " da seção "## Dentro" de --spec; os itens
-# de cada linha "- Possui:" de --tasks (fora de comentários HTML); git diff --name-only <base>...HEAD
-# com --base. Sem nenhuma das três, git ls-files. Glob (*) vale pelos arquivos rastreados que casam.
-# O nome conta mesmo que o arquivo não exista; o conteúdo (Python) só é lido se ele existe.
+# de cada linha "- Possui:" de --tasks (separados por vírgula, fora de comentários HTML); git diff
+# --name-only <base>...HEAD com --base. Sem nenhuma das três, git ls-files. Glob (*) vale pelos
+# arquivos rastreados que casam. O nome conta mesmo que o arquivo não exista; o conteúdo dos
+# arquivos de código só é lido se ele existe (chamadas em várias linhas contam).
 # Sinais, na ordem dos rótulos: e-mail HTML, relatório HTML, ext, caminho, arquivo de sistema,
 # Python de tela, palavra na spec, seção ## UI na spec. Motivo repetido sai uma vez.
 # Exit 0 em sim e em não; 2 em argumento inválido (nada no stdout). Executar na raiz do repo.
@@ -14,81 +15,121 @@
 
 AJUDA="uso: toca-ui.sh [--spec <spec.md>] [--tasks <tasks.md>] [--base <branch>], executado na raiz do repo"
 case "${1:-}" in -h|--help) usage "$AJUDA" ;; esac
-need git awk grep sed
+need git awk grep sed xargs
 spec=""
 tasks=""
 base=""
+tem_spec=0
+tem_tasks=0
 tem_base=0
+# valor <opção> <valor...>: o valor existe, não é vazio e não é outra opção.
+valor() {
+  [ $# -ge 2 ] || die "$1 sem valor
+$AJUDA"
+  case "$2" in
+    ''|-*) die "$1 sem valor
+$AJUDA" ;;
+  esac
+}
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help) usage "$AJUDA" ;;
-    --spec) [ $# -ge 2 ] || die "$AJUDA"; spec="$2"; shift 2 ;;
-    --tasks) [ $# -ge 2 ] || die "$AJUDA"; tasks="$2"; shift 2 ;;
-    --base) [ $# -ge 2 ] || die "$AJUDA"; base="$2"; tem_base=1; shift 2 ;;
+    --spec) valor "$@"; spec="$2"; tem_spec=1; shift 2 ;;
+    --tasks) valor "$@"; tasks="$2"; tem_tasks=1; shift 2 ;;
+    --base) valor "$@"; base="$2"; tem_base=1; shift 2 ;;
     *) die "opção desconhecida: $1
 $AJUDA" ;;
   esac
 done
-[ -z "$spec" ] || [ -f "$spec" ] || die "spec não encontrada: $spec"
-[ -z "$tasks" ] || [ -f "$tasks" ] || die "tasks não encontrado: $tasks"
+[ "$tem_spec" -eq 0 ] || [ -f "$spec" ] || die "spec não encontrada: $spec"
+[ "$tem_tasks" -eq 0 ] || [ -f "$tasks" ] || die "tasks não encontrado: $tasks"
 em_git=0
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 && em_git=1
 if [ "$tem_base" -eq 1 ]; then
-  [ -n "$base" ] || die "$AJUDA"
   [ "$em_git" -eq 1 ] || die "não é um repositório git"
   git rev-parse --verify --quiet "$base^{commit}" >/dev/null 2>&1 || die "--base não é ref do git: $base"
 fi
-[ -n "$spec$tasks" ] || [ "$tem_base" -eq 1 ] || [ "$em_git" -eq 1 ] || die "não é um repositório git"
+[ "$tem_spec$tem_tasks$tem_base" != 000 ] || [ "$em_git" -eq 1 ] || die "não é um repositório git"
 
 TMPD="$(mktemp -d)"
 trap 'rm -rf "$TMPD"' EXIT
 
-# rastreados: git ls-files (cache), para a varredura sem opção e para expandir globs.
+# linhas_de_nul (stdin): registros separados por NUL (git -z, sem aspas nem escape) viram um por
+# linha; quebra de linha dentro de um nome vira espaço, para o registro não se partir.
+linhas_de_nul() {
+  local r nl
+  nl="$(printf '\nx')"; nl="${nl%x}"
+  while IFS= read -r -d '' r; do
+    case "$r" in *"$nl"*) r="$(printf '%s' "$r" | tr '\n' ' ')" ;; esac
+    printf '%s\n' "$r"
+  done
+}
+
+# rastreados: arquivo com o git ls-files (cache), para a varredura sem opção e para os globs.
 rastreados() {
   if [ ! -f "$TMPD/ls" ]; then
-    if [ "$em_git" -eq 1 ]; then git ls-files > "$TMPD/ls"; else : > "$TMPD/ls"; fi
+    if [ "$em_git" -eq 1 ]; then git ls-files -z | linhas_de_nul > "$TMPD/ls"; else : > "$TMPD/ls"; fi
   fi
-  cat "$TMPD/ls"
+  printf '%s\n' "$TMPD/ls"
 }
 
-# limpa_itens (stdin): um item por linha -> primeiro token, sem crases e sem pontuação final.
-limpa_itens() {
-  tr -d '`\r' | awk '{ t = $1; sub(/[:;,]+$/, "", t); if (t != "") print t }'
+# glob_re <glob>: a mesma tradução de glob_match (lib/tasks.sh) para ERE, feita uma vez por glob,
+# para filtrar a lista inteira com um grep só.
+glob_re() {
+  local g="$1" re="^" i=0 n c
+  g="${g#./}"; g="${g#/}"
+  case "$g" in */) g="$g**" ;; esac
+  n=${#g}
+  while [ "$i" -lt "$n" ]; do
+    c="${g:$i:1}"
+    case "$c" in
+      '*')
+        if [ "${g:$((i + 1)):1}" = '*' ]; then
+          if [ "${g:$((i + 2)):1}" = '/' ]; then re="$re(.*/)?"; i=$((i + 2)); else re="$re.*"; i=$((i + 1)); fi
+        else
+          re="$re[^/]*"
+        fi
+        ;;
+      '/') if [ "${g:$i}" = '/**' ]; then re="$re(/.*)?"; i=$n; else re="$re/"; fi ;;
+      '?') re="$re[^/]" ;;
+      '^') re="$re\\^" ;;
+      '.'|'+'|'('|')'|'['|']'|'{'|'}'|'|'|'$'|'\') re="$re[$c]" ;;
+      *) re="$re$c" ;;
+    esac
+    i=$((i + 1))
+  done
+  printf '%s$\n' "$re"
 }
 
-# Coleta dos nomes candidatos (podem ter glob).
+# Coleta dos nomes candidatos (podem ter glob), um por linha.
 : > "$TMPD/itens"
-if [ -n "$spec" ]; then
+if [ "$tem_spec" -eq 1 ]; then
+  # Dentro: primeiro token de cada linha "- ", sem crases e sem pontuação final.
   awk '
     { sub(/\r$/, "") }
     /^## / { em = ($0 ~ /^## +Dentro[[:space:]]*$/); next }
     em && /^- / { print substr($0, 3) }
-  ' "$spec" | limpa_itens >> "$TMPD/itens"
+  ' "$spec" | tr -d '`' | awk '{ t = $1; sub(/[:;,]+$/, "", t); if (t != "") print t }' >> "$TMPD/itens"
 fi
-if [ -n "$tasks" ]; then
+if [ "$tem_tasks" -eq 1 ]; then
+  # Possui: separado por vírgula; o item inteiro, sem crases e sem espaços nas pontas.
   tasks_sem_comentarios "$tasks" |
     awk '/^[[:space:]]*- Possui:/ { sub(/^[[:space:]]*- Possui:/, ""); print }' |
-    tr ',' '\n' | limpa_itens >> "$TMPD/itens"
+    tr ',' '\n' | tr -d '`' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' >> "$TMPD/itens"
 fi
 if [ "$tem_base" -eq 1 ]; then
-  git diff --name-only "$base...HEAD" >> "$TMPD/itens"
+  git diff -z --name-only "$base...HEAD" | linhas_de_nul >> "$TMPD/itens"
 fi
-if [ -z "$spec$tasks" ] && [ "$tem_base" -eq 0 ]; then
-  rastreados >> "$TMPD/itens"
+if [ "$tem_spec$tem_tasks$tem_base" = 000 ]; then
+  cat "$(rastreados)" >> "$TMPD/itens"
 fi
 
-# Expande os globs pelos arquivos rastreados; o resto entra como está.
+# Expande os globs pelos arquivos rastreados (um grep por glob); o resto entra como está.
 : > "$TMPD/arquivos"
 while IFS= read -r it; do
   [ -n "$it" ] || continue
   case "$it" in
-    *'*'*)
-      while IFS= read -r f; do
-        glob_match "$it" "$f" && printf '%s\n' "$f" >> "$TMPD/arquivos"
-      done <<EOF
-$(rastreados)
-EOF
-      ;;
+    *'*'*) grep -E -- "$(glob_re "$it")" "$(rastreados)" >> "$TMPD/arquivos" || true ;;
     *) printf '%s\n' "${it#./}" >> "$TMPD/arquivos" ;;
   esac
 done < "$TMPD/itens"
@@ -129,27 +170,57 @@ awk -v pkg="$pkg" '
   }
 ' "$TMPD/unicos" >> "$M"
 
-# Grupos 1, 2 e 6, pelo conteúdo dos .py que existem.
-grep -E '\.py$' "$TMPD/unicos" | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done > "$TMPD/py" || true
-q="[\"']"
-# casa <arquivo> <grep-opções...>: exit 0 se o arquivo casa algum padrão.
-casa() { local f="$1"; shift; grep -q "$@" -- "$f" 2>/dev/null; }
-while IFS= read -r f; do
-  [ -n "$f" ] || continue
-  if casa "$f" -E -e "MIMEText\(.*${q}html${q}" -e "(set_content|add_alternative)\(.*subtype[[:space:]]*=[[:space:]]*${q}html${q}" \
-      -e "MIMEMultipart\([[:space:]]*${q}alternative${q}" -e 'text/html' \
-      -e '^[[:space:]]*(import|from)[[:space:]]+(premailer|yagmail|redmail|mjml)([^A-Za-z0-9_]|$)' ||
-    casa "$f" -iE "contenttype${q}?[[:space:]]*[:=][[:space:]]*${q}html${q}"; then
-    printf '1\te-mail HTML (%s)\n' "$f" >> "$M"
-  fi
-  if casa "$f" -E -e '\.to_html\(' -e "\.html?${q}" -e '^[[:space:]]*(import|from)[[:space:]]+(weasyprint|pdfkit|xhtml2pdf)([^A-Za-z0-9_]|$)' ||
-    casa "$f" -iE '<(table|html)' ||
-    { casa "$f" -E '^[[:space:]]*(import|from)[[:space:]]+jinja2([^A-Za-z0-9_]|$)' && casa "$f" -E "\.(j2|jinja2?)${q}"; }; then
-    printf '2\trelatório HTML (%s)\n' "$f" >> "$M"
-  fi
-  grep -hoE '^[[:space:]]*(import|from)[[:space:]]+(streamlit|gradio|dash|flet|nicegui|textual)([^A-Za-z0-9_]|$)' -- "$f" 2>/dev/null |
-    awk '{ l = $2; sub(/[^A-Za-z0-9_].*$/, "", l); print "6\tPython de tela (" l ")" }' >> "$M" || true
-done < "$TMPD/py"
+# Grupos 1, 2 e 6, pelo conteúdo dos arquivos de código que existem: um awk só para a lista
+# inteira (em lotes do xargs). Cada arquivo é lido inteiro, com as linhas unidas por espaço, para
+# casar chamada e argumento em linhas diferentes. Sinais independentes de linguagem (text/html,
+# contentType HTML do Graph, <table ou <html em string) valem para todo arquivo de código; os de
+# Python (MIMEText, set_content, to_html, imports) só para .py. Imports: import a, b as c; from a.b import x.
+CODIGO=" py pyw js mjs cjs ts mts cts jsx tsx vue svelte php rb go java kt kts cs vb fs swift rs scala dart lua pl pm r ex exs sh bash zsh ps1 psm1 "
+awk -v codigo="$CODIGO" '
+  { n = split($0, p, "/"); if (match(p[n], /\.[^.]+$/) && RSTART > 1 &&
+      index(codigo, " " tolower(substr(p[n], RSTART + 1)) " ")) print }
+' "$TMPD/unicos" | while IFS= read -r f; do
+  [ -f "$f" ] && printf './%s\0' "$f"
+done > "$TMPD/codigo" || true
+if [ -s "$TMPD/codigo" ]; then
+  # Lotes do xargs preservam a ordem da lista; o prefixo ./ impede que o awk leia "a=b.py" como atribuição.
+  xargs -0 awk -v q="[\"'\`]" '
+    function arg(nome) { return nome "\\(([^()]|\\([^()]*\\))*" }
+    function modulo(m) { sub(/^[ \t(]+/, "", m); sub(/[ \t).,;].*$/, "", m); if (m != "") mods[m] = 1 }
+    function importa(l,   n, i, partes) {
+      sub(/#.*/, "", l)
+      if (l ~ /^[ \t]*import[ \t]/) {
+        sub(/^[ \t]*import[ \t]+/, "", l)
+        n = split(l, partes, ",")
+        for (i = 1; i <= n; i++) modulo(partes[i])
+      } else if (l ~ /^[ \t]*from[ \t]+[A-Za-z_]/) {
+        sub(/^[ \t]*from[ \t]+/, "", l)
+        modulo(l)
+      }
+    }
+    function fecha(   rel, b, bl, email, rela, i, n, telas) {
+      if (arq == "") return
+      rel = arq; sub(/^\.\//, "", rel)
+      b = buf; bl = tolower(buf)
+      email = (index(bl, "text/html") > 0) || (bl ~ ("contenttype" q "?[ \t]*[:=][ \t]*" q "html" q))
+      rela = (bl ~ (q "[^\"\047`]*<(table|html)"))
+      if (py) {
+        if (b ~ (arg("MIMEText") q "html" q) || b ~ (arg("(set_content|add_alternative)") "subtype[ \t]*=[ \t]*" q "html" q) ||
+            b ~ ("MIMEMultipart\\([ \t]*" q "alternative" q) ||
+            ("premailer" in mods) || ("yagmail" in mods) || ("redmail" in mods) || ("mjml" in mods)) email = 1
+        if (index(b, ".to_html(") || b ~ ("\\.html?" q) || ("weasyprint" in mods) || ("pdfkit" in mods) ||
+            ("xhtml2pdf" in mods) || (("jinja2" in mods) && b ~ ("\\.(j2|jinja2?)" q))) rela = 1
+      }
+      if (email) print "1\te-mail HTML (" rel ")"
+      if (rela) print "2\trelatório HTML (" rel ")"
+      n = split("streamlit gradio dash flet nicegui textual", telas, " ")
+      for (i = 1; i <= n; i++) if (telas[i] in mods) print "6\tPython de tela (" telas[i] ")"
+    }
+    FNR == 1 { fecha(); arq = FILENAME; buf = ""; py = (tolower(arq) ~ /\.pyw?$/); split("", mods) }
+    { sub(/\r$/, ""); buf = buf " " $0; if (py) importa($0) }
+    END { fecha() }
+  ' < "$TMPD/codigo" >> "$M"
+fi
 
 # Grupos 7 e 8, pelo texto da spec. Palavras sem diferenciar maiúsculas e acento, palavra inteira.
 if [ -n "$spec" ]; then
