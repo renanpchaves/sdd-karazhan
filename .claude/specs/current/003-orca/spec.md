@@ -120,8 +120,8 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 
 - Hoje o Git Manager cria `.worktrees/WP-NN` e `.worktrees/rev` com `git worktree add`, dentro do repo e escondidos pelo `info/exclude`.
 - No modo Orca, o Git Manager cria os worktrees pelo Orca, com o novo `scripts/worktree.sh`:
-  - WP: `orca worktree create --name <repo>-NNN-WP-NN --branch feat/NNN-slug-WP-NN --base-branch feat/NNN-slug --parent-worktree active --setup skip --json`. O script imprime o caminho e roda `setup.sh` e `guard-install.sh` nele, como hoje.
-  - Reviewer: `orca worktree create --name <repo>-NNN-rev --branch feat/NNN-slug-rev --base-branch feat/NNN-slug --parent-worktree active --setup skip --json`, seguido de `git checkout --detach`. Os posicionamentos seguintes continuam com `git -C <rev> checkout --detach <branch da WP>`.
+  - WP: `orca worktree create --name <repo>-NNN-slug-WP-NN --branch feat/NNN-slug-WP-NN --base-branch feat/NNN-slug --parent-worktree active --setup skip --json`. O script imprime o caminho e roda `setup.sh` e `guard-install.sh` nele, como hoje.
+  - Reviewer: `orca worktree create --name <repo>-NNN-slug-rev --branch feat/NNN-slug-rev --base-branch feat/NNN-slug --parent-worktree active --setup skip --json`, seguido de `git checkout --detach`. Os posicionamentos seguintes continuam com `git -C <rev> checkout --detach <branch da WP>`.
 - Por que esta opção:
   - `--branch` mantém a convenção `feat/NNN-slug-WP-NN`, de que o `wp-check.sh` depende para achar a base. Sem `--branch`, o Orca usa o prefixo do usuário, como em `renanpchaves/karazhan-orca`.
   - Os worktrees aparecem no Orca (`worktree ps`, diff, comentários) e ficam fora do repo, em `~/orca/workspaces/<repo>/`. Por isso a linha `.worktrees/` no `info/exclude` deixa de ser necessária nesse modo.
@@ -191,7 +191,7 @@ Uma função `sdd_modo` em `lib/common.sh` imprime `orca`, `maestri` ou `subagen
 - Objetivo: `scripts/worktree.sh wp NNN-slug WP-NN --paths <csv>` e `scripts/worktree.sh rev NNN-slug` (D4), rodado no checkout principal. No modo Orca, cria pelo `orca worktree create` com `--branch` e `--base-branch` e imprime o caminho. Nos outros modos, faz o `git worktree add` em `.worktrees/` de hoje. Nos dois casos, roda `guard-install.sh` e `setup.sh`, se existir.
 - Possui: `skills/sdd-karazhan/scripts/worktree.sh`, `skills/sdd-karazhan/lib/orca.sh`, `tests/test_worktree_orca.sh`.
 - Aceite:
-  - argv do `orca worktree create` com `--name <repo>-NNN-WP-NN` (`<repo>` = nome da pasta do checkout principal), `--branch feat/NNN-slug-WP-NN`, `--base-branch feat/NNN-slug`, `--parent-worktree active`, `--setup skip`, `--json` e `--environment local`; o caminho sai de `result.worktree.path` do JSON;
+  - argv do `orca worktree create` com `--name <repo>-NNN-slug-WP-NN` (`<repo>` = nome da pasta do checkout principal), `--branch feat/NNN-slug-WP-NN`, `--base-branch feat/NNN-slug`, `--parent-worktree active`, `--setup skip`, `--json` e `--environment local`; o caminho sai de `result.worktree.path` do JSON;
   - `.sdd-role` gravado pelo `guard-install.sh` (`bld` com WP e paths; `rev` no do Reviewer) e `setup.sh` rodado no worktree novo;
   - `rev` termina desanexado;
   - caminho impresso na primeira linha;
