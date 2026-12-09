@@ -12,7 +12,7 @@
 - Depende de: <WP-NN ou nenhuma>
 -->
 
-Oráculo em `tests/aceite/` (spec.md, seção "Oráculo"), aguardando a aprovação do usuário. Nenhuma WP começa antes disso. Ondas: WP-01; WP-02 e WP-04 em paralelo; WP-03; WP-05; WP-06.
+Oráculo em `tests/aceite/` (spec.md, seção "Oráculo"), aprovado pelo usuário em 2026-12-08. Ondas: WP-01; WP-02 e WP-04 em paralelo; WP-03; WP-05; WP-06.
 
 ### WP-01 — detecção do modo
 - Lane: planejado
@@ -27,7 +27,7 @@ Oráculo em `tests/aceite/` (spec.md, seção "Oráculo"), aguardando a aprovaç
 ### WP-02 — worktrees do Orca
 - Lane: planejado
 - Dono: Builder
-- Possui: skills/sdd-karazhan/scripts/worktree.sh, skills/sdd-karazhan/lib/orca.sh, tests/test_worktree.sh
+- Possui: skills/sdd-karazhan/scripts/worktree.sh, skills/sdd-karazhan/lib/orca.sh, tests/test_worktree_orca.sh
 - Fora de escopo: tests/aceite/**, tests/test_worktrees.sh, skills/sdd-karazhan/scripts/guard-install.sh, skills/sdd-karazhan/agents/git-manager.md (WP-04)
 - Objetivo: `worktree.sh wp NNN-slug WP-NN --paths <csv>` e `worktree.sh rev NNN-slug` criam o worktree pelo `orca worktree create` com a branch da convenção no modo Orca, e em `.worktrees/` nos outros modos; nos dois, `guard-install.sh` e `setup.sh`; o do Reviewer termina desanexado.
 - Aceite: `python3 -m pytest tests/aceite/test_wp02_*.py` sai 0 e `bash tests/run.sh` sai 0.

@@ -101,3 +101,16 @@ Entrada: `## data · papel · decisão` (papel, não o nome do agente: este arqu
 
 ## 2026-12-08 · Orchestrator · pouso da 002: `testes: ausente` no --tudo
 - O `wp-check.sh --tudo` saiu 0 com `aceite: ok` (147/147) e `testes: ausente`: o wp-check não detecta runner genérico neste repo, cuja suíte é `bash tests/run.sh`. O Reviewer rodou `bash tests/run.sh` em separado (saída 0, 15/15). Bloqueio resolvido: a suíte do repo satisfaz o `testes: ok` do pouso. Mesmo cenário da 001. Melhoria possível depois: o wp-check reconhecer `tests/run.sh`.
+
+## 2026-12-08 · Architect · oráculo de aceite da 003-orca aprovado
+- O usuário aprovou o oráculo (`tests/aceite/test_wp0{1..6}_*` da 003 e `orca_falso.py`, commit 829ddbc) e a quebra em seis WPs, ponto a ponto:
+  1. interface do `recrutar.sh` no Orca (`<Papel> <Nome> --dir --nota --titulo [--tier] [--contingencia-claude]`);
+  2. esquema de `orca.papeis` (`forma`, `familia`, `tier`, `role`), com o Git Manager subagente Claude barato (Haiku) e a chave do UIUX Reviewer fixada como `uiux-reviewer` (`worker`/`claude`/`capaz`), para a 004 usar o mesmo nome;
+  3. interface do `delegar.sh` (`<dispatchId> --wp <WP-NN> --nota <arquivo>`);
+  4. comentário do painel `<NNN-slug>: X/Y pronto`, sem a onda;
+  5. emendas nos oráculos da 002 (inventário com nove linhas, `SDD_MODO=maestri` no oráculo do recrutar, versão exata fora do oráculo de docs);
+  6. formatos do Orca supostos; o `dispatchId` do `worker-start` é conferido no primeiro uso real;
+  7. os oráculos da 001 e da 002 entram na regressão das WPs da 003 pelo número;
+  8. o teste de shell da WP-02 passa a se chamar `tests/test_worktree_orca.sh`, para não confundir com o `tests/test_worktrees.sh` existente.
+- Alternativa rejeitada: chave `UIUX Reviewer` (com espaço), como os outros papéis; o usuário preferiu o nome estável `uiux-reviewer`. Custo de reverter: baixo (uma chave no config e um teste). Escopo: 003-orca e o ponto de integração com a 004.
+- Próximo: commit do oráculo em `feat/003-orca` pelo Git Manager e a WP-01. Nenhuma WP começou.

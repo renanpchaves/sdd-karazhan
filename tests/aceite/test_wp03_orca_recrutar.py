@@ -93,7 +93,7 @@ def test_tabela_orca_papeis(amb):
     assert (p["Reviewer"]["forma"], p["Reviewer"]["familia"]) == ("worker", "codex")
     assert (p["Git Manager"]["forma"], p["Git Manager"]["familia"], p["Git Manager"]["tier"]) == (
         "subagente", "claude", "barato")
-    assert (p["UIUX Reviewer"]["forma"], p["UIUX Reviewer"]["familia"], p["UIUX Reviewer"]["tier"]) == (
+    assert (p["uiux-reviewer"]["forma"], p["uiux-reviewer"]["familia"], p["uiux-reviewer"]["tier"]) == (
         "worker", "claude", "capaz")
     for nome in ("Architect", "Builder", "Reviewer"):
         assert (SK / "agents" / p[nome]["role"]).is_file(), nome
