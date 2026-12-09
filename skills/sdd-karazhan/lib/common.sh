@@ -17,15 +17,37 @@ sk_link() {
   fi
 }
 
-# com_prazo <segundos> <cmd...>: roda o comando e o mata se passar do prazo (consulta ao orca que trava
-# não pode travar o script). timeout se houver; senão perl (alarm sobrevive ao exec); senão sem prazo.
+# com_prazo <segundos> <cmd...>: roda o comando num grupo de processos próprio e limita a captura ao prazo
+# (consulta ao orca que trava não pode travar o script). No prazo, mata o grupo inteiro: um filho em
+# segundo plano que segura o stdout não prende o $(...) de quem chamou. Se o comando sai antes e o grupo
+# esvazia, volta na hora. Exit: o do comando; 124 se o prazo estourou com ele ainda rodando.
+# Perl se houver (o timeout do macOS e o GNU esperam o filho que segura o stdout); senão timeout; senão sem prazo.
 com_prazo() {
   local s="$1"
   shift
-  if command -v timeout >/dev/null 2>&1; then
+  if command -v perl >/dev/null 2>&1; then
+    perl -MPOSIX=WNOHANG -MTime::HiRes=time,sleep -e '
+      my $s = shift @ARGV;
+      my $pid = fork;
+      exit 127 unless defined $pid;
+      if (!$pid) { setpgrp(0, 0); exec @ARGV or POSIX::_exit(127); }
+      setpgrp($pid, $pid);
+      my $fim = time + $s;
+      my $rc;
+      while (1) {
+        if (!defined $rc && waitpid($pid, WNOHANG) == $pid) { $rc = $? }
+        last if defined $rc && !kill(0, -$pid);
+        if (time >= $fim) {
+          kill "KILL", -$pid;
+          if (!defined $rc) { waitpid($pid, 0); $rc = 124 << 8 }
+          last;
+        }
+        sleep 0.02;
+      }
+      exit($rc & 127 ? 128 + ($rc & 127) : $rc >> 8);
+    ' "$s" "$@"
+  elif command -v timeout >/dev/null 2>&1; then
     timeout "$s" "$@"
-  elif command -v perl >/dev/null 2>&1; then
-    perl -e 'alarm shift @ARGV; exec @ARGV or exit 127' "$s" "$@"
   else
     "$@"
   fi
