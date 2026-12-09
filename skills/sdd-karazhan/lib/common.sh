@@ -17,6 +17,23 @@ sk_link() {
   fi
 }
 
+# com_prazo <segundos> <cmd...>: roda o comando e o mata se passar do prazo (consulta ao orca que trava
+# não pode travar o script). timeout se houver; senão perl (alarm sobrevive ao exec); senão sem prazo.
+com_prazo() {
+  local s="$1"
+  shift
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$s" "$@"
+  elif command -v perl >/dev/null 2>&1; then
+    perl -e 'alarm shift @ARGV; exec @ARGV or exit 127' "$s" "$@"
+  else
+    "$@"
+  fi
+}
+
+# Prazo, em segundos, de cada consulta ao orca ($SDD_ORCA_PRAZO, padrão 10).
+orca_prazo() { printf '%s\n' "${SDD_ORCA_PRAZO:-10}"; }
+
 # sdd_modo: imprime orca, maestri ou subagente (spec 003, D1). A primeira regra que vale decide:
 # 1. SDD_MODO com valor válido (orca|maestri|subagente); valor inválido é ignorado.
 # 2. orca: ORCA_TERMINAL_HANDLE ou ORCA_WORKSPACE_ID não vazia, orca no PATH e `orca status` saindo 0.
@@ -27,7 +44,8 @@ sdd_modo() {
     orca|maestri|subagente) printf '%s\n' "$SDD_MODO"; return 0 ;;
   esac
   if { [ -n "${ORCA_TERMINAL_HANDLE:-}" ] || [ -n "${ORCA_WORKSPACE_ID:-}" ]; } &&
-    command -v orca >/dev/null 2>&1 && orca status --environment local </dev/null >/dev/null 2>&1; then
+    command -v orca >/dev/null 2>&1 &&
+    com_prazo "$(orca_prazo)" orca status --environment local </dev/null >/dev/null 2>&1; then
     echo orca
   elif command -v maestri >/dev/null 2>&1 && maestri list </dev/null >/dev/null 2>&1; then
     echo maestri
