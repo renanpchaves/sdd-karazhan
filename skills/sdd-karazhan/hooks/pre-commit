@@ -24,14 +24,20 @@ role="$(campo role | tr -d '[:space:]' | tr 'A-Z' 'a-z')"  # sem espaços/CR, mi
 wp="$(campo wp)"
 root="$(campo root)"
 
-staged="$(git -c core.quotepath=off diff --cached --name-only --no-renames)"
+# Nomes do stage separados por NUL (-z): sem a representação C com aspas que o git usa sem -z.
+lista="$(mktemp)" || { echo "pre-commit: mktemp falhou" >&2; exit 1; }
+trap 'rm -f "$lista"' EXIT
+if ! git diff --cached --name-only --no-renames -z > "$lista"; then
+  echo "pre-commit: git diff --cached falhou" >&2
+  exit 1
+fi
 
 if [ "$role" = "ui" ]; then
   # UIUX Reviewer: todo commit é barrado, mesmo sem arquivo no stage (--allow-empty).
   echo "bloqueado: UIUX Reviewer não commita" >&2
   exit 1
 elif [ "$role" = "rev" ]; then
-  if [ -n "$staged" ]; then
+  if [ -s "$lista" ]; then
     echo "bloqueado: Reviewer não commita" >&2
     exit 1
   fi
@@ -42,7 +48,7 @@ else
   fi
   . "$root/lib/tasks.sh"
   . "$root/lib/guard.sh"
-  while IFS= read -r f; do
+  while IFS= read -r -d "" f; do
     [ -n "$f" ] || continue
     rc=0
     guard_regra_bld "$role_file" "$f" || rc=$?
@@ -52,9 +58,7 @@ else
       2) echo "bloqueado: $f — tests/aceite é do Architect" >&2; exit 1 ;;
       *) echo "bloqueado: $f fora dos paths da $wp" >&2; exit 1 ;;
     esac
-  done <<EOT
-$staged
-EOT
+  done < "$lista"
 fi
 
 if [ -z "${SDD_GIT_MANAGER:-}" ]; then

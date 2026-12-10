@@ -67,6 +67,13 @@ git mv pkg/envio.py deploy/envio.py
 assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "bloqueado: pkg/envio.py" "rename bypass"
 git reset -q --hard
+# nome com aspas: o pre-commit lê o stage com -z, sem a representação C do git
+printf '# q\n' > 'deploy/com "aspas".py'; git add -- 'deploy/com "aspas".py'
+assert_exit 0 env SDD_GIT_MANAGER=1 git commit -qm t
+printf '# q\n' > 'pkg/com "aspas".py'; git add -- 'pkg/com "aspas".py'
+assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
+assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" 'bloqueado: pkg/com "aspas".py fora dos paths da WP-01' "nome com aspas fora dos paths"
+git reset -q --hard
 # cwd em subdiretório do worktree: .sdd-role pela raiz
 jc() { jq -nc --arg t "$1" --arg c "$2" --arg f "$3" '{tool_name:$t,cwd:$c,tool_input:{file_path:$f}}'; }
 assert_exit 2 bash -c "$(declare -f jc); jc Edit '$R/pkg' '$R/pkg/envio.py' | bash '$H'"
