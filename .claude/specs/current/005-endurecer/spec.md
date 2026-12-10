@@ -174,6 +174,8 @@ Regras que acompanham a tabela:
 
 Emenda do coordenador de 2026-12-10: saiu a antiga D12 (`wp-check.sh --desde`, que pulava a etapa `testes` quando a correção não tocava a suíte), porque escondia regressão justamente na correção; o `--desde` ficou só no `nota.sh`, como texto (D13). A numeração das outras decisões não muda.
 
+Emenda do coordenador de 2026-12-10 (revisão da WP-11): "sem repetir números" na D11 proíbe uma regra local diferente da tabela, não o resumo de uma linha ao lado do apontador. `revisao-ui.md` e `principios-ui.md` §5.0 podem dizer "duas rodadas" e "na nova rodada, só o que reprovou", desde que apontem para o `ciclo.md` §6 e não digam outra parada. Motivo: o oráculo da 004 (`test_wp04_ui_role_refs.py::test_revisao_tem_a_regra_das_rodadas`) exige a expressão "duas rodadas" e continua valendo; a evidência automática e a exceção de regressão ficam na tabela do `ciclo.md`.
+
 ### D13. `nota.sh` com rodada, SHA e defeitos (itens 11 e 12)
 
 `nota.sh <builder|reviewer|ui|pouso> WP-NN --tasks <tasks.md> --orch <Nome> --git <Nome> [--sha <SHA>] [--rodada <1|2> --defeitos <arquivo>] [--desde <SHA>]`
