@@ -100,7 +100,8 @@ for d in .claude/specs/current/*/; do
         v=""
         wp_field "$tasks" "$wp" Lane 2>/dev/null >"$tmpd/lane" || true
         v="$(cat "$tmpd/lane")"
-        case "$v" in aprovado|aprovado\ *|pronto|pronto\ *) ;; *) estado="em curso"; break ;; esac
+        # Anotação depois da lane, com os delimitadores do painel.sh e tab: "pronto (merge …)", "aprovado, …".
+        case "$v" in aprovado|aprovado[[:space:]\(,\;:]*|pronto|pronto[[:space:]\(,\;:]*) ;; *) estado="em curso"; break ;; esac
       done
     elif [ -n "$(wp_list "$d/tasks-done.md" 2>/dev/null || true)" ]; then
       # Pousada: as WPs já foram para tasks-done.md.
@@ -123,7 +124,7 @@ else
   [ -n "$esqueleto" ] || esqueleto=fora
   testes=não
   if [ -d tests ] || [ -f pytest.ini ] || { [ -f pyproject.toml ] && grep -qF '[tool.pytest' pyproject.toml; } ||
-    { [ -f package.json ] && [ -n "$(jq -r '.scripts.test // empty' package.json 2>/dev/null)" ]; }; then
+    { [ -f package.json ] && [ -n "$(jq -r '.scripts.test // empty' package.json 2>/dev/null | tr -d '\r')" ]; }; then
     testes=sim
   fi
   dry=não
