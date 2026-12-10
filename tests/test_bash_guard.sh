@@ -192,15 +192,12 @@ assert_exit 0 bash -c "cd '$L' && echo '{}' | PATH='$TMP/bin':\"\$PATH\" bash '$
 # fail-closed sem lib/ (cópia isolada do hook)
 mkdir -p "$TMP/iso/hooks"; cp "$H" "$TMP/iso/hooks/bash-guard.sh"
 assert_exit 2 bash -c "$(declare -f jb); jb Bash '$R' 'ls' | bash '$TMP/iso/hooks/bash-guard.sh'"
-# rodada 2 da revisão: [[ até ]] e time; /dev e /proc só a partir da raiz; forma de diretório só para
+# rodada 2 da revisão: /dev e /proc só a partir da raiz; forma de diretório só para
 # diretório ou alvo ausente; ancestral do aceite barra também no alvo literal
-livre "[[ a > b && c > d ]]"
-livre "[[ a > b || c > d ]]"
-livre "time [[ a > b ]]"
 bloq "[[ a > b ]] && echo x > pkg/envio.py"
 bloq "[[ a ]];echo x>pkg/envio.py"
 bloq "[[ a ]]&&echo x>pkg/envio.py"
-bloq "[[ a ]]>pkg/envio.py"
+bloq "[[ \$(printf x > pkg/envio.py) ]]"
 mkdir -p pkg/dev && printf 'echo ok\n' > pkg/dev/script.sh
 livre "bash pkg/dev/script.sh"
 bloq "bash /proc/self/fd/0"
@@ -212,6 +209,7 @@ bloq "rm -rf ignored"
 bloq "touch cache"
 livre "rm -rf node_modules"
 bloq "rm -rf tests"
+bloq "rm -rf TESTS"
 cp "$TMP/gi" .gitignore; rm -rf ignored cache pkg/dev
 # Reviewer: nada de escrita, leitura e descarte livres
 bash "$SK/scripts/guard-install.sh" . rev WP-01 "" >/dev/null

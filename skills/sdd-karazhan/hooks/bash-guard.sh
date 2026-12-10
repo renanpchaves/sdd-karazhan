@@ -25,7 +25,7 @@ read -r -d '' TOK <<'AWK'
 function flush(  w) {
   if (inw) { gsub(/\n/, "\036", buf); w = buf; gsub(/\034/, "", w)
     if (pend == 1) print "R\t" buf; else if (pend == 3) { nh++; hd[nh] = w; hdt[nh] = tab }
-    else if (pend != 2) { print "W\t" buf; if (!bq && w == "[[" && cp) dbl = 1; if (w == "]]") dbl = 0; cp = cp && !bq && w ~ /^(!|if|elif|while|until|then|do|else|time|\{)$/ } }
+    else if (pend != 2) { print "W\t" buf; if (!bq && w == "[[" && cp) dbl = 1; if (w == "]]") dbl = 0; cp = cp && !bq && w ~ /^(!|if|elif|while|until|then|do|else|\{)$/ } }
   buf = ""; inw = bq = pend = 0
 }
 function corpos(  k, j, l) {
@@ -46,8 +46,8 @@ BEGIN {
       i++; inw = bq = 1; continue }
     if (c == "#" && !inw) { while (i <= n && substr(s, i, 1) != "\n") i++; continue }
     if (c == " " || c == "\t") { if (inw) flush(); i++; continue }
-    if ((c == "\n" || index(";&|()", c) && !(c == "&" && d == ">")) && (flush() || !dbl || index(";\n", c))) { print "S"; dbl = 0; cp = 1; i++; if (c == "\n" && nh) corpos(); continue }
-    if ((c == "&" || c == ">" || c == "<") && (buf == "]]" && !bq && !flush() || !dbl)) {  # dentro de [[ ]], > e < são comparação
+    if (c == "\n" || index(";&|()", c) && !(c == "&" && d == ">")) { flush(); print "S"; dbl = 0; cp = 1; i++; if (c == "\n" && nh) corpos(); continue }
+    if (c == "&" || (c == ">" || c == "<") && !dbl) {  # dentro de [[ ]], > e < são comparação
       if (c != "&" && inw && !bq && buf ~ /^[0-9]+$/) { buf = ""; inw = 0 } else flush()  # N> e N<
       if (c == "&") i++; cp = 0
       d = substr(s, ++i, 1)
@@ -130,9 +130,9 @@ comando() {
 verifica() {
   local a="$1" lit="${1//$M/}" d m p
   case "$a" in ""|-|*'$'*|*'`'*|*'~'*) return 0 ;; esac  # desconhecido
-  p="$(guard_campo "$rf" aceite)"; p="${p%%[*?[]*}"  # prefixo literal do aceite: ancestral dele barra
+  p="$(guard_campo "$rf" aceite)"; p="${p%%[*?[]*}"; [ -z "$p" ] || p="$(printf %s "$top/$p" | tr A-Z a-z)"  # ancestral do aceite barra
   case "$a" in *"$M"*) ;; *)
-    d="$(guard_abs "$cwd" "$lit")"; [ -n "$p" ] && case "$top/$p" in "${d%/}/"*) barra "$lit — tests/aceite é do Architect" ;; esac
+    d="$(guard_abs "$cwd" "$lit")"; [ -n "$p" ] && case "$p" in "$(printf %s "${d%/}/" | tr A-Z a-z)"*) barra "$lit — tests/aceite é do Architect" ;; esac
     m="$(guard_alvo "$rf" "$top" "$d")" && return 0
     # Só nas etapas de paths e de Reviewer, e só para diretório ou alvo ausente: vale o .gitignore com "node_modules/".
     case "$m" in fora\ dos\ paths*|*Reviewer*) { [ -d "$d" ] || [ ! -e "$d" ]; } && guard_alvo "$rf" "$top" "$d/" >/dev/null && return 0 ;; esac; barra "$m" ;;
@@ -140,7 +140,7 @@ verifica() {
   # Glob sem aspas vale o diretório dele: <dir>/* pela regra comum; diretório que contém o aceite barra.
   d="${a%%"$M"*}"; case "$d" in */*) d="${d%/*}" ;; *) d="" ;; esac
   case "$lit" in *..*|*/.[*?[]*|.[*?[]*|*[{,].*|*.[{,}]*) barra "glob que pode subir com ..: $lit" ;; /*) d="${d:-/}" ;; esac; d="$(guard_abs "$cwd" "${d:-.}")"
-  [ -n "$p" ] && case "$top/$p" in "${d%/}/"*) barra "$lit — tests/aceite é do Architect" ;; esac
+  [ -n "$p" ] && case "$p" in "$(printf %s "${d%/}/" | tr A-Z a-z)"*) barra "$lit — tests/aceite é do Architect" ;; esac
   m="$(guard_alvo "$rf" "$top" "${d%/}/*")" || barra "$m"
 }
 
