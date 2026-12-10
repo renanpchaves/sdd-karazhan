@@ -7,7 +7,8 @@
 # aceite roda tests/aceite/test_wp<NN>_*.py da WP (sem nenhum test_wp*, tests/aceite inteiro);
 # --regressao soma os das WPs pronto, já integradas (Reviewer, após o merge de integração);
 # --tudo força o inteiro (pouso).
-# ruff e pytest vêm do .venv do repo, se existir; senão do PATH.
+# ruff e pytest vêm do .venv do repo, se existir; senão do PATH. Com tests/run.sh, a etapa testes roda ele.
+# aceite tem teto de $SDD_ACEITE_TETO s (padrão 120) por arquivo; dry-run só se o run.sh passa a flag (tem_dry_run).
 # Cada etapa imprime "== <etapa>", a saída (últimas 30 linhas) e "<etapa>: ok|falha|ausente";
 # o rodapé "== resumo" repete uma linha por etapa.
 # Exit 0 se nenhuma etapa falhou e nada está fora dos paths, 1 caso contrário,
@@ -139,6 +140,20 @@ roda() {
   saida="$("$@" 2>&1)" || rc=$?
 }
 
+# com_teto <s> <cmd...>: roda pelo timeout ou gtimeout; sem nenhum, sem limite e $cab ganha " (sem timeout)".
+com_teto() {
+  local s="$1"
+  shift
+  if command -v timeout >/dev/null 2>&1; then
+    roda timeout "$s" "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then
+    roda gtimeout "$s" "$@"
+  else
+    roda "$@"
+    cab="$cab (sem timeout)"
+  fi
+}
+
 # ferramenta <nome>: a do .venv do repo, se existir; senão a do PATH; vazio se nenhuma.
 ferramenta() {
   if [ -x ".venv/bin/$1" ]; then
@@ -161,7 +176,10 @@ else
 fi
 
 # testes
-if [ -d tests ] && [ -n "$pytest_bin" ]; then
+if [ -f tests/run.sh ]; then
+  roda bash tests/run.sh
+  etapa testes "$([ "$rc" -eq 0 ] && echo ok || echo falha)" "$saida"
+elif [ -d tests ] && [ -n "$pytest_bin" ]; then
   # tests/aceite tem etapa própria, filtrada por WP.
   roda "$pytest_bin" -q --ignore=tests/aceite
   # exit 5 = nenhum teste coletado: não há evidência, não é falha.
@@ -235,9 +253,12 @@ EOT
   if [ "${#alvo[@]}" -eq 0 ]; then
     etapa aceite falha "sem arquivo da WP (tests/aceite/test_wp${wp#[Ww][Pp]-}_*.py)"
   else
-    roda "$pytest_bin" "${alvo[@]}" -rsx -p no:cacheprovider
+    teto=$((${SDD_ACEITE_TETO:-120} * ${#alvo[@]}))
+    com_teto "$teto" "$pytest_bin" "${alvo[@]}" -rsx -p no:cacheprovider
     st=ok
     [ "$rc" -eq 0 ] || st=falha
+    if [ "$rc" -eq 124 ]; then saida="$saida
+teto de $teto s estourado"; fi
     if printf '%s\n' "$saida" | grep -Eq '^(SKIPPED|XFAIL)( |\[)'; then st=falha; fi
     etapa aceite "$st" "$saida" "$cab"
   fi
@@ -248,17 +269,9 @@ else
 fi
 
 # dry-run
-if [ -f run.sh ] && grep -rq -- '--dry-run' run.sh *.py */*.py 2>/dev/null; then
-  # timeout (GNU), gtimeout (coreutils no macOS) ou sem limite, avisado no cabeçalho.
+if tem_dry_run; then
   cab=""
-  if command -v timeout >/dev/null 2>&1; then
-    roda timeout 120 ./run.sh --dry-run
-  elif command -v gtimeout >/dev/null 2>&1; then
-    roda gtimeout 120 ./run.sh --dry-run
-  else
-    roda ./run.sh --dry-run
-    cab=" (sem timeout)"
-  fi
+  com_teto 120 ./run.sh --dry-run
   etapa dry-run "$([ "$rc" -eq 0 ] && echo ok || echo falha)" "${saida:+$saida
 }exit=$rc" "$cab"
 else
