@@ -165,11 +165,15 @@ assert_contains "$out" "presets: cx=codex/capaz · codex: não" "novo lê preset
 assert_contains "$out" "conectados: Alexstrasza (Architect, equipe.md)" "novo lê equipe.md"
 assert_contains "$out" "bld_max: 1" "novo lê bld_max"
 
-# --- repo git sem código nem pacote: também novo ---
-G=$(mktemp -d "$TMP/vazio.XXXXXX"); cd $G; git init -q -b main; printf '# x\n' > README.md; git add -A; git -c commit.gpgsign=false -c user.email=t@e -c user.name=T commit -qm i
+# --- repo git sem arquivo rastreado: novo; com arquivo e sem .py: não é novo (spec 005, D15) ---
+G=$(mktemp -d "$TMP/vazio.XXXXXX"); cd $G; git init -q -b main; printf '# x\n' > README.md
 out=$(bash $I); code=$?
-assert_eq 0 $code "exit 0 repo sem código"
-assert_eq "repo: novo" "$(printf '%s\n' "$out" | sed -n 1p)" "repo sem código é novo"
+assert_eq 0 $code "exit 0 repo sem arquivo rastreado"
+assert_eq "repo: novo" "$(printf '%s\n' "$out" | sed -n 1p)" "repo sem arquivo rastreado é novo"
+git add -A; git -c commit.gpgsign=false -c user.email=t@e -c user.name=T commit -qm i
+out=$(bash $I)
+assert_contains "$(printf '%s\n' "$out" | sed -n 1p)" "repo: vazio." "repo com arquivo não é novo"
+assert_eq "módulos: nenhum (só .py é contado)" "$(linha "$out" módulos)" "sem .py não parece vazio"
 
 # --- argumentos e erros ---
 assert_exit 0 bash $I --help
