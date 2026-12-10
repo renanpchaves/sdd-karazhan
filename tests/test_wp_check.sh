@@ -16,6 +16,10 @@ assert_contains "$out" "pkg/coleta.py" "diff só do commit da WP"
 case "$out" in *"testes: ok"*|*"testes: ausente"*) ;; *) fail "testes deve ser ok ou ausente: $out" ;; esac
 case "$out" in *"testes: falha"*|*"lint: falha"*) fail "etapa falhou: $out" ;; esac
 case "$out" in *run.sh*|*test_cli.py*) fail "arquivos do preparo vazaram para a WP: $out" ;; esac
+# tem_dry_run: .py de topo com nome começando por hífen não vira opção do grep
+printf '#!/bin/sh\necho "$@"\n' > run.sh; printf 'flag = "--dry-run"\n' > ./-cli.py
+assert_contains "$(bash $W WP-01 --tasks $T || true)" "dry-run: ok" "./-cli.py conta para o dry-run"
+rm ./-cli.py; git checkout -q -- run.sh
 # --base explícito vence
 out=$(bash $W WP-01 --tasks $T --base main)
 assert_contains "$out" "== diff (base main)" "--base explícito"
@@ -53,7 +57,7 @@ done
 out=$(PATH="$TMP/semto" "$BASH" $W WP-01 --tasks $T || true)
 assert_contains "$out" "== dry-run (sem timeout)" "sem timeout avisado"
 assert_contains "$out" "dry-run: ok" "dry-run sem timeout roda"
-printf '#!/bin/sh\necho via-gtimeout\nshift\nexec "$@"\n' > "$TMP/semto/gtimeout"; chmod +x "$TMP/semto/gtimeout"
+printf '#!/bin/sh\necho via-gtimeout\nshift 3\nexec "$@"\n' > "$TMP/semto/gtimeout"; chmod +x "$TMP/semto/gtimeout"
 out=$(PATH="$TMP/semto" "$BASH" $W WP-01 --tasks $T || true)
 assert_contains "$out" "via-gtimeout" "gtimeout usado"
 case "$out" in *"(sem timeout)"*) fail "gtimeout presente, mas cabeçalho diz sem timeout" ;; esac
@@ -168,6 +172,35 @@ if command -v pytest >/dev/null 2>&1; then
   assert_contains "$out" "aceite: falha" "--tudo roda tests/aceite inteiro"
   assert_contains "$out" "== aceite (--tudo: tests/aceite inteiro)" "cabeçalho do --tudo"
   assert_contains "$out" "testes: ok" "etapa testes não coleta tests/aceite"
+  # teto do aceite no modo diretório: teto × arquivos do diretório, não × 1
+  printf 'import time\n\ndef test_d():\n    time.sleep(3)\n' > tests/aceite/test_wp03_d.py
+  out=$(SDD_ACEITE_TETO=2 bash $W WP-01 --tasks $T --tudo || true)
+  case "$out" in *estourado*) fail "--tudo com 4 arquivos e teto 2: limitou a 2 s: $out" ;; esac
+  # teste que ignora SIGTERM não passa do teto
+  printf 'import signal, time\n\ndef test_d():\n    signal.signal(signal.SIGTERM, signal.SIG_IGN)\n    time.sleep(5)\n' > tests/aceite/test_wp03_d.py
+  t0=$SECONDS; out=$(SDD_ACEITE_TETO=1 bash $W WP-03 --tasks $T || true)
+  assert_contains "$out" "teto de 1 s estourado" "TERM ignorado: teto estourado"
+  [ $((SECONDS - t0)) -lt 4 ] || fail "TERM ignorado passou do teto: $((SECONDS - t0)) s"
+  # SIGKILL antes do prazo é falha comum, não teto estourado
+  printf 'import os, signal\n\ndef test_d():\n    os.kill(os.getpid(), signal.SIGKILL)\n' > tests/aceite/test_wp03_d.py
+  out=$(bash $W WP-03 --tasks $T || true)
+  assert_contains "$out" "aceite: falha" "SIGKILL próprio: aceite falha"
+  case "$out" in *estourado*) fail "SIGKILL antes do prazo virou teto estourado: $out" ;; esac
+  rm tests/aceite/test_wp03_d.py
+  # SDD_ACEITE_TETO: 08 é 8 em base 10; zero ou texto reprovam o aceite
+  assert_contains "$(SDD_ACEITE_TETO=08 bash $W WP-01 --tasks $T || true)" "aceite: ok" "SDD_ACEITE_TETO=08"
+  for v in 0 abc; do
+    out=$(SDD_ACEITE_TETO=$v bash $W WP-01 --tasks $T || true)
+    assert_contains "$out" "aceite: falha" "SDD_ACEITE_TETO=$v reprova"
+    assert_contains "$out" "SDD_ACEITE_TETO inválido: $v" "SDD_ACEITE_TETO=$v nomeado"
+  done
+  # sem timeout nem gtimeout, exit 124 do pytest é falha comum, não teto estourado
+  rm -f "$TMP/semto/gtimeout"; mkdir -p .venv/bin; printf '#!/bin/sh\nexit 124\n' > .venv/bin/pytest; chmod +x .venv/bin/pytest
+  out=$(PATH="$TMP/semto" "$BASH" $W WP-01 --tasks $T || true)
+  assert_contains "$out" "== aceite (WP-01) (sem timeout)" "aceite sem timeout avisado"
+  assert_contains "$out" "aceite: falha" "pytest 124 sem timeout falha"
+  case "$out" in *estourado*) fail "sem timeout, 124 virou teto estourado: $out" ;; esac
+  rm -rf .venv
   # regressão entre WPs, só com --regressao: a WP-01 pronto quebrada reprova a WP-10
   printf 'def test_a():\n    assert False\n' > tests/aceite/test_wp01_a.py
   git commit -qam wp01-quebrada
