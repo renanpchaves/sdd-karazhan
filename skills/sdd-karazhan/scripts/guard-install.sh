@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # guard-install.sh <worktree> <bld|rev|ui> <WP-NN> <paths-csv>
-# Grava <worktree>/.sdd-role, instala o hook pre-commit e esconde .sdd-role e .worktrees/ no info/exclude.
-# O hook vai para o hooks/ comum do repo (worktrees compartilham): instalar uma vez vale para
-# todos, e é no-op onde não há .sdd-role. Exit 2 se core.hooksPath já estiver definido.
+# Grava o papel em <git-dir>/sdd-role (fora da árvore: git clean não o alcança), marca o <git-dir> em
+# <git-common-dir>/sdd-guardados, apaga o .sdd-role antigo, instala o hook pre-commit e esconde
+# .worktrees/ no info/exclude. O hook vai para o hooks/ comum do repo (worktrees compartilham): instalar
+# uma vez vale para todos. Exit 2 se core.hooksPath já estiver definido.
 . "$(dirname "$0")/../lib/common.sh"
 
 AJUDA="uso: guard-install.sh <worktree> <bld|rev|ui> <WP-NN> <paths-csv>"
@@ -47,17 +48,20 @@ mkdir -p "$hooks_dir"
 cp "$fonte" "$destino"
 chmod +x "$destino"
 
-printf 'role=%s\nwp=%s\npaths=%s\nroot=%s\naceite=tests/aceite/**\n' "$role" "$wp" "$paths" "$ROOT" > "$worktree/.sdd-role"
+gitdir="$(git -C "$worktree" rev-parse --absolute-git-dir)"
+printf 'role=%s\nwp=%s\npaths=%s\nroot=%s\naceite=tests/aceite/**\n' "$role" "$wp" "$paths" "$ROOT" > "$gitdir/sdd-role"
+rm -f "$worktree/.sdd-role"
 
 exclude="$(git_path info/exclude)"
 mkdir -p "$(dirname "$exclude")"
-# add_line <linha>: acrescenta ao exclude sem duplicar e sem colar na última linha sem quebra final.
+# add_line <linha> <arquivo>: acrescenta sem duplicar e sem colar na última linha sem quebra final.
 add_line() {
-  grep -qxF "$1" "$exclude" 2>/dev/null && return 0
-  [ -z "$(tail -c1 "$exclude" 2>/dev/null)" ] || echo >> "$exclude"
-  echo "$1" >> "$exclude"
+  grep -qxF "$1" "$2" 2>/dev/null && return 0
+  [ -z "$(tail -c1 "$2" 2>/dev/null)" ] || echo >> "$2"
+  echo "$1" >> "$2"
 }
-add_line '.sdd-role'
-add_line '.worktrees/'
+add_line '.worktrees/' "$exclude"
+comum="$(cd "$worktree" && cd "$(git rev-parse --git-common-dir)" && pwd)"
+add_line "$gitdir" "$comum/sdd-guardados"
 
 echo "guarda instalada: $role $wp em $worktree"

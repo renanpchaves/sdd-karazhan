@@ -14,9 +14,12 @@ echo "# x" >> pkg/envio.py; git add pkg/envio.py
 assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t    # fora dos paths
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "bloqueado: pkg/envio.py fora dos paths da WP-01" "mensagem fora dos paths"
 git reset -q pkg/envio.py; git checkout -q pkg/envio.py
-# hook compartilhado e sem .sdd-role: no-op
+# spec 005, D1: checkout marcado em sdd-guardados e sem papel barra; desmarcado, o hook é no-op
 rm "$(papel)"
 echo "# y" >> pkg/envio.py; git add pkg/envio.py
+assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
+assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "guard-install.sh" "guardado sem papel barra"
+rm "$(git rev-parse --git-common-dir)/sdd-guardados"
 assert_exit 0 git commit -qm t
 bash "$SK/scripts/guard-install.sh" . bld WP-01 "pkg/coleta.py,deploy/**" >/dev/null
 

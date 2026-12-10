@@ -137,6 +137,10 @@ guard_tmp() {
 guard_alvo() {
   local rf="$1" top="$2" abs="$3" rel rc=0
   case "$abs" in /dev/null|/dev/stdout|/dev/stderr|/dev/tty|/dev/fd/*) return 0 ;; esac
+  # O papel e o marcador moram no diretório git, que pode estar sob um temporário (spec D1).
+  case "$(guard_sp "$abs" | tr 'A-Z' 'a-z')" in
+    "$(guard_sp "$rf" | tr 'A-Z' 'a-z')"|*/sdd-guardados) echo "o papel é protegido: $abs"; return 1 ;;
+  esac
   # Sem o /private, um alvo dentro da raiz não passa como temporário.
   rel="$(guard_rel "$(guard_sp "$abs")" "$(guard_sp "$top")")"
   if ! guard_dentro "$rel"; then
