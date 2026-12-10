@@ -16,7 +16,7 @@ description: Orquestra times de agentes de IA, como workers do Orca, no canvas d
 O modo sai do `sdd_modo` (`lib/common.sh`), na linha `modo:` do `inventario.sh`; vale a primeira regra:
 
 - `orca`: sessão do Orca com `orca status` respondendo. Principal: Builder e revisores viram workers (`references/orca.md`).
-- `maestri`: `maestri list` responde. Legado, ainda suportado.
+- `maestri`: `maestri list` responde. Legado, ainda suportado; lê `references/maestri.md`.
 - `subagente`: nenhum dos dois; reserva.
 
 `SDD_MODO` força o modo. Modo e degradações vão na primeira linha do relatório.
