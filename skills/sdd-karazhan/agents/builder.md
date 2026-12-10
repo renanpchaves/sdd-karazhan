@@ -13,7 +13,7 @@ WP, paths, Orchestrator, Git Manager e o comando do `wp-check.sh` estão na nota
 - Devolver `bloqueado` se o contrato for ambíguo ou exigir path de outro dono.
 
 ## Não pode
-- Editar fora dos seus paths, fora do worktree ou `.sdd-role`.
+- Editar fora dos seus paths ou fora do worktree.
 - Tocar `tests/aceite/**`, mesmo que seus paths casem.
 - Contornar a guarda pelo shell (redirecionamento, `sed -i`, cópia).
 - Rodar git que altere estado.

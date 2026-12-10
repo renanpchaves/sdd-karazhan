@@ -68,7 +68,7 @@ Todo o resto: P2 e P3, gosto, oportunidade de ousadia ou de calma, tells de temp
 - Na spec: só conselho (`spec-ui: ok|lacunas`). Nunca bloqueia o checkpoint.
 - Na WP: depois do `ok` do Reviewer de código, bloqueia pelos casos B1 a B5.
 - No pouso do andar: só quando `ui: sim`; bloqueia pelos mesmos casos.
-- Nova rodada depois de uma reprovação: confere **só o que reprovou**. Duas rodadas sem resolver: o parecer sai `bloqueado`, com a lista do que segue aberto, e o Orchestrator escala ao usuário.
+- Nova rodada depois de uma reprovação: confere **só o que reprovou**. O limite de rodadas está em `ciclo.md` §6.
 
 ### 5.1 Ordem das passadas
 
