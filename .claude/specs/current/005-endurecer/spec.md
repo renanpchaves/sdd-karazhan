@@ -197,7 +197,7 @@ Regras que acompanham a tabela:
 
 ### D14. Um parser do `## Dentro` (item 17)
 
-Função nova em `lib/tasks.sh`, `dentro_itens <spec.md>`: lê a seção `## Dentro` (sem comentários HTML), e de cada linha `- ` imprime o primeiro token, sem crases e sem pontuação final `:;,`. O `donos.sh` e o `toca-ui.sh` usam essa função (os dois `awk` próprios saem). Com isso, `donos.sh 004-revisor-ui` sobre a spec arquivada da 004 (copiada para `current/`) dá `orfaos: 0`.
+Função nova em `lib/tasks.sh`, `dentro_itens <spec.md>`: lê a seção `## Dentro` (sem comentários HTML), e de cada linha `- ` imprime o primeiro token, sem crases e sem pontuação final `:;,`. O `donos.sh` e o `toca-ui.sh` usam essa função (os dois `awk` próprios saem). O `donos.sh` não conta item em `tests/aceite/`: ele é do Architect, não de WP (a 004 lista os oráculos no `## Dentro`). Com isso, `donos.sh 004-revisor-ui` sobre a spec arquivada da 004 (copiada para `current/`) dá `orfaos: 0`.
 
 `glob_re` (hoje só no `toca-ui.sh`) vai para `lib/tasks.sh`, e `glob_match` passa a usá-la (a tradução do glob fica num lugar só). Comportamento do `glob_match` igual ao de hoje.
 
@@ -437,7 +437,7 @@ Nenhuma bloqueia as WPs. O coordenador confere estas leituras; se alguma não se
 - Objetivo: D14.
 - Possui: `skills/sdd-karazhan/lib/tasks.sh`, `skills/sdd-karazhan/scripts/donos.sh`, `skills/sdd-karazhan/scripts/toca-ui.sh`, `tests/test_donos.sh`, `tests/test_toca_ui.sh`.
 - Aceite (em `tests/aceite/test_wp08_005_dentro.py`):
-  - item 17: `donos.sh` com `## Dentro` no formato da 004 (texto depois do caminho, crases) dá `orfaos: 0` e exit 0; a spec real da 004 com o `tasks.md` dela, num repo de fixture, dá `orfaos: 0`;
+  - item 17: `donos.sh` com `## Dentro` no formato da 004 (texto depois do caminho, crases, item em `tests/aceite/` sem WP dona) dá `orfaos: 0` e exit 0; a spec real da 004 com o `tasks.md` dela, num repo de fixture, dá `orfaos: 0`;
   - `dentro_itens` existe em `lib/tasks.sh`, e o `donos.sh` e o `toca-ui.sh` a usam (nenhum dos dois lê a seção `## Dentro` com awk próprio);
   - `glob_re` existe só em `lib/tasks.sh`; `glob_match` casa como hoje (tabela de casos);
   - o `toca-ui.sh --spec` lê o mesmo primeiro token.
