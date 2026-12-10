@@ -73,43 +73,10 @@ rastreados() {
   printf '%s\n' "$TMPD/ls"
 }
 
-# glob_re <glob>: a mesma tradução de glob_match (lib/tasks.sh) para ERE, feita uma vez por glob,
-# para filtrar a lista inteira com um grep só.
-glob_re() {
-  local g="$1" re="^" i=0 n c
-  g="${g#./}"; g="${g#/}"
-  case "$g" in */) g="$g**" ;; esac
-  n=${#g}
-  while [ "$i" -lt "$n" ]; do
-    c="${g:$i:1}"
-    case "$c" in
-      '*')
-        if [ "${g:$((i + 1)):1}" = '*' ]; then
-          if [ "${g:$((i + 2)):1}" = '/' ]; then re="$re(.*/)?"; i=$((i + 2)); else re="$re.*"; i=$((i + 1)); fi
-        else
-          re="$re[^/]*"
-        fi
-        ;;
-      '/') if [ "${g:$i}" = '/**' ]; then re="$re(/.*)?"; i=$n; else re="$re/"; fi ;;
-      '?') re="$re[^/]" ;;
-      '^') re="$re\\^" ;;
-      '.'|'+'|'('|')'|'['|']'|'{'|'}'|'|'|'$'|'\') re="$re[$c]" ;;
-      *) re="$re$c" ;;
-    esac
-    i=$((i + 1))
-  done
-  printf '%s$\n' "$re"
-}
-
 # Coleta dos nomes candidatos (podem ter glob), um por linha.
 : > "$TMPD/itens"
 if [ "$tem_spec" -eq 1 ]; then
-  # Dentro: primeiro token de cada linha "- ", sem crases e sem pontuação final.
-  awk '
-    { sub(/\r$/, "") }
-    /^## / { em = ($0 ~ /^## +Dentro[[:space:]]*$/); next }
-    em && /^- / { print substr($0, 3) }
-  ' "$spec" | tr -d '`' | awk '{ t = $1; sub(/[:;,]+$/, "", t); if (t != "") print t }' >> "$TMPD/itens"
+  dentro_itens "$spec" >> "$TMPD/itens"
 fi
 if [ "$tem_tasks" -eq 1 ]; then
   # Possui: separado por vírgula; o item inteiro, sem crases e sem espaços nas pontas.
