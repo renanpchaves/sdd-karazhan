@@ -5,17 +5,17 @@ description: Orquestra times de agentes de IA, como workers do Orca, no canvas d
 
 # sdd-karazhan
 
-**Recebeu um role de executor (Builder, Reviewer, Git Manager, Recon, Architect)? Pare aqui.** Esta skill é do Orchestrator. Siga só o seu role.
+**Recebeu um role de executor? Pare aqui.** Esta skill é do Orchestrator. Siga só o seu role.
 
 1. A spec é o contrato. Ninguém implementa sem ela.
 2. O time mínimo sai dos fatos do `inventario.sh` e da rubrica, não de palpite.
-3. Builder em Claude, Reviewer em Codex.
+3. Builder e UIUX Reviewer em Claude, Reviewer em Codex.
 
 ## Antes de tudo
 
 O modo sai do `sdd_modo` (`lib/common.sh`), na linha `modo:` do `inventario.sh`; vale a primeira regra:
 
-- `orca`: sessão do Orca com `orca status` respondendo. Principal: Builder e Reviewer viram workers (`references/orca.md`).
+- `orca`: sessão do Orca com `orca status` respondendo. Principal: Builder e revisores viram workers (`references/orca.md`).
 - `maestri`: `maestri list` responde. Legado, ainda suportado.
 - `subagente`: nenhum dos dois; reserva.
 
@@ -29,11 +29,11 @@ Detalhe em `references/ciclo.md`. Scripts em `scripts/`.
 2. Decidir: o time sai de `references/convocacao.md`. Mostre a folha; Pequena segue sem esperar (terminais só depois do checkpoint da spec), Média e Grande esperam uma palavra.
 3. Contratar: Recon (antes do Architect, se a folha pedir), `scaffold.sh`, Architect.
 4. Particionar: `donos.sh` precisa sair 0.
-5. Recrutar: Git Manager, Builders e Reviewer (`references/recrutamento.md`).
+5. Recrutar: Git Manager, Builders, Reviewer e UIUX Reviewer (`references/recrutamento.md`).
 6. Delegar: quatro linhas por WP. Evidência com `wp-check.sh`.
 7. Integrar: `painel.sh --publicar` e checkpoint.
 
-Níveis de contrato: 0 (diff de uma frase: sem skill), 1 (Pequena: spec de 1 página), 2 (Média, Grande, projeto novo, integração ou banco: spec, testes de contrato e ledger). Tamanho do time é outro eixo.
+Níveis de contrato: 0 (sem skill), 1 (spec de 1 página), 2 (spec, testes de contrato e ledger), em `references/convocacao.md`. Tamanho do time é outro eixo.
 
 ## Papéis
 
@@ -46,6 +46,7 @@ Roles em `agents/<arquivo>.md`. Nome do agente: o personagem (`Grom`); o nome do
 | Recon | `rec` | Mapeia o repo. Subagente. |
 | Builder | `bld` | Implementa a WP no worktree. |
 | Reviewer | `rev` | Testa, lê o diff, aprova ou devolve. |
+| UIUX Reviewer | `ui` | Revisa tela, relatório e e-mail (`ui: sim`). |
 | Git Manager | `git` | Dono do git: worktree, commit, PR. Subagente. |
 
 ## Regras

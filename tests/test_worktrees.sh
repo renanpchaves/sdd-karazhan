@@ -1,5 +1,5 @@
 . "$(dirname "$0")/lib.sh"; SK=$PWD/skills/sdd-karazhan
-# Worktrees dentro do repo: .worktrees/WP-NN e .worktrees/rev, escondidos pelo info/exclude comum.
+# Worktrees dentro do repo: .worktrees/WP-NN, .worktrees/rev e .worktrees/ui, escondidos pelo info/exclude comum.
 R=$(fixture_repo padrao); cd "$R"
 bash "$SK/scripts/scaffold.sh" 001-x >/dev/null
 printf '### WP-01 — coleta\n- Dono: Grom\n- Possui: pkg/coleta.py\n' > .claude/specs/current/001-x/tasks.md
@@ -7,12 +7,15 @@ printf '#!/bin/sh\n[ "$1" = --dry-run ] && exit 0\nexit 1\n' > run.sh
 git add -A; git commit -qm preparo; git branch feat/001-x
 git worktree add -q .worktrees/WP-01 -b feat/001-x-WP-01 feat/001-x
 git worktree add -q --detach .worktrees/rev feat/001-x
+git worktree add -q --detach .worktrees/ui feat/001-x
 EXC="$(git rev-parse --git-path info/exclude)"
 
 # guard-install garante .worktrees/ no exclude comum, uma só vez
 assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/WP-01 bld WP-01 "pkg/coleta.py"
 assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/WP-01 bld WP-01 "pkg/coleta.py"
 assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/rev rev WP-01 ""
+assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/ui ui - ""
+assert_contains "$(cat .worktrees/ui/.sdd-role)" "role=ui" ".sdd-role ui"
 assert_eq 1 "$(grep -cxF '.worktrees/' "$EXC")" ".worktrees/ uma vez no exclude"
 assert_eq 1 "$(grep -cxF '.sdd-role' "$EXC")" ".sdd-role uma vez no exclude"
 

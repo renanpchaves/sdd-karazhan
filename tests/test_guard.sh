@@ -169,12 +169,38 @@ for v in 'rev ' 'REV' 'Rev' ' rev'; do
 done
 printf 'role=REV\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$SK" > .sdd-role
 assert_exit 2 hook Edit "$R/pkg/coleta.py"
-# guard-install só aceita bld e rev; o argumento antigo eng é inválido
+# guard-install só aceita bld, rev e ui; o argumento antigo eng é inválido
 assert_exit 2 bash "$SK/scripts/guard-install.sh" . eng WP-01 "pkg/coleta.py"
-assert_contains "$(bash "$SK/scripts/guard-install.sh" . eng WP-01 pkg/coleta.py 2>&1 || true)" "use bld ou rev" "eng inválido"
+assert_contains "$(bash "$SK/scripts/guard-install.sh" . eng WP-01 pkg/coleta.py 2>&1 || true)" "use bld, rev ou ui" "eng inválido"
 # role=rev com CRLF no .sdd-role: o pre-commit também trata como Reviewer
 printf 'role=rev\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$SK" > .sdd-role
 echo "# n" >> pkg/coleta.py; git add pkg/coleta.py
 assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "Reviewer não commita" "role=rev CRLF (pre-commit)"
 git reset -q pkg/coleta.py; git checkout -q pkg/coleta.py
+# role=ui (UIUX Reviewer): a regra do rev, mesmo com paths preenchido e SDD_GIT_MANAGER
+assert_exit 0 bash "$SK/scripts/guard-install.sh" . ui WP-01 "pkg/coleta.py,tests/**"
+assert_contains "$(cat .sdd-role)" "role=ui" "guard-install grava role=ui"
+assert_exit 2 hook Write "$R/pkg/coleta.py"
+assert_exit 2 hook Edit "$R/pkg/coleta.py"
+assert_contains "$(hook Edit "$R/pkg/coleta.py" 2>&1 || true)" "UIUX Reviewer não edita arquivos" "mensagem UIUX Reviewer (hook)"
+echo "# u" >> pkg/coleta.py; git add pkg/coleta.py
+assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
+assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "bloqueado: UIUX Reviewer não commita" "role=ui não commita (pre-commit)"
+git reset -q pkg/coleta.py; git checkout -q pkg/coleta.py
+# role=ui barra também o commit vazio (--allow-empty), sem nada no stage
+antes="$(git rev-parse HEAD)"
+assert_exit 1 env SDD_GIT_MANAGER=1 git commit -q --allow-empty -m vazio
+assert_contains "$(SDD_GIT_MANAGER=1 git commit -q --allow-empty -m vazio 2>&1 || true)" "bloqueado: UIUX Reviewer não commita" "role=ui barra --allow-empty"
+assert_eq "$antes" "$(git rev-parse HEAD)" "role=ui: nenhum commit vazio entrou"
+# role ui normalizado: espaço, CR e maiúsculas ainda são UIUX Reviewer
+for v in 'UI' ' ui ' 'Ui'; do
+  printf 'role=%s\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$v" "$SK" > .sdd-role
+  assert_contains "$(hook Edit "$R/pkg/coleta.py" 2>&1 || true)" "UIUX Reviewer não edita arquivos" "role='$v' é UIUX Reviewer (hook)"
+  echo "# n" >> pkg/coleta.py; git add pkg/coleta.py
+  assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "UIUX Reviewer não commita" "role='$v' é UIUX Reviewer (pre-commit)"
+  git reset -q pkg/coleta.py; git checkout -q pkg/coleta.py
+done
+# bld continua com a regra do Builder
+bash "$SK/scripts/guard-install.sh" . bld WP-01 "pkg/coleta.py" >/dev/null
+assert_exit 0 hook Edit "$R/pkg/coleta.py"

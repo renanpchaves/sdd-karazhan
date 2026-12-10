@@ -11,7 +11,7 @@ Grupo de arquivos que um Builder muda sem tocar nos de outro. Grupos (do invent�
 - `config`: `config/`, `.env.example`;
 - `migracoes`: `alembic/` junto com `models`, `db` e `schemas`.
 
-Arquivos que mudam juntos são UMA área, mesmo em módulos diferentes. Conta só as áreas que o pedido **muda**.
+Arquivos que mudam juntos são UMA área. Conta só as áreas que o pedido **muda**.
 
 ## 2. Tamanho
 
@@ -46,7 +46,7 @@ Reviewer: um, em Codex, sempre. Terminal: worker no Orca, aba no Maestri.
 - **Builder**: terminal Claude Code. `capaz` em deploy, config, auth, db (migração inclusa) ou crypto; senão `medio`. Várias áreas: o tier mais alto.
 - **Reviewer** (codex/capaz): terminal. Sem Codex (ou, no Orca, sem a regra de execpolicy): `Reviewer: NÃO CONVOCADO (sem Codex)` em `Terminais:` e pergunte; Claude noutro modelo só com o sim. Modo subagente: Claude noutro modelo. Degradação em `decisoes.md`.
 - **Git Manager** (claude/barato, Haiku): subagente em todo modo e tamanho.
-- **UIUX Reviewer**: só ponto de integração da 004 (`uiux-reviewer`, `orca.papeis`).
+- **UIUX Reviewer** (claude/capaz): `ui: sim` no `toca-ui.sh`; detalhe em `references/revisao-ui.md`.
 
 Nome: `pick-name.sh <prefixo>`. Em `Terminais:` e `Subagentes:`, papel antes do nome (`Builder Grom`); em `Presets:`, `Nome=preset` (Orca: `Nome=agente/tier`). Preset: família e tier em `presets`; sem o tier, sobe antes de descer (medio → capaz → barato).
 
@@ -58,7 +58,7 @@ Brownfield: o Architect confere `tests/test_<mod>*`; sem teste, a WP-01 é o tes
 
 Folha: sete linhas, porquê inline. Pequena segue sem esperar, mas terminais só nascem após o checkpoint da spec (passo 3), e `para` ajusta o time. `NÃO CONVOCADO` ou nominal inválida: mostre o motivo e espere.
 
-Chamada nominal (`/sdd-karazhan arch bld git`): só esses; `bld` exige `git`, `rev` exige `bld`. `grande` sozinho só força o tamanho.
+Chamada nominal (`/sdd-karazhan arch bld git`): só esses; `bld` exige `git`; `rev` e `ui` exigem `bld`. `grande` sozinho só força o tamanho.
 
 Desvio da rubrica: uma linha em `decisoes.md`.
 

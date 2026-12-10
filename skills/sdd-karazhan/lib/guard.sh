@@ -50,8 +50,8 @@ guard_sem_jq() {
 # guard_campo <role_file> <chave>: valor da primeira linha "chave=", sem CR.
 guard_campo() { grep "^$2=" "$1" | head -n 1 | cut -d= -f2- | tr -d '\r'; }
 
-# guard_role <role_file>: role sem espaços/CR, em minúsculas. Qualquer role que não seja
-# rev (bld ou o legado eng) segue as regras do Builder.
+# guard_role <role_file>: role sem espaços/CR, em minúsculas. rev (Reviewer) e ui (UIUX Reviewer)
+# não escrevem nada; qualquer outro role (bld ou o legado eng) segue as regras do Builder.
 guard_role() { guard_campo "$1" role | tr -d '[:space:]' | tr 'A-Z' 'a-z'; }
 
 # guard_abs <cwd> <alvo>: alvo normalizado, absoluto (relativo vale a partir do cwd) e canônico.

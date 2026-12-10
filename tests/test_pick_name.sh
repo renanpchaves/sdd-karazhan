@@ -20,6 +20,12 @@ out=$(bash $S git --em-uso /dev/null); assert_contains "Gazlowe Gallywix Mekkato
 # roster com maiúscula é normalizado (cópia da skill em $TMP, o roster real fica intacto)
 cp -R skills/sdd-karazhan $TMP/sk; jq '.bld[0] = "Grom"' skills/sdd-karazhan/roster.json > $TMP/sk/roster.json
 out=$(SDD_SEED=1 bash $TMP/sk/scripts/pick-name.sh bld --em-uso $TMP/equipe.md); assert_eq "Saurfang" "$out" "roster normalizado em minúsculas"
+# pool ui: os dez Ancestrais
+out=$(SDD_SEED=1 bash $S ui --em-uso /dev/null); assert_eq "Cenarius" "$out" "ui: primeiro Ancestral com seed"
+printf '| Cenarius | UIUX Reviewer |\n' > $TMP/ui.md
+out=$(SDD_SEED=1 bash $S ui --em-uso $TMP/ui.md); assert_eq "Aviana" "$out" "ui: pula Ancestral em uso"
+out=$(bash $S ui --em-uso /dev/null); assert_contains "Cenarius Aviana Goldrinn Ashamane Ursoc Aessina Malorne Tortolla Agamaggan Ohnahra" "$out" "ui: sorteio dentro do pool"
+assert_contains "$(bash $S --help)" "|ui>" "uso lista ui"
 # o prefixo antigo eng deixou de existir
 assert_exit 2 bash $S eng --em-uso /dev/null
 # modo orca: JSON no formato real do Orca (2026-12-08). O worker-list não tem nome; o nome está no

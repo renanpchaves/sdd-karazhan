@@ -151,6 +151,9 @@ roda Builder Grom --preset cc --dir "$REPO" --nota "$NOTA" --timeout dez
 assert_eq 2 "$RC" "timeout inválido"
 roda Builder Grom --preset cc --dir "$TMP" --nota "$NOTA"
 assert_eq 2 "$RC" "dir sem git"
+roda uiux-reviewer Cenarius --preset cc --dir "$REPO" --nota "$NOTA"
+assert_eq 2 "$RC" "uiux-reviewer no Maestri sai 2"
+assert_contains "$ERR" "subagente" "uiux-reviewer no Maestri: diz que é subagente"
 assert_eq "" "$(cat "$FAKE_DIR/calls")" "argumento inválido não chama o maestri"
 
 # recruit que falha: 3 sem nota
@@ -232,6 +235,24 @@ ctx_1" "$OUT" "orca: Architect nome e dispatchId"
 assert_eq "" "$(grep '^worktree|set' "$FAKE_DIR/orca" || true)" "orca: Architect não chama worktree set"
 assert_eq 1 "$(ws | wc -l | tr -d ' ')" "orca: Architect sobe um worker"
 assert_contains "$ERR" "equipe.md" "orca: Architect avisa que o nome fica no equipe.md"
+
+# uiux-reviewer (spec 004, D2): claude capaz, rótulo do config no worktree set e no --task-title
+novo_orca
+echo '{"orca":{"tiers":{"claude/capaz":{"model":"opus-x","effort":"high"}}}}' > "$REPO/.claude/specs/karazhan.json"
+roda_orca uiux-reviewer Cenarius --dir "$REPO" --nota "$NOTA" --titulo "004 WP-01"
+rm -f "$REPO/.claude/specs/karazhan.json"
+assert_eq 0 "$RC" "orca: uiux-reviewer sai 0"
+assert_eq "worktree|set|--worktree|path:$REPO|--display-name|Cenarius · UIUX Reviewer|--environment|local" \
+  "$(sed -n 1p "$FAKE_DIR/orca")" "orca: uiux-reviewer com o rótulo no worktree set"
+assert_contains "$(ws)" "--agent|claude|--worktree|path:$REPO|--task-title|004 WP-01 UIUX Reviewer" "orca: argv do uiux-reviewer"
+assert_contains "$(ws)" "--model|opus-x|--effort|high" "orca: uiux-reviewer no tier claude/capaz"
+case "$(ws)" in *--display-name*|*codex*) fail "orca: argv proibido no uiux-reviewer: $(ws)" ;; esac
+assert_eq "" "$(cat "$FAKE_DIR/calls" "$FAKE_DIR/codex")" "orca: uiux-reviewer não chama maestri nem codex"
+assert_contains "$(head -n 1 "$FAKE_DIR/spec")" "# UIUX Reviewer" "orca: spec começa pelo role do uiux-reviewer"
+novo_orca
+roda_orca uiux-reviewer Cenarius --dir "$REPO" --nota "$NOTA" --titulo "004 WP-01" --contingencia-claude
+assert_eq 2 "$RC" "orca: contingência no uiux-reviewer sai 2"
+assert_eq "" "$(cat "$FAKE_DIR/orca")" "orca: contingência no uiux-reviewer não chama o orca"
 
 # Reviewer: codex e confere a regra; com tier no karazhan.json passa --model e --effort
 novo_orca

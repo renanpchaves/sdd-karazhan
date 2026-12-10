@@ -46,10 +46,10 @@ top="$(guard_raiz "$cwd")"
 role_file="$top/.sdd-role"
 [ -f "$role_file" ] || exit 0
 
-if [ "$(guard_role "$role_file")" = "rev" ]; then
-  echo "Reviewer não edita arquivos" >&2
-  exit 2
-fi
+case "$(guard_role "$role_file")" in
+  rev) echo "Reviewer não edita arquivos" >&2; exit 2 ;;
+  ui) echo "UIUX Reviewer não edita arquivos" >&2; exit 2 ;;
+esac
 wp="$(guard_campo "$role_file" wp)"
 
 arq="$(campo_json .tool_input.file_path)"
