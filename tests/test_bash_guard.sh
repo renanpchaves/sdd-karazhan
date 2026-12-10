@@ -200,6 +200,7 @@ livre "time [[ a > b ]]"
 bloq "[[ a > b ]] && echo x > pkg/envio.py"
 bloq "[[ a ]];echo x>pkg/envio.py"
 bloq "[[ a ]]&&echo x>pkg/envio.py"
+bloq "[[ a ]]>pkg/envio.py"
 mkdir -p pkg/dev && printf 'echo ok\n' > pkg/dev/script.sh
 livre "bash pkg/dev/script.sh"
 bloq "bash /proc/self/fd/0"

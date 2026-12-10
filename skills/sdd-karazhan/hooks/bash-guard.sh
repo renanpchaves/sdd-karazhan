@@ -47,7 +47,7 @@ BEGIN {
     if (c == "#" && !inw) { while (i <= n && substr(s, i, 1) != "\n") i++; continue }
     if (c == " " || c == "\t") { if (inw) flush(); i++; continue }
     if ((c == "\n" || index(";&|()", c) && !(c == "&" && d == ">")) && (flush() || !dbl || index(";\n", c))) { print "S"; dbl = 0; cp = 1; i++; if (c == "\n" && nh) corpos(); continue }
-    if ((c == "&" || c == ">" || c == "<") && !dbl) {  # dentro de [[ ]], > e < são comparação
+    if ((c == "&" || c == ">" || c == "<") && (buf == "]]" && !bq && !flush() || !dbl)) {  # dentro de [[ ]], > e < são comparação
       if (c != "&" && inw && !bq && buf ~ /^[0-9]+$/) { buf = ""; inw = 0 } else flush()  # N> e N<
       if (c == "&") i++; cp = 0
       d = substr(s, ++i, 1)
