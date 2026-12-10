@@ -55,7 +55,7 @@ Lê a nota da WP (bloco da WP, seção `## UI` literal, `DESIGN.md`, como rodar 
 
 - `falha` volta ao Builder com os defeitos anotados no `- Evidência:` da WP (rodada e defeitos).
 - Na rodada seguinte, o UIUX Reviewer confere só o que reprovou, não a WP inteira de novo.
-- Depois de duas rodadas sem resolver, a WP não volta ao Builder pela terceira vez: vira entrada em `bloqueios.md` com o usuário como dono, que decide (aceitar, mudar o contrato, trocar o Builder).
+- O limite de duas rodadas e o que acontece depois delas (entrada em `bloqueios.md`, dono o usuário) estão em `ciclo.md` §6, para código e UI.
 - Disputa de gosto (o Builder discorda e o defeito não é B1 a B5) vai direto ao usuário, em `bloqueios.md`.
 - Contrato de UI ambíguo: o Architect emenda a seção `## UI`, como nas outras ambiguidades.
 - `bloqueado` por falta de render exigido: o Orchestrator abre bloqueio, e o Git Manager ou o usuário resolve o ambiente.

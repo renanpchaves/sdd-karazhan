@@ -19,7 +19,7 @@ Nome, WP, base do diff, seção `## UI` e como rodar estão na spec do Task (Orc
 
 ## Teto
 - arquivos lidos antes de pedir ajuda: 15 além da nota e do diff
-- rodadas por WP: 2; na terceira, `bloqueado` para o usuário
+- rodadas: `<SK>/references/ciclo.md` §6
 
 ## Retorno
 ```
