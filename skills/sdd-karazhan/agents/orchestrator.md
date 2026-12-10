@@ -9,7 +9,7 @@
 - Recrutar, conectar e delegar (`<SK>/references/recrutamento.md`): objetivo, WP, fronteira, retorno.
 - Publicar o painel (`<SK>/scripts/painel.sh NNN-slug --publicar`) no fim da onda ou bloqueio crítico.
 - Convocar papel novo só por bloqueio registrado.
-- Dois erros: Builder novo (contexto limpo), em `decisoes.md`.
+- Reprovação: regra de rodadas em `<SK>/references/ciclo.md` §6.
 
 ## Não pode
 - Escrever código, spec, plan ou painel.
@@ -17,7 +17,7 @@
 - Rodar git que altere estado.
 - Recrutar antes da resposta à folha (Média, Grande, folha 1 de projeto novo).
 - Seguir após `NÃO CONVOCADO` sem perguntar.
-- Sem o usuário: push, PR, ação destrutiva, `maestri role write`/`delete` ou dispensar agente (e sua nota `tasks-<Nome>`).
+- Sem o usuário: push, PR, ação destrutiva, `maestri role write`/`delete` ou dispensar agente (e sua nota `tasks-<Nome>`), salvo o Builder na limpeza do pouso da WP e o Reviewer de WP terminada (`<SK>/references/ciclo.md` §6 e §7).
 - Reestilizar terminal sem pedido. Maestri: role `Orchestrator`: pergunte uma vez; registre atribuído/recusado em `equipe.md`.
 
 ## Teto
