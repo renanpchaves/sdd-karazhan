@@ -163,9 +163,14 @@ def test_sk_link_com_e_sem_variavel(amb):
     assert r.stdout.strip() == f"{amb['home']}/.claude/sdd-karazhan/sk", "variável vazia vale o padrão"
 
 
-def test_suite_passa_sem_criar_nada_no_home(amb):
-    r = subprocess.run(
-        ["bash", "tests/run.sh"], cwd=RAIZ, env=amb["env"], capture_output=True, text=True, timeout=900
-    )
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    assert not (amb["home"] / ".claude" / "sdd-karazhan").exists(), "a suíte criou o link no HOME"
+def test_suite_isolada_do_home():
+    # E3 da 005-endurecer: a suíte inteira roda na etapa testes do wp-check.sh (tests/run.sh), não
+    # dentro do oráculo. Aqui fica o que ela garantia além do exit 0, conferido no texto.
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    lib = (raiz / "tests" / "lib.sh").read_text()
+    assert 'SDD_SK_LINK="$TMP/' in lib, "tests/lib.sh sem o link da skill sob $TMP"
+    assert 'PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"' in lib, "tests/lib.sh sem orca e maestri falsos no PATH"
+    for t in ("run.sh",):
+        assert (raiz / "tests" / t).is_file(), t

@@ -14,14 +14,31 @@
 
 Oráculo em `tests/aceite/` (spec.md, seções "Oráculo" e "Emendas a oráculos antigos"), escrito pelo Architect em 2026-12-10. Ondas (`plan.md`): 1 = WP-01, WP-05, WP-07, WP-08, WP-09; 2 = WP-02, WP-04, WP-06, WP-10, WP-11; 3 = WP-03; 4 = WP-12. Um dono por arquivo na spec inteira.
 
-ESTADO_DO_ORACULO
+Estado do oráculo em 2026-12-10, medido arquivo por arquivo (`pytest -q -p no:cacheprovider <arquivo>`, nesta máquina; teto do Architect: 60 s por arquivo). Hoje cada arquivo novo falha pelo defeito que a WP corrige; os testes que já passam são de regressão (comportamento que não pode mudar).
+
+| WP | Arquivo | Testes | Falham hoje | Tempo |
+|---|---|---|---|---|
+| WP-01 | `test_wp01_005_leitura_papel.py` | 24 | 19 | 6 s |
+| WP-02 | `test_wp02_005_guarda_pequena.py` | 57 | 50 | 44 s hoje (17 s num só caso, o de 256 alvos, que a WP leva a menos de 5 s) |
+| WP-03 | `test_wp03_005_grava_papel.py` | 8 | 8 | 4 s |
+| WP-04 | `test_wp04_005_confere.py` | 25 | 24 | 4 s |
+| WP-05 | `test_wp05_005_wp_check.py` | 12 | 9 | 17 s |
+| WP-06 | `test_wp06_005_inventario.py` | 10 | 5 | 4 s |
+| WP-07 | `test_wp07_005_nota.py` | 14 | 13 | 1 s |
+| WP-08 | `test_wp08_005_dentro.py` | 18 | 6 | 4 s |
+| WP-09 | `test_wp09_005_maestri_textos.py` | 11 | 10 | 1 s |
+| WP-10 | `test_wp10_005_ciclo.py` | 11 | 7 | 0 s |
+| WP-11 | `test_wp11_005_roles_revisao.py` | 5 | 5 | 0 s |
+| WP-12 | `test_wp12_005_versao.py` | 4 | 4 | 0 s |
+
+Oráculos antigos com as emendas E1 a E7, todos verdes hoje, salvo os três casos de `.git` da E1 (`test_wp01_guarda_bash.py::test_bloqueia_sdd_role`), que são critério da WP-01: `test_wp01_guarda_bash` 12 s, `test_wp01_modo` 4 s, `test_wp01_raiz_estavel` 6 s, `test_wp01_toca_ui` 35 s, `test_wp02_nota` 3 s, `test_wp02_ui_guarda_nota` 10 s (era cerca de 100 s), `test_wp02_worktree` 8 s, `test_wp03_orca_recrutar` 14 s, `test_wp03_recrutar` 20 s, `test_wp03_ui_worktree_recrutar` 5 s, `test_wp04_docs_versao` 0 s, `test_wp04_roles_orca_md` 2 s, `test_wp04_ui_role_refs` 0 s, `test_wp05_prosa_versao` 1 s, `test_wp05_ui_prosa_versao` 1 s, `test_wp06_readme` 0 s, `test_wp07_ajustes` 1 s. Nenhum roda a suíte inteira nem um `tests/*.sh` inteiro, salvo `test_docs.sh` (1 s) e `test_manifests.sh`.
 
 ### WP-01 — leitura do papel e regra comum de alvo
 - Lane: planejado
 - Dono: Builder
 - Possui: skills/sdd-karazhan/lib/guard.sh, skills/sdd-karazhan/hooks/path-guard.sh, skills/sdd-karazhan/hooks/pre-commit, tests/test_guard.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/hooks/bash-guard.sh (WP-02), skills/sdd-karazhan/scripts/guard-install.sh (WP-03), skills/sdd-karazhan/lib/tasks.sh (WP-08), hooks/hooks.json (WP-04)
-- Objetivo: spec D1 (lado de leitura) e D2. Busca do papel subindo os diretórios, sem git: `<git-dir>/sdd-role` primeiro, `<D>/.sdd-role` como reserva; `guard_raiz` devolve a raiz achada (vazio sem papel); `.git` protegido junto do `.sdd-role`; regra comum de alvo no `path-guard.sh`; `pre-commit` com o papel do diretório git, falha fechada pelo marcador `sdd-guardados` e `guard_regra_bld`. O `tests/test_guard.sh` lê o papel onde ele estiver.
+- Objetivo: spec D1 (lado de leitura) e D2. Busca do papel subindo os diretórios, sem git: `<git-dir>/sdd-role` primeiro, `<D>/.sdd-role` como reserva; `guard_raiz` devolve a raiz achada (vazio sem papel); `.git` protegido junto do `.sdd-role` (`guard_regra_bld` devolve 1 para `.git` e `.git/*`); regra comum de alvo no `path-guard.sh`; `pre-commit` com o papel do diretório git, falha fechada pelo marcador `sdd-guardados` e `guard_regra_bld`. O `tests/test_guard.sh` lê o papel onde ele estiver.
 - Aceite: `python3 -m pytest tests/aceite/test_wp01_005_leitura_papel.py` sai 0 e `bash tests/run.sh` sai 0.
 - Evidência: saída do `wp-check.sh WP-01` (a regressão inclui os `test_wp01_*` da 001 a 004, com a emenda E1).
 - Depende de: nenhuma

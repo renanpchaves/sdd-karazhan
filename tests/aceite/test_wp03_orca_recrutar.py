@@ -317,13 +317,14 @@ def test_help_dos_dois_sai_0(amb):
     assert amb.orca() == []
 
 
-def test_suite_tem_os_testes_e_passa(amb):
-    raiz = SK.parents[1]
+def test_suite_tem_os_testes():
+    # E3 da 005-endurecer: a suíte inteira roda na etapa testes do wp-check.sh (tests/run.sh), não
+    # dentro do oráculo. Aqui fica o que ela garantia além do exit 0, conferido no texto.
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    lib = (raiz / "tests" / "lib.sh").read_text()
+    assert 'SDD_SK_LINK="$TMP/' in lib, "tests/lib.sh sem o link da skill sob $TMP"
+    assert 'PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"' in lib, "tests/lib.sh sem orca e maestri falsos no PATH"
     for t in ("test_recrutar.sh", "test_delegar.sh"):
         assert (raiz / "tests" / t).is_file(), t
-    env = dict(amb.env)
-    env["PATH"] = str(amb.bin) + os.pathsep + os.environ.get("PATH", "")
-    env["HOME"] = os.environ.get("HOME", str(amb.home))
-    r = subprocess.run(["bash", "tests/run.sh"], cwd=raiz, env=env, capture_output=True, text=True, timeout=1200)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    assert "PASS test_recrutar" in r.stdout and "PASS test_delegar" in r.stdout

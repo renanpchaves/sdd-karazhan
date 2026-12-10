@@ -369,11 +369,14 @@ def test_help_dos_dois_sai_0(amb):
     assert amb.chamadas() == []
 
 
-def test_suite_tem_os_dois_testes_e_passa(amb):
+def test_suite_tem_os_dois_testes():
+    # E3 da 005-endurecer: a suíte inteira roda na etapa testes do wp-check.sh (tests/run.sh), não
+    # dentro do oráculo. Aqui fica o que ela garantia além do exit 0, conferido no texto.
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    lib = (raiz / "tests" / "lib.sh").read_text()
+    assert 'SDD_SK_LINK="$TMP/' in lib, "tests/lib.sh sem o link da skill sob $TMP"
+    assert 'PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"' in lib, "tests/lib.sh sem orca e maestri falsos no PATH"
     for t in ("test_recrutar.sh", "test_espera.sh"):
-        assert (RAIZ / "tests" / t).is_file(), t
-    r = subprocess.run(["bash", "tests/run.sh"], cwd=RAIZ, env=amb.env, capture_output=True, text=True, timeout=900)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    assert "PASS test_recrutar" in r.stdout and "PASS test_espera" in r.stdout
-    outras = [c for c in amb.chamadas() if c[:1] != ["list"]]  # o inventário lê `maestri list`
-    assert outras == [], "a suíte chamou o maestri do PATH em vez de um falso próprio"
+        assert (raiz / "tests" / t).is_file(), t

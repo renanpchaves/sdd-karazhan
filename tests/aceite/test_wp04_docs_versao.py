@@ -13,6 +13,12 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 SK = RAIZ / "skills" / "sdd-karazhan"
 REC = SK / "references" / "recrutamento.md"
+MAESTRI = SK / "references" / "maestri.md"
+
+
+def rec_texto():
+    """recrutamento.md e maestri.md juntos (E6 da 005-endurecer: a prosa do Maestri mudou de arquivo)."""
+    return REC.read_text() + ("\n" + MAESTRI.read_text() if MAESTRI.is_file() else "")
 LINK = ".claude/sdd-karazhan/sk"
 
 
@@ -43,14 +49,14 @@ def test_changelog_014_com_migracao_role_write_e_link():
 
 
 def test_recrutamento_define_sk_pelo_link_sem_cache():
-    linhas = [l.strip() for l in REC.read_text().splitlines() if l.strip().startswith("SK=")]
+    linhas = [l.strip() for l in rec_texto().splitlines() if l.strip().startswith("SK=")]
     assert linhas, "recrutamento.md sem linha SK="
     assert all(LINK in l for l in linhas), linhas
     assert not any("plugins/cache" in l or "<raiz da skill>" in l for l in linhas), linhas
 
 
 def test_recrutamento_cita_scripts_variavel_hooks_e_tela_desconhecida():
-    t = REC.read_text()
+    t = rec_texto()
     for trecho in ("scripts/recrutar.sh", "scripts/espera.sh", "scripts/nota.sh", "SDD_SK_LINK", "hooks", "tela desconhecida"):
         assert trecho in t, trecho
 
@@ -67,16 +73,14 @@ def test_readme_cita_os_tres_scripts():
         assert script in t, script
 
 
-def test_suite_passa(tmp_path):
-    home = tmp_path / "h"
-    home.mkdir()
-    fbin = tmp_path / "bin"
-    fbin.mkdir()
-    (fbin / "maestri").write_text("#!/bin/sh\nexit 0\n")
-    (fbin / "maestri").chmod(0o755)
-    env = dict(os.environ)
-    env["HOME"] = str(home)
-    env["PATH"] = f"{fbin}{os.pathsep}{env.get('PATH', '')}"
-    env.pop("SDD_SK_LINK", None)
-    r = subprocess.run(["bash", "tests/run.sh"], cwd=RAIZ, env=env, capture_output=True, text=True, timeout=900)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+def test_suite_isolada():
+    # E3 da 005-endurecer: a suíte inteira roda na etapa testes do wp-check.sh (tests/run.sh), não
+    # dentro do oráculo. Aqui fica o que ela garantia além do exit 0, conferido no texto.
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    lib = (raiz / "tests" / "lib.sh").read_text()
+    assert 'SDD_SK_LINK="$TMP/' in lib, "tests/lib.sh sem o link da skill sob $TMP"
+    assert 'PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"' in lib, "tests/lib.sh sem orca e maestri falsos no PATH"
+    for t in ("run.sh",):
+        assert (raiz / "tests" / t).is_file(), t

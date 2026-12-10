@@ -253,18 +253,14 @@ def test_help_sai_0(fx):
     assert r.stdout.startswith("uso:")
 
 
-def test_suite_tem_test_nota_e_passa(tmp_path):
-    assert (RAIZ / "tests" / "test_nota.sh").is_file()
-    home = tmp_path / "h"
-    home.mkdir()
-    fbin = tmp_path / "bin"
-    fbin.mkdir()
-    (fbin / "maestri").write_text("#!/bin/sh\nexit 0\n")
-    (fbin / "maestri").chmod(0o755)
-    env = dict(os.environ)
-    env["HOME"] = str(home)
-    env["PATH"] = f"{fbin}{os.pathsep}{env.get('PATH', '')}"
-    env.pop("SDD_SK_LINK", None)
-    r = subprocess.run(["bash", "tests/run.sh"], cwd=RAIZ, env=env, capture_output=True, text=True, timeout=900)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    assert "PASS test_nota" in r.stdout
+def test_suite_tem_test_nota():
+    # E3 da 005-endurecer: a suíte inteira roda na etapa testes do wp-check.sh (tests/run.sh), não
+    # dentro do oráculo. Aqui fica o que ela garantia além do exit 0, conferido no texto.
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    lib = (raiz / "tests" / "lib.sh").read_text()
+    assert 'SDD_SK_LINK="$TMP/' in lib, "tests/lib.sh sem o link da skill sob $TMP"
+    assert 'PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"' in lib, "tests/lib.sh sem orca e maestri falsos no PATH"
+    for t in ("test_nota.sh",):
+        assert (raiz / "tests" / t).is_file(), t

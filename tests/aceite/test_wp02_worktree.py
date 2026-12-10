@@ -38,7 +38,13 @@ def creates(amb):
 
 
 def role(path):
-    return dict(l.split("=", 1) for l in (Path(path) / ".sdd-role").read_text().splitlines() if "=" in l)
+    """Papel gravado: <git-dir>/sdd-role ou, se não existe, <worktree>/.sdd-role (E2 da 005)."""
+    gd = subprocess.run(["git", "-C", str(path), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True,
+                        check=True).stdout.strip()
+    f = Path(gd) / "sdd-role"
+    if not f.is_file():
+        f = Path(path) / ".sdd-role"
+    return dict(l.split("=", 1) for l in f.read_text().splitlines() if "=" in l)
 
 
 def anexado(path):

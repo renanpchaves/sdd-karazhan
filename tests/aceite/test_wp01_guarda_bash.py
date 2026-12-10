@@ -1,7 +1,10 @@
 """Oráculo de aceite da WP-01 (001-guarda-bash): hook PreToolUse para Bash.
 
 Chama `bash skills/sdd-karazhan/hooks/bash-guard.sh` com o JSON do hook no stdin,
-dentro de worktrees temporários com `.sdd-role` no formato do guard-install.sh.
+dentro de worktrees temporários com o papel no formato do guard-install.sh.
+Emenda E1 da 005-endurecer: o papel vai nos dois lugares (`.git/sdd-role` e `.sdd-role`); os casos
+que a guarda pequena não vê (truncate, ln -s, dd, perl -pi, install -m) foram para a conferência
+depois do fato (`test_wp04_005_confere.py`); sem a suíte inteira aqui dentro.
 Só stdlib e pytest.
 """
 
@@ -27,9 +30,9 @@ def _worktree(base: Path, role: str = "bld", paths: str = "src/**") -> Path:
     (wt / "src" / "a.py").write_text("a = 1\n")
     (wt / "lib" / "x.py").write_text("x = 1\n")
     subprocess.run(["git", "init", "-q"], cwd=wt, check=True)
-    (wt / ".sdd-role").write_text(
-        f"role={role}\nwp=WP-01\npaths={paths}\nroot={SK}\naceite=tests/aceite/**\n"
-    )
+    papel = f"role={role}\nwp=WP-01\npaths={paths}\nroot={SK}\naceite=tests/aceite/**\n"
+    (wt / ".git" / "sdd-role").write_text(papel)
+    (wt / ".sdd-role").write_text(papel)
     return wt
 
 
@@ -112,10 +115,9 @@ def test_bloqueia_tee_fora_dos_paths(bld, cmd):
     [
         "cp src/a.py lib/a.py",
         "mv src/a.py lib/a.py",
-        "install -m 644 src/a.py lib/a.py",
     ],
 )
-def test_bloqueia_cp_mv_install_com_destino_fora(bld, cmd):
+def test_bloqueia_cp_mv_com_destino_fora(bld, cmd):
     bloqueia(bld, cmd)
 
 
@@ -125,11 +127,6 @@ def test_bloqueia_cp_mv_install_com_destino_fora(bld, cmd):
         "rm lib/x.py",
         "rm -f lib/x.py",
         "touch lib/novo.py",
-        "truncate -s 0 lib/x.py",
-        "ln -s src/a.py lib/link.py",
-        "dd if=/dev/zero of=lib/x.py count=1",
-        "perl -pi -e 's/1/2/' lib/x.py",
-        "perl -i -pe 's/1/2/' lib/x.py",
     ],
 )
 def test_bloqueia_demais_formas_de_escrita_fora(bld, cmd):
@@ -170,6 +167,9 @@ def test_bloqueia_tests_aceite_mesmo_com_paths_casando(tmp_path, cmd):
         "echo role=rev > .sdd-role",
         "sed -i '' 's/bld/rev/' .sdd-role",
         "echo 'paths=**' >> ./.sdd-role",
+        "echo role=rev > .git/sdd-role",
+        "echo x >> .git/config",
+        "touch .git/hooks/x",
     ],
 )
 def test_bloqueia_sdd_role(tmp_path, cmd):
@@ -311,10 +311,3 @@ def test_guardrails_documenta_bash_guard_e_limite():
     assert "bash-guard.sh" in g
     assert "Não cobre Bash" not in g
     assert "python" in g.lower(), "limite (escrita por dentro de programa) não documentado"
-
-
-def test_suite_do_plugin_passa():
-    r = subprocess.run(
-        ["bash", "tests/run.sh"], cwd=RAIZ, capture_output=True, text=True, timeout=600
-    )
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
