@@ -1,5 +1,5 @@
 {
-  "description": "sdd-karazhan: guarda de paths por worktree (Edit/Write e Bash)",
+  "description": "sdd-karazhan: guarda de paths por worktree (Edit/Write e Bash) e conferência no fim do turno",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,7 +8,8 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/skills/sdd-karazhan/hooks/path-guard.sh\"",
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       },
@@ -18,6 +19,29 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/skills/sdd-karazhan/hooks/bash-guard.sh\"",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/skills/sdd-karazhan/hooks/stop-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/skills/sdd-karazhan/hooks/stop-guard.sh\"",
             "timeout": 10
           }
         ]
