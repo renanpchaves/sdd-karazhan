@@ -81,7 +81,7 @@ esac
 if [ "$rodada" = 2 ]; then
   [ -f "$defeitos" ] || die "rodada 2 exige --defeitos <arquivo> existente"
   [ "$papel" = builder ] || [ -n "$desde" ] || die "rodada 2 do $papel exige --desde <SHA>"
-  def="$(awk '{ n++; l[n] = $0; if ($0 !~ /^[ \t]*$/) u = n } END { for (k = 1; k <= u; k++) print l[k] }' "$defeitos")" \
+  def="$(awk '{ n++; l[n] = $0; if ($0 !~ /^[ \t]*$/) u = n } END { for (k = 1; k <= u; k++) print l[k] }' < "$defeitos")" \
     || die "não li $defeitos"
 fi
 

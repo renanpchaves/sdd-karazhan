@@ -134,6 +134,11 @@ Rodada: 2 de 2
 Confira só: os defeitos da rodada 1, abaixo, e a evidência automática. Nada novo reprova, salvo regressão no wp-check.sh.
 - D1: falta.
 Base: feat/007-filtro" "reviewer rodada 2"
+# nome de arquivo que o awk leria como atribuição (x=y): os defeitos têm de sair
+printf '%s\n' "- defeito" > "x=y"
+assert_contains "$(bash $N builder WP-01 --tasks "$T" --orch O --git G --rodada 2 --defeitos x=y </dev/null)" "- defeito
+Base: feat/007-filtro" "defeitos de arquivo x=y"
+rm "x=y"
 assert_contains "$(bash $N builder WP-010 --tasks "$T" --orch O --git G)" "- dez" "WP-010 antes de ## WP-01"
 printf '%s\n' "# Spec" "## WP-01 — filtro" "- a" "## Perguntas em aberto" "1. Algo?" > "$S.005"
 mv "$S" "$S.x"; mv "$S.005" "$S"
