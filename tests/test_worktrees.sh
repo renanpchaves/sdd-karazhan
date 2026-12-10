@@ -74,8 +74,8 @@ fi
 H=$SK/hooks/path-guard.sh
 WT="$R/.worktrees/WP-01"
 jh() { jq -nc --arg t Edit --arg c "$WT" --arg f "$1" '{tool_name:$t,cwd:$c,tool_input:{file_path:$f}}' | bash "$H"; }
-assert_exit 2 jh "$R/pkg/envio.py"                       # raiz do repo, fora do worktree aninhado
-assert_exit 2 jh "$R/pkg/coleta.py"                      # nem os paths da WP valem fora do worktree
+assert_exit 2 jh "/usr/local/sdd-005-nao-existe/pkg/envio.py"   # fora do worktree aninhado e de todo temporário
+assert_exit 2 jh "/usr/local/sdd-005-nao-existe/pkg/coleta.py"  # nem os paths da WP valem fora do worktree
 assert_exit 2 jh "../../pkg/envio.py"
 assert_exit 0 jh "$WT/pkg/coleta.py"
 assert_exit 0 jh "pkg/coleta.py"

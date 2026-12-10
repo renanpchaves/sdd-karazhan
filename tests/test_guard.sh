@@ -1,9 +1,10 @@
 . "$(dirname "$0")/lib.sh"; SK=$PWD/skills/sdd-karazhan
 R=$(fixture_repo padrao); cd "$R"
+# papel: arquivo do papel de $R onde o guard-install.sh o gravou (diretório git ou, legado, .sdd-role).
+papel() { local g; g="$(git -C "$R" rev-parse --absolute-git-dir)/sdd-role"; if [ -f "$g" ]; then echo "$g"; else echo "$R/.sdd-role"; fi; }
 assert_exit 0 bash "$SK/scripts/guard-install.sh" . bld WP-01 "pkg/coleta.py,deploy/**"
-assert_contains "$(cat .sdd-role)" "paths=pkg/coleta.py,deploy/**" "sdd-role paths"
-assert_contains "$(cat .sdd-role)" "root=$SK" "sdd-role root"
-assert_contains "$(cat "$(git rev-parse --git-path info/exclude)")" ".sdd-role" "exclude"
+assert_contains "$(cat "$(papel)")" "paths=pkg/coleta.py,deploy/**" "sdd-role paths"
+assert_contains "$(cat "$(papel)")" "root=$SK" "sdd-role root"
 assert_eq "" "$(git status --porcelain)" ".sdd-role fora do status"
 echo "# ok" >> pkg/coleta.py; git add pkg/coleta.py
 assert_exit 1 git commit -qm t                          # sem SDD_GIT_MANAGER
@@ -14,7 +15,7 @@ assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t    # fora dos paths
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "bloqueado: pkg/envio.py fora dos paths da WP-01" "mensagem fora dos paths"
 git reset -q pkg/envio.py; git checkout -q pkg/envio.py
 # hook compartilhado e sem .sdd-role: no-op
-rm .sdd-role
+rm "$(papel)"
 echo "# y" >> pkg/envio.py; git add pkg/envio.py
 assert_exit 0 git commit -qm t
 bash "$SK/scripts/guard-install.sh" . bld WP-01 "pkg/coleta.py,deploy/**" >/dev/null
@@ -66,6 +67,13 @@ git mv pkg/envio.py deploy/envio.py
 assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "bloqueado: pkg/envio.py" "rename bypass"
 git reset -q --hard
+# nome com aspas: o pre-commit lê o stage com -z, sem a representação C do git
+printf '# q\n' > 'deploy/com "aspas".py'; git add -- 'deploy/com "aspas".py'
+assert_exit 0 env SDD_GIT_MANAGER=1 git commit -qm t
+printf '# q\n' > 'pkg/com "aspas".py'; git add -- 'pkg/com "aspas".py'
+assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
+assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" 'bloqueado: pkg/com "aspas".py fora dos paths da WP-01' "nome com aspas fora dos paths"
+git reset -q --hard
 # cwd em subdiretório do worktree: .sdd-role pela raiz
 jc() { jq -nc --arg t "$1" --arg c "$2" --arg f "$3" '{tool_name:$t,cwd:$c,tool_input:{file_path:$f}}'; }
 assert_exit 2 bash -c "$(declare -f jc); jc Edit '$R/pkg' '$R/pkg/envio.py' | bash '$H'"
@@ -83,7 +91,7 @@ assert_exit 2 bash -c "cd '$R' && echo '{}' | PATH='$TMP/bin':\"\$PATH\" bash '$
 assert_contains "$(cd "$R" && echo '{}' | PATH="$TMP/bin:$PATH" bash "$H" 2>&1 || true)" "path-guard: jq ausente" "msg jq"
 assert_exit 0 bash -c "cd '$TMP' && echo '{}' | PATH='$TMP/bin':\"\$PATH\" bash '$H'"
 # path-guard não depende do root= do .sdd-role
-sed_i 's|^root=.*|root=/nao/existe|' "$R/.sdd-role"
+sed_i 's|^root=.*|root=/nao/existe|' "$(papel)"
 assert_exit 0 hook Edit "$R/pkg/coleta.py"
 assert_exit 2 hook Edit "$R/pkg/envio.py"
 # pre-commit com root inválido: bloqueia e orienta
@@ -120,7 +128,7 @@ assert_exit 0 git commit -qm t   # sem .sdd-role no worktree principal: no-op
 # --- tests/aceite é oráculo do Architect: o Builder não toca, mesmo com paths=tests/** ---
 cd "$R"
 bash "$SK/scripts/guard-install.sh" . bld WP-01 "tests/**" >/dev/null
-assert_contains "$(cat .sdd-role)" "aceite=tests/aceite/**" "sdd-role aceite"
+assert_contains "$(cat "$(papel)")" "aceite=tests/aceite/**" "sdd-role aceite"
 assert_exit 2 hook Edit "$R/tests/aceite/x.py"
 assert_exit 2 hook Write "tests/aceite/sub/y.py"
 assert_exit 2 hook MultiEdit "$R/tests/aceite/x.py"
@@ -145,7 +153,7 @@ assert_exit 0 hook Edit "$R/tests/./test_cli.py"
 
 # --- compat: .sdd-role antigo (role=eng, escrito à mão) vale como Builder ---
 cd "$R"
-printf 'role=eng\nwp=WP-01\npaths=pkg/coleta.py,tests/**\nroot=%s\naceite=tests/aceite/**\n' "$SK" > .sdd-role
+printf 'role=eng\nwp=WP-01\npaths=pkg/coleta.py,tests/**\nroot=%s\naceite=tests/aceite/**\n' "$SK" > "$(papel)"
 assert_exit 0 hook Edit "$R/pkg/coleta.py"
 assert_exit 2 hook Edit "$R/pkg/envio.py"
 assert_exit 2 hook Edit "$R/tests/aceite/x.py"
@@ -159,7 +167,7 @@ assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "tests/acei
 git reset -q tests/aceite/x.py; rm -rf tests/aceite
 # role normalizado: espaço, CR e maiúsculas ainda são Reviewer (tudo bloqueado)
 for v in 'rev ' 'REV' 'Rev' ' rev'; do
-  printf 'role=%s\nwp=WP-01\npaths=pkg/coleta.py,tests/**\nroot=%s\naceite=tests/aceite/**\n' "$v" "$SK" > .sdd-role
+  printf 'role=%s\nwp=WP-01\npaths=pkg/coleta.py,tests/**\nroot=%s\naceite=tests/aceite/**\n' "$v" "$SK" > "$(papel)"
   assert_exit 2 hook Edit "$R/pkg/coleta.py"
   assert_contains "$(hook Edit "$R/pkg/coleta.py" 2>&1 || true)" "Reviewer não edita arquivos" "role='$v' é Reviewer (hook)"
   echo "# n" >> pkg/coleta.py; git add pkg/coleta.py
@@ -167,20 +175,20 @@ for v in 'rev ' 'REV' 'Rev' ' rev'; do
   assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "Reviewer não commita" "role='$v' é Reviewer (pre-commit)"
   git reset -q pkg/coleta.py; git checkout -q pkg/coleta.py
 done
-printf 'role=REV\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$SK" > .sdd-role
+printf 'role=REV\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$SK" > "$(papel)"
 assert_exit 2 hook Edit "$R/pkg/coleta.py"
 # guard-install só aceita bld, rev e ui; o argumento antigo eng é inválido
 assert_exit 2 bash "$SK/scripts/guard-install.sh" . eng WP-01 "pkg/coleta.py"
 assert_contains "$(bash "$SK/scripts/guard-install.sh" . eng WP-01 pkg/coleta.py 2>&1 || true)" "use bld, rev ou ui" "eng inválido"
 # role=rev com CRLF no .sdd-role: o pre-commit também trata como Reviewer
-printf 'role=rev\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$SK" > .sdd-role
+printf 'role=rev\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$SK" > "$(papel)"
 echo "# n" >> pkg/coleta.py; git add pkg/coleta.py
 assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "Reviewer não commita" "role=rev CRLF (pre-commit)"
 git reset -q pkg/coleta.py; git checkout -q pkg/coleta.py
 # role=ui (UIUX Reviewer): a regra do rev, mesmo com paths preenchido e SDD_GIT_MANAGER
 assert_exit 0 bash "$SK/scripts/guard-install.sh" . ui WP-01 "pkg/coleta.py,tests/**"
-assert_contains "$(cat .sdd-role)" "role=ui" "guard-install grava role=ui"
+assert_contains "$(cat "$(papel)")" "role=ui" "guard-install grava role=ui"
 assert_exit 2 hook Write "$R/pkg/coleta.py"
 assert_exit 2 hook Edit "$R/pkg/coleta.py"
 assert_contains "$(hook Edit "$R/pkg/coleta.py" 2>&1 || true)" "UIUX Reviewer não edita arquivos" "mensagem UIUX Reviewer (hook)"
@@ -195,7 +203,7 @@ assert_contains "$(SDD_GIT_MANAGER=1 git commit -q --allow-empty -m vazio 2>&1 |
 assert_eq "$antes" "$(git rev-parse HEAD)" "role=ui: nenhum commit vazio entrou"
 # role ui normalizado: espaço, CR e maiúsculas ainda são UIUX Reviewer
 for v in 'UI' ' ui ' 'Ui'; do
-  printf 'role=%s\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$v" "$SK" > .sdd-role
+  printf 'role=%s\r\nwp=WP-01\r\npaths=pkg/coleta.py\r\nroot=%s\r\n' "$v" "$SK" > "$(papel)"
   assert_contains "$(hook Edit "$R/pkg/coleta.py" 2>&1 || true)" "UIUX Reviewer não edita arquivos" "role='$v' é UIUX Reviewer (hook)"
   echo "# n" >> pkg/coleta.py; git add pkg/coleta.py
   assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "UIUX Reviewer não commita" "role='$v' é UIUX Reviewer (pre-commit)"
