@@ -38,7 +38,9 @@ done
 [ "$(grep -ci 'engineer' $SK/references/maestri.md)" -le 1 ] || fail "maestri.md cita Engineer em mais de uma linha"
 ! grep -rw 'eng' --include='*.md' skills README.md | grep -v 'role=eng' | grep -q . || fail "sobrou a chave eng na prosa (agora bld)"
 ! grep -rqE 'pick-name\.sh eng|guard-install\.sh .* eng( |$)' skills README.md || fail "sobrou comando com eng"
+grep -q 'arrange' $SK/agents/orchestrator.md || grep -q 'arrange' $SK/references/ciclo.md || fail "nem orchestrator.md nem ciclo.md citam arrange"
 ! grep -rqiE 'renomeie o terminal|renomear o próprio terminal|não renomeia o próprio terminal' skills README.md || fail "ainda pede ao usuário para renomear o terminal"
+grep -q 'role delete' README.md || fail "README sem role delete"
 ! grep -rq 'eng_max' skills README.md --exclude=inventario.sh || fail "sobrou eng_max fora do compat do inventario.sh"
 grep -q 'bld_max' $SK/config.json || fail "config.json sem bld_max"
 # v0.1.2: worktrees dentro do repo, em .worktrees/; nada de pastas irmãs
@@ -57,9 +59,11 @@ grep -q 'branch da WP' $SK/references/ciclo.md || fail "ciclo.md sem a base pela
 grep -q 'branch da WP' $SK/references/guardrails.md || fail "guardrails.md sem a base pela branch da WP"
 grep -q 'wp-check' $SK/agents/orchestrator.md || fail "orchestrator.md não proíbe rodar wp-check"
 grep -qF 'sem `setup.sh`' $SK/agents/git-manager.md || fail "git-manager.md sem a regra de setup.sh ausente"
+grep -qF 'tasks-<Nome>' $SK/agents/orchestrator.md || fail "orchestrator.md sem a nota na dispensa"
 # v0.2.0 (003): Orca primeiro, Maestri legado, subagente reserva; Git Manager subagente em todo tamanho
 grep -q 'sdd_modo' $SK/SKILL.md || fail "SKILL.md sem sdd_modo"
 R=$SK/references/recrutamento.md
+grep -q 'Carregue no passo 1' $R || fail "recrutamento.md deve ser carregado também no passo 1"
 grep -q '^## Modo Orca$' $R || fail "recrutamento.md sem a seção Modo Orca"
 grep -q 'worker-start' $R || fail "recrutamento.md sem worker-start"
 ! grep -nE '^orca orchestration worker-start.*--display-name' $R | grep -q . || fail "worker-start não leva --display-name (o nome vai por orca worktree set)"
