@@ -46,7 +46,7 @@ BEGIN {
       i++; inw = bq = 1; continue }
     if (c == "#" && !inw) { while (i <= n && substr(s, i, 1) != "\n") i++; continue }
     if (c == " " || c == "\t") { if (inw) flush(); i++; continue }
-    if (c == "\n" || index(";&|()", c) && !(c == "&" && d == ">") && !dbl) { flush(); print "S"; dbl = 0; cp = 1; i++; if (c == "\n" && nh) corpos(); continue }
+    if ((c == "\n" || index(";&|()", c) && !(c == "&" && d == ">")) && (flush() || !dbl || index(";\n", c))) { print "S"; dbl = 0; cp = 1; i++; if (c == "\n" && nh) corpos(); continue }
     if ((c == "&" || c == ">" || c == "<") && !dbl) {  # dentro de [[ ]], > e < são comparação
       if (c != "&" && inw && !bq && buf ~ /^[0-9]+$/) { buf = ""; inw = 0 } else flush()  # N> e N<
       if (c == "&") i++; cp = 0
@@ -119,7 +119,7 @@ comando() {
         if [ $o = 1 ]; then o=0; continue; fi
         case "$a" in -o|+o) o=1 ;; --*) ;; [-+]*) case "$a" in *s*) barra "$n lendo do stdin" ;; -*c*) c=1 ;; esac ;;
           *) a="${a//$M/}"; [ $c = 0 ] || { analisa "${a//$NLM/$NL}" $((niv + 1)); return 0; }  # script em /dev ou /proc é stdin
-             case "$(canon "$( (cd "$cwd" && cd "$(dirname "$a")" && pwd -P) 2>/dev/null || dirname "$(guard_abs "$cwd" "$a")")")/" in /dev/*|/proc/*) barra "$n lendo do stdin" ;; esac; reinstala "$a"; return 0 ;;
+             case "$(canon "$( (cd "$cwd" && cd "$(dirname "$a")" && pwd -P) 2>/dev/null || dirname "$(guard_abs "$cwd" "$a")")")/" in /dev/*|/proc/*|*/../*) barra "$n lendo do stdin" ;; esac; reinstala "$a"; return 0 ;;
         esac
       done
       barra "$n lendo do stdin" ;;

@@ -198,9 +198,13 @@ livre "[[ a > b && c > d ]]"
 livre "[[ a > b || c > d ]]"
 livre "time [[ a > b ]]"
 bloq "[[ a > b ]] && echo x > pkg/envio.py"
+bloq "[[ a ]];echo x>pkg/envio.py"
+bloq "[[ a ]]&&echo x>pkg/envio.py"
 mkdir -p pkg/dev && printf 'echo ok\n' > pkg/dev/script.sh
 livre "bash pkg/dev/script.sh"
 bloq "bash /proc/self/fd/0"
+bloq "mkdir -p novo && bash novo/$(printf '../%.0s' $(echo "$R/novo" | tr / ' '))dev/stdin"
+livre "bash pkg/../pkg/dev/script.sh"
 cp .gitignore "$TMP/gi" 2>/dev/null || : > "$TMP/gi"
 printf 'ignored/\ncache/\nnode_modules/\ntests/\n' >> .gitignore; : > ignored; : > cache; mkdir -p tests/aceite
 bloq "rm -rf ignored"
