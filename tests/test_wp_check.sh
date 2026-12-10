@@ -181,6 +181,11 @@ if command -v pytest >/dev/null 2>&1; then
   t0=$SECONDS; out=$(SDD_ACEITE_TETO=1 bash $W WP-03 --tasks $T || true)
   assert_contains "$out" "teto de 1 s estourado" "TERM ignorado: teto estourado"
   [ $((SECONDS - t0)) -lt 4 ] || fail "TERM ignorado passou do teto: $((SECONDS - t0)) s"
+  # SIGKILL antes do prazo é falha comum, não teto estourado
+  printf 'import os, signal\n\ndef test_d():\n    os.kill(os.getpid(), signal.SIGKILL)\n' > tests/aceite/test_wp03_d.py
+  out=$(bash $W WP-03 --tasks $T || true)
+  assert_contains "$out" "aceite: falha" "SIGKILL próprio: aceite falha"
+  case "$out" in *estourado*) fail "SIGKILL antes do prazo virou teto estourado: $out" ;; esac
   rm tests/aceite/test_wp03_d.py
   # SDD_ACEITE_TETO: 08 é 8 em base 10; zero ou texto reprovam o aceite
   assert_contains "$(SDD_ACEITE_TETO=08 bash $W WP-01 --tasks $T || true)" "aceite: ok" "SDD_ACEITE_TETO=08"

@@ -141,9 +141,10 @@ roda() {
 }
 
 # com_teto <s> <cmd...>: roda pelo timeout ou gtimeout com SIGKILL (teste que ignora TERM não passa do prazo);
-# estourou = 1 se o prazo cortou (exit 124 ou 137). Sem nenhum dos dois, sem limite e $cab ganha " (sem timeout)".
+# estourou = 1 se o prazo cortou (exit 124 ou 137 depois de <s> s; antes, é SIGKILL de outra origem).
+# Sem nenhum dos dois, sem limite e $cab ganha " (sem timeout)".
 com_teto() {
-  local s="$1" to=""
+  local s="$1" to="" t0=$SECONDS
   shift
   estourou=0
   if command -v timeout >/dev/null 2>&1; then
@@ -153,7 +154,7 @@ com_teto() {
   fi
   if [ -n "$to" ]; then
     roda "$to" -s KILL "$s" "$@"
-    case "$rc" in 124|137) estourou=1 ;; esac
+    case "$rc" in 124|137) [ $((SECONDS - t0)) -lt "$s" ] || estourou=1 ;; esac
   else
     roda "$@"
     cab="$cab (sem timeout)"
