@@ -29,7 +29,7 @@ Dependências que fixam as ondas:
 - WP-02 e WP-04 usam a busca do papel e a regra comum da WP-01.
 - WP-03 só depois da WP-02 (o `bash-guard.sh` de hoje não acha o papel no diretório git).
 - WP-06 usa o `tem_dry_run` que a WP-05 põe em `lib/common.sh`.
-- WP-10 descreve o `--desde` (WP-05) e o `nota.sh --rodada` (WP-07), e tira "Builder novo" do `ciclo.md`, o que só passa no `test_docs.sh` depois da WP-09.
+- WP-10 descreve o teto e o `tests/run.sh` (WP-05) e o `nota.sh --rodada` (WP-07), e tira "Builder novo" do `ciclo.md`, o que só passa no `test_docs.sh` depois da WP-09.
 - WP-11 tira texto que o `test_docs.sh` exigia antes da WP-09.
 - WP-12 é a última: versão, CHANGELOG e README contam o que as outras fizeram.
 

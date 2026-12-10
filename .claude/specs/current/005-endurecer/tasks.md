@@ -22,9 +22,9 @@ Estado do oráculo em 2026-12-10, medido arquivo por arquivo (`pytest -q -p no:c
 | WP-02 | `test_wp02_005_guarda_pequena.py` | 57 | 50 | 44 s hoje (17 s num só caso, o de 256 alvos, que a WP leva a menos de 5 s) |
 | WP-03 | `test_wp03_005_grava_papel.py` | 8 | 8 | 4 s |
 | WP-04 | `test_wp04_005_confere.py` | 25 | 24 | 4 s |
-| WP-05 | `test_wp05_005_wp_check.py` | 12 | 9 | 17 s |
+| WP-05 | `test_wp05_005_wp_check.py` | 8 | 5 | 16 s |
 | WP-06 | `test_wp06_005_inventario.py` | 10 | 5 | 4 s |
-| WP-07 | `test_wp07_005_nota.py` | 14 | 13 | 1 s |
+| WP-07 | `test_wp07_005_nota.py` | 15 | 14 | 1 s |
 | WP-08 | `test_wp08_005_dentro.py` | 18 | 6 | 4 s |
 | WP-09 | `test_wp09_005_maestri_textos.py` | 11 | 10 | 1 s |
 | WP-10 | `test_wp10_005_ciclo.py` | 11 | 7 | 0 s |
@@ -73,12 +73,12 @@ Oráculos antigos com as emendas E1 a E7, todos verdes hoje, salvo os três caso
 - Evidência: saída do `wp-check.sh WP-04` (a regressão inclui os `test_wp04_*` da 002 a 004, com as emendas E5 e E6).
 - Depende de: WP-01
 
-### WP-05 — wp-check: dry-run, teto do aceite, rodada 2 e suíte
+### WP-05 — wp-check: dry-run, teto do aceite e suíte
 - Lane: planejado
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/wp-check.sh, skills/sdd-karazhan/lib/common.sh, tests/test_wp_check.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/scripts/inventario.sh (WP-06), tests/lib.sh (WP-06), skills/sdd-karazhan/lib/tasks.sh (WP-08)
-- Objetivo: spec D9 (`tem_dry_run` em `lib/common.sh`), D10 (teto `SDD_ACEITE_TETO`, padrão 120 s por arquivo; `tests/run.sh` como suíte da etapa `testes`) e D12 (`--desde <SHA>`).
+- Objetivo: spec D9 (`tem_dry_run` em `lib/common.sh`), e D10 (teto `SDD_ACEITE_TETO`, padrão 120 s por arquivo; `tests/run.sh` como suíte da etapa `testes`). Sem `--desde` (emenda do coordenador de 2026-12-10).
 - Aceite: `python3 -m pytest tests/aceite/test_wp05_005_wp_check.py` sai 0 e `bash tests/run.sh` sai 0.
 - Evidência: saída do `wp-check.sh WP-05` (a regressão inclui os `test_wp05_*` da 003 e da 004, com as emendas E3, E5 e E7).
 - Depende de: nenhuma
@@ -98,7 +98,7 @@ Oráculos antigos com as emendas E1 a E7, todos verdes hoje, salvo os três caso
 - Dono: Builder
 - Possui: skills/sdd-karazhan/scripts/nota.sh, tests/test_nota.sh
 - Fora de escopo: tests/aceite/**, skills/sdd-karazhan/lib/tasks.sh (WP-08), skills/sdd-karazhan/scripts/delegar.sh
-- Objetivo: spec D13. `--sha`, `--rodada 1|2`, `--defeitos`, `--desde`; linhas novas antes de `Base:`; rodada 3 e combinações inválidas saem 2; a seção da WP termina no próximo `## `; sem opção nova, a saída é a de hoje.
+- Objetivo: spec D13. `--sha`, `--rodada 1|2`, `--defeitos`, `--desde` (só a linha `Diff da correção:`; o `wp-check:` não muda); linhas novas antes de `Base:`; rodada 3 e combinações inválidas saem 2; a seção da WP termina no próximo `## `; sem opção nova, a saída é a de hoje.
 - Aceite: `python3 -m pytest tests/aceite/test_wp07_005_nota.py` sai 0 e `bash tests/run.sh` sai 0.
 - Evidência: saída do `wp-check.sh WP-07` (a regressão inclui o `test_wp07_ajustes.py` da 003).
 - Depende de: nenhuma

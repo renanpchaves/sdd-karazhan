@@ -162,7 +162,7 @@ Tabela nova no `ciclo.md` §6, título `### Rodadas de revisão`; os outros text
 | Rodada | Quem revisa | O que confere | Nota e evidência |
 |---|---|---|---|
 | 1 | Reviewer de código; com `ui: sim`, depois o UIUX Reviewer | a WP contra a spec e o aceite (e o oráculo da WP, D10); estilo e sugestão não reprovam | `nota.sh reviewer|ui WP-NN … --sha <SHA>`; `wp-check.sh WP-NN --tasks <abs> --regressao` |
-| 2 | os mesmos workers da rodada 1 | só os defeitos da rodada 1 e a evidência automática; nada novo reprova, salvo regressão apontada pelo `wp-check.sh` | `nota.sh … --rodada 2 --defeitos <arquivo> --sha <SHA2> --desde <SHA1>`; `wp-check.sh … --regressao --desde <SHA1>` |
+| 2 | os mesmos workers da rodada 1 | só os defeitos da rodada 1 e a evidência automática; nada novo reprova, salvo regressão apontada pelo `wp-check.sh` | `nota.sh … --rodada 2 --defeitos <arquivo> --sha <SHA2> --desde <SHA1>`; `wp-check.sh WP-NN --tasks <abs> --regressao` |
 | reprovou na 2 | ninguém | a WP para: entrada em `bloqueios.md`, dono o usuário (aceitar, mudar o contrato, trocar o Builder) | — |
 
 Regras que acompanham a tabela:
@@ -170,14 +170,9 @@ Regras que acompanham a tabela:
 - Ambiguidade de contrato em qualquer rodada: bloqueio ao Architect, como hoje (não conta rodada).
 - **Reviewer novo por WP** (item 9): o worker do Reviewer (e o do UIUX Reviewer) serve a uma WP só; a rodada 2 da mesma WP vai ao mesmo worker pelo `delegar.sh`; a WP seguinte recruta um worker novo (`recrutar.sh`) e o anterior sai (`worker-stop`/`worker-release`) sem pedir ok, como o Builder de WP pousada. O worktree `rev` (e o `ui`) continua único no andar.
 - **Revisão e merge pelo SHA** (item 7): o Git Manager posiciona o `rev` na branch da WP e devolve `git -C <rev> rev-parse HEAD`; esse SHA vai na nota (`Revisar: <SHA>`); o `ui` vai para o SHA aprovado pelo Reviewer; o merge em `feat/NNN-slug` é do SHA aprovado (`git merge --no-edit <SHA>`), nunca da branch.
-- **Custo da rodada 2** (item 13): o Reviewer roda `wp-check.sh … --desde <SHA1>`; a etapa `testes` só roda se o diff da correção toca a suíte (D12). A suíte inteira roda de novo no `wp-check.sh` do Builder a cada rodada, na revisão da WP seguinte e no pouso (`--tudo`).
+- **Custo da rodada 2** (item 13): o ganho vem do escopo, não de pular etapa. O revisor confere só os defeitos da rodada 1, com a nota que os traz (D13) e o diff da correção (`git diff <SHA1>..<SHA2>`), e o `wp-check.sh … --regressao` roda inteiro, suíte incluída, porque a correção mexe em código de produção.
 
-### D12. `wp-check.sh --desde <SHA>` (item 13)
-
-`wp-check.sh WP-NN [--base <ref>] [--tasks <arquivo>] [--regressao|--tudo] [--desde <SHA>]`:
-- `<SHA>` que não é commit (`git rev-parse --verify -q <SHA>^{commit}` falha): exit 2, sem rodar etapa.
-- A etapa `testes` roda só se `git diff --name-only <SHA> HEAD` lista algum arquivo em `tests/` fora de `tests/aceite/`, ou um destes: `conftest.py`, `pytest.ini`, `pyproject.toml`, `setup.cfg`, `tox.ini`, `package.json`, `requirements*.txt`. Senão a etapa sai `testes: pulado` com a linha `pulado: a correção desde <sha7> não toca a suíte`. `pulado` não é falha e não muda o exit.
-- As outras etapas não mudam com `--desde`.
+Emenda do coordenador de 2026-12-10: saiu a antiga D12 (`wp-check.sh --desde`, que pulava a etapa `testes` quando a correção não tocava a suíte), porque escondia regressão justamente na correção; o `--desde` ficou só no `nota.sh`, como texto (D13). A numeração das outras decisões não muda.
 
 ### D13. `nota.sh` com rodada, SHA e defeitos (itens 11 e 12)
 
@@ -189,10 +184,11 @@ Regras que acompanham a tabela:
 - Sem as opções novas, a saída é **byte a byte a de hoje** (os oráculos da 002 e da 004 continuam valendo).
 - Linhas novas, todas logo antes da linha final `Base:`, nesta ordem:
   - com `--sha` (builder, reviewer, ui): `Revisar: <SHA>` (no builder: `Commit em revisão: <SHA>`);
+  - rodada 2, reviewer e ui: `Diff da correção: git diff <SHA1>..<SHA2>` (ver `--desde` abaixo);
   - rodada 2, builder: `Rodada: 2 de 2` e `Corrija só: os defeitos da rodada 1, abaixo. Não há rodada 3: reprovou de novo, a WP vai ao usuário.`, depois o conteúdo do arquivo de defeitos, literal, sem as linhas em branco finais;
   - rodada 2, reviewer e ui: `Rodada: 2 de 2` e `Confira só: os defeitos da rodada 1, abaixo, e a evidência automática. Nada novo reprova, salvo regressão no wp-check.sh.`, depois o conteúdo do arquivo de defeitos, literal, sem as linhas em branco finais;
   - `--rodada 1` explícito não acrescenta linha.
-- Na rodada 2, a linha `wp-check:` do reviewer e do ui termina com ` --desde <SHA da opção --desde>`.
+- `--desde <SHA1>` só gera uma linha de texto, na rodada 2 do reviewer e do ui, logo depois de `Revisar:` (ou, sem `--sha`, logo antes de `Rodada: 2 de 2`): `Diff da correção: git diff <SHA1>..<SHA2>`, com `<SHA2>` o valor do `--sha` (sem `--sha`, `HEAD`). Fora disso não muda a saída. A linha `wp-check:` não muda em nenhuma rodada.
 - **Item 12:** a seção da WP na spec termina antes da próxima linha que começa com `## ` (qualquer seção, não só `## WP-`). Na spec da 004, a nota da WP-05 deixa de trazer `## Respostas do usuário` e seguintes.
 
 ### D14. Um parser do `## Dentro` (item 17)
@@ -331,8 +327,7 @@ Nenhuma bloqueia as WPs. O coordenador confere estas leituras; se alguma não se
 1. **Falha fechada do `pre-commit` (D1):** só nos worktrees que o `guard-install.sh` marcou em `sdd-guardados`, não em todo worktree ligado, para não barrar os worktrees do próprio usuário nem o checkout do Orchestrator no Orca.
 2. **Compatibilidade de leitura com o `.sdd-role` (D1):** mantida, porque é uma linha e o papel no diretório git vence; worktree aberto de versão anterior continua guardado, mas exposto ao `git clean -fdx` até rodar `guard-install.sh` de novo (CHANGELOG avisa).
 3. **`stop_hook_active` (D6):** a segunda tentativa de parar passa, para o agente não ficar preso; o `wp-check.sh` segura no merge.
-4. **Rodada 2 sem suíte (D12):** confia na suíte rodada pelo Builder e na revisão seguinte; o pouso (`--tudo`) roda tudo.
-5. **`tests/run.sh` como suíte na etapa `testes` (D10):** convenção nova pequena, necessária porque os oráculos deixam de rodar a suíte (E3).
+4. **`tests/run.sh` como suíte na etapa `testes` (D10):** convenção nova pequena, necessária porque os oráculos deixam de rodar a suíte (E3).
 
 ## WP-01 — leitura do papel e regra comum de alvo
 
@@ -391,17 +386,15 @@ Nenhuma bloqueia as WPs. O coordenador confere estas leituras; se alguma não se
 - Comando de aceite: `python3 -m pytest tests/aceite/test_wp04_005_confere.py` sai 0 e `bash tests/run.sh` sai 0.
 - Depende de: WP-01.
 
-## WP-05 — wp-check: dry-run, teto do aceite, rodada 2 e suíte
+## WP-05 — wp-check: dry-run, teto do aceite e suíte
 
-- Objetivo: D9 (função `tem_dry_run` em `lib/common.sh`, usada pelo `wp-check.sh`), D10 (teto do aceite e `tests/run.sh` como suíte) e D12 (`--desde`).
+- Objetivo: D9 (função `tem_dry_run` em `lib/common.sh`, usada pelo `wp-check.sh`), e D10 (teto do aceite e `tests/run.sh` como suíte).
 - Possui: `skills/sdd-karazhan/scripts/wp-check.sh`, `skills/sdd-karazhan/lib/common.sh`, `tests/test_wp_check.sh`.
 - Aceite (em `tests/aceite/test_wp05_005_wp_check.py`):
   - item 8: `run.sh` que grava `$*` num arquivo e `pkg/limpa.py` só com `# TODO: um dia aceitar --dry-run`: `dry-run: ausente` e o `run.sh` não roda (o arquivo não aparece);
   - `run.sh` que cita `--dry-run`: roda; `run.sh` com `"$@"` e um `.py` que cita `--dry-run` fora de comentário: roda; `run.sh` com `"$@"` e só comentário: não roda;
   - item 10: com `SDD_ACEITE_TETO=1` e um arquivo de aceite que dorme 8 s, `aceite: falha` e `teto de 1 s estourado`, em menos de 6 s; sem a variável, o aceite rápido passa;
   - D10: com `tests/run.sh` que sai 0, `testes: ok`; que sai 1, `testes: falha`;
-  - item 13: `--desde <sha>` com correção só fora de `tests/` e das configs: `testes: pulado` e o `tests/run.sh` não roda; com correção em `tests/`: roda; `--desde` com SHA inexistente: exit 2;
-  - `--help` lista `--desde`.
 - Comando de aceite: `python3 -m pytest tests/aceite/test_wp05_005_wp_check.py` sai 0 e `bash tests/run.sh` sai 0.
 - Depende de: nenhuma.
 
@@ -426,7 +419,7 @@ Nenhuma bloqueia as WPs. O coordenador confere estas leituras; se alguma não se
   - item 12: na última WP de uma spec com `## Perguntas em aberto` depois dela, a nota builder não traz essa seção; a nota da WP do meio fica igual;
   - sem opção nova, a saída é igual à de hoje (golden);
   - `--sha`: `Revisar: <SHA>` (reviewer e ui) e `Commit em revisão: <SHA>` (builder), antes de `Base:`;
-  - rodada 2: as linhas exatas da D13 e os defeitos literais, antes de `Base:`, e `--desde <SHA>` no fim da linha `wp-check:` do reviewer e do ui;
+  - rodada 2: as linhas exatas da D13 e os defeitos literais, antes de `Base:`; no reviewer e no ui, `Diff da correção: git diff <SHA1>..<SHA2>` logo depois de `Revisar:`, e a linha `wp-check:` igual à da rodada 1 (sem `--desde`);
   - `--rodada 3`: exit 2, sem stdout, com "usuário" no stderr; `--rodada 2` sem `--defeitos`, com `--defeitos` inexistente, ou reviewer sem `--desde`: exit 2, sem stdout; `pouso` com `--sha`: exit 2;
   - `--help` lista as opções novas.
 - Comando de aceite: `python3 -m pytest tests/aceite/test_wp07_005_nota.py` sai 0 e `bash tests/run.sh` sai 0.
@@ -463,7 +456,7 @@ Nenhuma bloqueia as WPs. O coordenador confere estas leituras; se alguma não se
 - Objetivo: no `ciclo.md`, a tabela da D11 no §6, o SHA registrado e o merge do SHA aprovado (item 7), Reviewer novo por WP (item 9), spec e oráculo aprovados juntos no §3 (item 10), a linha da devolução pelo `nota.sh --rodada 2` (item 11), o papel no diretório git (D1) e o parágrafo do Maestri (`:21`) trocado por uma linha para `maestri.md` (D16).
 - Possui: `skills/sdd-karazhan/references/ciclo.md`.
 - Aceite (em `tests/aceite/test_wp10_005_ciclo.py`):
-  - `### Rodadas de revisão` no §6 com a tabela (linhas `| 1 |` e `| 2 |`), `--desde`, `--rodada 2` e `bloqueios.md`; sem "Builder novo" e sem "Dois erros";
+  - `### Rodadas de revisão` no §6 com a tabela (linhas `| 1 |` e `| 2 |`), `--rodada 2`, `--regressao` e `bloqueios.md`, sem `--desde` na linha do `wp-check.sh`; sem "Builder novo" e sem "Dois erros";
   - item 7: `rev-parse HEAD` no §6 (o SHA em revisão vai na nota, `--sha`); no §7, o merge é do SHA aprovado (`merge --no-edit <SHA`), e nenhuma linha manda fazer merge da branch da WP em `feat/NNN-slug`;
   - item 9: "Reviewer novo" por WP; o worktree `rev` continua único;
   - item 10: o checkpoint do §3 aprova "spec e oráculo";

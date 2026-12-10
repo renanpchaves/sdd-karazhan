@@ -1,5 +1,5 @@
-"""Oráculo de aceite da WP-05 (005-endurecer): wp-check com dry-run honesto, teto do aceite,
-`tests/run.sh` como suíte e `--desde` na rodada 2 (spec D9, D10, D12).
+"""Oráculo de aceite da WP-05 (005-endurecer): wp-check com dry-run honesto, teto do aceite e
+`tests/run.sh` como suíte (spec D9 e D10). Sem `--desde`: emenda do coordenador de 2026-12-10.
 
 Repo de fixture em diretório temporário, com `feat/001-x` e `feat/001-x-WP-01`; o `pytest` do
 `wp-check.sh` é um `.venv/bin/pytest` que chama o pytest deste processo. Só stdlib.
@@ -48,14 +48,6 @@ def montar(base: Path, run_sh=None, arquivos=None, aceite="def test_ok():\n    a
     (venv / "pytest").chmod(0o755)
     (r / ".git" / "info" / "exclude").write_text(".venv/\n")
     return r
-
-
-def commita(r, nome, corpo, msg="wp"):
-    (r / nome).parent.mkdir(parents=True, exist_ok=True)
-    (r / nome).write_text(corpo)
-    git(r, "add", "-A")
-    git(r, "commit", "-q", "-m", msg)
-    return git(r, "rev-parse", "HEAD").stdout.strip()
 
 
 def check(r, *args, timeout=60, **env):
@@ -132,39 +124,3 @@ def test_tests_run_sh_e_a_suite(tmp_path, rc, st):
     out = check(r).stdout
     assert linha(out, "testes") == f"testes: {st}", out
     assert "suite-propria" in out, out
-
-
-# --- item 13: --desde pula a suíte quando a correção não a toca ---
-
-SUITE = {"tests/run.sh": '#!/bin/sh\ntouch "$(dirname "$0")/../suite-rodou"\nexit 0\n'}
-
-
-def test_item13_desde_com_correcao_fora_da_suite_pula(tmp_path):
-    r = montar(tmp_path, arquivos=SUITE)
-    sha = commita(r, "pkg/a.py", "a = 1\n", "rodada 1")
-    commita(r, "pkg/a.py", "a = 2\n", "correção")
-    out = check(r, "--desde", sha).stdout
-    assert linha(out, "testes") == "testes: pulado", out
-    assert f"pulado: a correção desde {sha[:7]} não toca a suíte" in out, out
-    assert not (r / "suite-rodou").exists(), "tests/run.sh rodou"
-
-
-def test_item13_desde_com_correcao_na_suite_roda(tmp_path):
-    r = montar(tmp_path, arquivos=SUITE)
-    sha = commita(r, "pkg/a.py", "a = 1\n", "rodada 1")
-    commita(r, "tests/test_a.sh", "true\n", "correção no teste")
-    out = check(r, "--desde", sha).stdout
-    assert linha(out, "testes") == "testes: ok", out
-    assert (r / "suite-rodou").exists(), "tests/run.sh não rodou"
-
-
-def test_desde_com_sha_inexistente_sai_2(tmp_path):
-    r = montar(tmp_path)
-    p = check(r, "--desde", "0" * 40)
-    assert p.returncode == 2, p
-    assert "desconhecida" not in p.stderr, p.stderr
-
-
-def test_help_lista_desde():
-    p = subprocess.run(["bash", str(WP_CHECK), "--help"], capture_output=True, text=True)
-    assert "--desde" in p.stdout + p.stderr

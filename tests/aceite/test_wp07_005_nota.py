@@ -129,10 +129,17 @@ def test_rodada2_builder(feat):
 def test_rodada2_revisor(feat, papel):
     out = ok(nota(feat, papel, "WP-01", "--sha", SHA, "--rodada", "2", "--defeitos", str(feat["defeitos"]),
                   "--desde", DESDE))
-    assert out[-6:] == [f"Revisar: {SHA}", "Rodada: 2 de 2", CONFIRA, "- D1: falta o teste do caso vazio.",
-                        "- D2: mensagem errada.", "Base: feat/001-x"], out
+    assert out[-7:] == [f"Revisar: {SHA}", f"Diff da correção: git diff {DESDE}..{SHA}", "Rodada: 2 de 2", CONFIRA,
+                        "- D1: falta o teste do caso vazio.", "- D2: mensagem errada.", "Base: feat/001-x"], out
+    # Emenda do coordenador: o --desde não muda a linha wp-check:, igual à da rodada 1.
+    r1 = ok(nota(feat, papel, "WP-01", "--sha", SHA))
     wpc = [l for l in out if l.startswith("wp-check: ")]
-    assert wpc and wpc[0].endswith(f" --desde {DESDE}"), wpc
+    assert wpc == [l for l in r1 if l.startswith("wp-check: ")] and wpc[0].endswith(" --regressao"), wpc
+
+
+def test_rodada2_revisor_sem_sha_usa_head(feat):
+    out = ok(nota(feat, "reviewer", "WP-01", "--rodada", "2", "--defeitos", str(feat["defeitos"]), "--desde", DESDE))
+    assert out[-6:-4] == [f"Diff da correção: git diff {DESDE}..HEAD", "Rodada: 2 de 2"], out
 
 
 def test_rodada1_explicita_nao_muda_nada(feat):

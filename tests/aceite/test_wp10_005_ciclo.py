@@ -28,8 +28,11 @@ def test_rodadas_de_revisao_no_par6():
     assert m, "§6 sem ### Rodadas de revisão"
     r = m.group(0)
     assert re.search(r"^\| *1 *\|", r, re.M) and re.search(r"^\| *2 *\|", r, re.M), "tabela sem as linhas 1 e 2"
-    for termo in ("--desde", "--rodada 2", "bloqueios.md"):
+    for termo in ("--rodada 2", "--regressao", "bloqueios.md"):
         assert termo in r, f"Rodadas de revisão sem {termo}"
+    # Emenda do coordenador de 2026-12-10: a rodada 2 roda o wp-check.sh inteiro, sem --desde.
+    for l in r.splitlines():
+        assert not re.search(r"wp-check\.sh[^|]*--desde", l), l
 
 
 def test_sem_builder_novo():
