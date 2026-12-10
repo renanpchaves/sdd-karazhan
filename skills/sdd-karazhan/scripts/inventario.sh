@@ -2,7 +2,7 @@
 # inventario.sh
 # Lista fatos do repo atual, em nove linhas fixas (a nona, `modo:`, é o sdd_modo de lib/common.sh). Não lê o pedido nem decide time:
 # quem decide é o Orchestrator, com estes fatos e a régua da skill. Exit 0 sempre que a saída sai.
-# Fora de repo git, ou em repo sem código nem pacote, a primeira linha é "repo: novo".
+# Fora de repo git, ou em repo sem arquivo rastreado, a primeira linha é "repo: novo".
 # Diretório do script; relativo vira ./<dir>: um "-" inicial seria opção do "." (bash 3.2) e "cd -- -" iria para OLDPWD.
 DIR0="$(dirname -- "$0")"
 case "$DIR0" in /*) ;; *) DIR0="./$DIR0" ;; esac
@@ -72,7 +72,7 @@ fi
 pacote=0
 if compgen -G "*/__init__.py" >/dev/null; then pacote=1; fi
 novo=0
-if [ -z "$top" ] || { [ -z "$modulos" ] && [ "$pacote" -eq 0 ]; }; then novo=1; fi
+if [ -z "$top" ] || [ -z "$(git ls-files | head -n 1)" ]; then novo=1; fi
 
 areas=""
 add_area() { areas="${areas:+$areas
@@ -100,7 +100,8 @@ for d in .claude/specs/current/*/; do
         v=""
         wp_field "$tasks" "$wp" Lane 2>/dev/null >"$tmpd/lane" || true
         v="$(cat "$tmpd/lane")"
-        case "$v" in aprovado|pronto) ;; *) estado="em curso"; break ;; esac
+        # Anotação depois da lane, com os delimitadores do painel.sh e tab: "pronto (merge …)", "aprovado, …".
+        case "$v" in aprovado|aprovado[[:space:]\(,\;:]*|pronto|pronto[[:space:]\(,\;:]*) ;; *) estado="em curso"; break ;; esac
       done
     elif [ -n "$(wp_list "$d/tasks-done.md" 2>/dev/null || true)" ]; then
       # Pousada: as WPs já foram para tasks-done.md.
@@ -122,11 +123,12 @@ else
   case "$mapa" in ok|ausente|vencido-idade|vencido-arvore) ;; *) mapa=ausente ;; esac
   [ -n "$esqueleto" ] || esqueleto=fora
   testes=não
-  if [ -d tests ] || [ -f pytest.ini ] || { [ -f pyproject.toml ] && grep -qF '[tool.pytest' pyproject.toml; }; then
+  if [ -d tests ] || [ -f pytest.ini ] || { [ -f pyproject.toml ] && grep -qF '[tool.pytest' pyproject.toml; } ||
+    { [ -f package.json ] && [ -n "$(jq -r '.scripts.test // empty' package.json 2>/dev/null | tr -d '\r')" ]; }; then
     testes=sim
   fi
   dry=não
-  if [ -f run.sh ] && grep -rq -- '--dry-run' run.sh *.py */*.py 2>/dev/null; then dry=sim; fi
+  if tem_dry_run; then dry=sim; fi
 fi
 
 # --- presets, codex, bld_max ---
@@ -138,8 +140,11 @@ if [ -f "$kj" ]; then
   [ -z "$over" ] || bld_max="$over"
   jqr '(.presets // {}) | to_entries[] | "\(.key)\t\(.value.family)\t\(.value.tier)"' "$kj" > "$tmpd/presets"
 fi
+# Maestri: preset codex e binário; Orca e subagente: só o binário.
 codex=não
-if awk -F'\t' '$2 == "codex" { achou = 1 } END { exit !achou }' "$tmpd/presets" && command -v codex >/dev/null 2>&1; then
+modo="$(sdd_modo)"
+if command -v codex >/dev/null 2>&1 &&
+  { [ "$modo" != maestri ] || awk -F'\t' '$2 == "codex" { achou = 1 } END { exit !achou }' "$tmpd/presets"; }; then
   codex=sim
 fi
 presets="$(awk -F'\t' '{ printf "%s%s=%s/%s", (NR > 1 ? " " : ""), $1, $2, $3 }' "$tmpd/presets")"
@@ -180,11 +185,12 @@ if [ "$novo" -eq 1 ]; then
 else
   echo "repo: $(basename "$top") · raiz: $top"
 fi
-echo "módulos: $(lista "$modulos" nenhum)"
+sem_py=""; [ "$novo" -eq 1 ] || sem_py=" (só .py é contado)"
+echo "módulos: $(lista "$modulos" "nenhum$sem_py")"
 echo "áreas: $(lista "$areas" nenhuma)"
 echo "specs: $(lista "$specs" nenhuma)"
 echo "mapa: $mapa · esqueleto: $esqueleto · testes: $testes · dry-run: $dry"
 echo "presets: ${presets:-nenhum} · codex: $codex"
 echo "conectados: $(lista "$conectados" nenhum)"
 echo "bld_max: $bld_max"
-echo "modo: $(sdd_modo)"
+echo "modo: $modo"

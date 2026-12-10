@@ -82,6 +82,13 @@ assert_eq "specs: 001-x (aprovada), 002-y (em curso), 003-z (vazia), 004-w (em c
 # pousada: tasks.md sem WP e WPs em tasks-done.md é aprovada, não vazia
 printf '### WP-01 — a\n- Lane: pronto\n' >> .claude/specs/current/003-z/tasks-done.md
 assert_contains "$(linha "$(bash $I)" specs)" "003-z (aprovada)" "feature pousada é aprovada"
+# lane com anotação, nos delimitadores do painel.sh e tab (spec 005, D15); "prontidão" não é pronto
+mkdir -p .claude/specs/current/006-u
+printf '### WP-01 — a\n- Lane: pronto(merge ca9a5d3 em feat/x)\n### WP-02 — b\n- Lane: pronto, merge ca9a5d3\n### WP-03 — c\n- Lane: aprovado\t(rodada 2)\n' > .claude/specs/current/006-u/tasks.md
+assert_contains "$(linha "$(bash $I)" specs)" "006-u (aprovada)" "lane com anotação é pronta"
+printf '### WP-04 — d\n- Lane: prontidão\n' >> .claude/specs/current/006-u/tasks.md
+assert_contains "$(linha "$(bash $I)" specs)" "006-u (em curso)" "prontidão não é pronto"
+rm -r .claude/specs/current/006-u
 
 # --- conectados: nome do roster como palavra inteira, sem diferenciar maiúsculas; terminal e equipe.md ---
 # git-gazlowe é o formato antigo (v0.1.0): ainda conta. GROM repete Grom. digit-foo e Grommash são armadilhas.
@@ -165,11 +172,19 @@ assert_contains "$out" "presets: cx=codex/capaz · codex: não" "novo lê preset
 assert_contains "$out" "conectados: Alexstrasza (Architect, equipe.md)" "novo lê equipe.md"
 assert_contains "$out" "bld_max: 1" "novo lê bld_max"
 
-# --- repo git sem código nem pacote: também novo ---
-G=$(mktemp -d "$TMP/vazio.XXXXXX"); cd $G; git init -q -b main; printf '# x\n' > README.md; git add -A; git -c commit.gpgsign=false -c user.email=t@e -c user.name=T commit -qm i
+# --- repo git sem arquivo rastreado: novo; com arquivo e sem .py: não é novo (spec 005, D15) ---
+G=$(mktemp -d "$TMP/vazio.XXXXXX"); cd $G; git init -q -b main; printf '# x\n' > README.md
 out=$(bash $I); code=$?
-assert_eq 0 $code "exit 0 repo sem código"
-assert_eq "repo: novo" "$(printf '%s\n' "$out" | sed -n 1p)" "repo sem código é novo"
+assert_eq 0 $code "exit 0 repo sem arquivo rastreado"
+assert_eq "repo: novo" "$(printf '%s\n' "$out" | sed -n 1p)" "repo sem arquivo rastreado é novo"
+git add -A; git -c commit.gpgsign=false -c user.email=t@e -c user.name=T commit -qm i
+out=$(bash $I)
+assert_contains "$(printf '%s\n' "$out" | sed -n 1p)" "repo: vazio." "repo com arquivo não é novo"
+assert_eq "módulos: nenhum (só .py é contado)" "$(linha "$out" módulos)" "sem .py não parece vazio"
+# scripts.test só com \r não é teste, como no wp-check.sh
+printf '{"scripts":{"test":"\\r"}}\n' > package.json
+assert_contains "$(bash $I)" "testes: não" "scripts.test com só \r"
+rm package.json
 
 # --- argumentos e erros ---
 assert_exit 0 bash $I --help

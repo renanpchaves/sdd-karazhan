@@ -82,7 +82,7 @@ fixture_repo() {
         done
         printf 'from pkg import cli\n\n\ndef test_cli():\n    assert cli.main() == "cli"\n' > tests/test_cli.py
         printf '<?xml version="1.0"?>\n<plist version="1.0"><dict><key>Label</key><string>com.exemplo.x</string></dict></plist>\n' > deploy/com.exemplo.x.plist
-        printf '#!/usr/bin/env bash\npython -m pkg.cli\n' > run.sh
+        printf '#!/usr/bin/env bash\npython -m pkg.cli "$@"\n' > run.sh
         printf '#!/usr/bin/env bash\npip install -r requirements.txt\n' > setup.sh
         printf 'DEBUG = False\n' > config/settings.py
         chmod +x run.sh setup.sh
