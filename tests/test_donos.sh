@@ -54,6 +54,13 @@ assert_exit 0 glob_match './pkg/**' pkg/a.py
 assert_exit 0 glob_match '/pkg/**' ./pkg/a.py
 assert_exit 1 glob_match 'pkg/' tests/a.py
 
+# dentro_itens: primeiro token, sem crase nem pontuação; donos.sh não conta tests/aceite/
+mkdir -p .claude/specs/current/003-z
+printf '## Dentro\n- `run.sh` — o runner\n- tests/aceite/test_wp01_x.py, test_wp02_x.py (dono: o Architect)\n' > .claude/specs/current/003-z/spec.md
+printf '### WP-01 — a\n- Possui: run.sh\n' > .claude/specs/current/003-z/tasks.md
+assert_eq "run.sh tests/aceite/test_wp01_x.py" "$(dentro_itens .claude/specs/current/003-z/spec.md | tr '\n' ' ' | sed 's/ $//')" "dentro_itens"
+assert_contains "$(bash $S 003-z || true)" "orfaos: 0" "tests/aceite não é órfão"
+
 # wp_paths ignora crases
 printf '### WP-09 — crase\n- Possui: `pkg/**`, `run.sh`\n' > $TMP/crase.md
 assert_eq "pkg/**|run.sh" "$(wp_paths $TMP/crase.md WP-09 | tr '\n' '|' | sed 's/|$//')" "wp_paths sem crases"
