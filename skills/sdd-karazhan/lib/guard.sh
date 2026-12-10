@@ -97,7 +97,8 @@ guard_dentro() {
 guard_regra_bld() {
   local rf="$1" rel="$2" min aceite paths globs g
   min="$(printf '%s' "$rel" | tr 'A-Z' 'a-z')"
-  case "$min" in .sdd-role|.git|.git/*) return 1 ;; esac
+  # Em qualquer nível: um .sdd-role ou .git num subdiretório seria achado antes pela busca do papel.
+  case "$min" in .sdd-role|*/.sdd-role|.git|.git/*|*/.git|*/.git/*) return 1 ;; esac
   # tests/aceite é do Architect: o Builder não escreve ali, mesmo que paths case.
   aceite="$(guard_campo "$rf" aceite)"
   if [ -n "$aceite" ] && glob_match "$(printf '%s' "$aceite" | tr 'A-Z' 'a-z')" "$min"; then
@@ -132,14 +133,15 @@ guard_tmp() {
 guard_alvo() {
   local rf="$1" top="$2" abs="$3" rel rc=0
   case "$abs" in /dev/null|/dev/stdout|/dev/stderr|/dev/tty|/dev/fd/*) return 0 ;; esac
-  rel="$(guard_rel "$abs" "$top")"
+  # /private/var e /var são o mesmo lugar no macOS: sem isso o alvo dentro da raiz pareceria temporário.
+  rel="$(guard_rel "${abs#/private}" "${top#/private}")"
   if ! guard_dentro "$rel"; then
     guard_tmp "$abs" && return 0
     echo "fora do worktree: $abs"; return 1
   fi
   guard_regra_bld "$rf" "$rel" || rc=$?
   case "$rc" in
-    1) case "$(printf '%s' "$rel" | tr 'A-Z' 'a-z')" in .git|.git/*) echo ".git é protegido" ;; *) echo ".sdd-role é protegido" ;; esac
+    1) case "$(printf '%s' "$rel" | tr 'A-Z' 'a-z')" in *.sdd-role) echo ".sdd-role é protegido" ;; *) echo ".git é protegido" ;; esac
        return 1 ;;
     2) echo "$rel — tests/aceite é do Architect"; return 1 ;;
   esac
