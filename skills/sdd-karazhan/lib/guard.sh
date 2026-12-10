@@ -117,12 +117,16 @@ EOT
   return 3
 }
 
+# guard_sp <abs>: sem o componente /private do início (no macOS /private/var e /var são o mesmo lugar).
+guard_sp() { case "$1" in /private/*) printf '%s' "${1#/private}" ;; *) printf '%s' "$1" ;; esac; }
+
 # guard_tmp <abs>: 0 se está sob /tmp ou $TMPDIR (com ou sem /private) e não tem "..".
 guard_tmp() {
-  local a="${1#/private}" t
+  local a t
+  a="$(guard_sp "$1")"
   case "/$1/" in */../*) return 1 ;; esac
   t="$(norm "${TMPDIR:-/tmp}")"
-  t="${t#/private}"
+  t="$(guard_sp "$t")"
   case "$a" in /tmp/*) return 0 ;; esac
   [ -n "$t" ] && [ "$t" != "/" ] && case "$a" in "$t"/*) return 0 ;; esac
   return 1
@@ -133,8 +137,8 @@ guard_tmp() {
 guard_alvo() {
   local rf="$1" top="$2" abs="$3" rel rc=0
   case "$abs" in /dev/null|/dev/stdout|/dev/stderr|/dev/tty|/dev/fd/*) return 0 ;; esac
-  # /private/var e /var são o mesmo lugar no macOS: sem isso o alvo dentro da raiz pareceria temporário.
-  rel="$(guard_rel "${abs#/private}" "${top#/private}")"
+  # Sem o /private, um alvo dentro da raiz não passa como temporário.
+  rel="$(guard_rel "$(guard_sp "$abs")" "$(guard_sp "$top")")"
   if ! guard_dentro "$rel"; then
     guard_tmp "$abs" && return 0
     echo "fora do worktree: $abs"; return 1
