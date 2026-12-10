@@ -25,7 +25,7 @@ read -r -d '' TOK <<'AWK'
 function flush(  w) {
   if (inw) { gsub(/\n/, "\036", buf); w = buf; gsub(/\034/, "", w)
     if (pend == 1) print "R\t" buf; else if (pend == 3) { nh++; hd[nh] = w; hdt[nh] = tab }
-    else if (pend != 2) { print "W\t" buf; if (!bq && w == "[[") dbl = 1; if (w == "]]") dbl = 0 } }
+    else if (pend != 2) { print "W\t" buf; if (!bq && w == "[[" && (pw == "" || pw ~ /^(!|if|elif|while|until|then|do|else)$/)) dbl = 1; if (w == "]]") dbl = 0; pw = w } }
   buf = ""; inw = bq = pend = 0
 }
 function corpos(  k, j, l) {
@@ -46,7 +46,7 @@ BEGIN {
       i++; inw = bq = 1; continue }
     if (c == "#" && !inw) { while (i <= n && substr(s, i, 1) != "\n") i++; continue }
     if (c == " " || c == "\t") { if (inw) flush(); i++; continue }
-    if (c == "\n" || index(";&|()", c) && !(c == "&" && d == ">")) { flush(); print "S"; i++; if (c == "\n" && nh) corpos(); continue }
+    if (c == "\n" || index(";&|()", c) && !(c == "&" && d == ">")) { flush(); print "S"; dbl = 0; pw = ""; i++; if (c == "\n" && nh) corpos(); continue }
     if (c == "&" || (c == ">" || c == "<") && !dbl) {  # dentro de [[ ]], > e < são comparação
       if (c != "&" && inw && !bq && buf ~ /^[0-9]+$/) { buf = ""; inw = 0 } else flush()  # N> e N<
       if (c == "&") i++
@@ -119,7 +119,7 @@ comando() {
         if [ $o = 1 ]; then o=0; continue; fi
         case "$a" in -o|+o) o=1 ;; --*) ;; [-+]*) case "$a" in *s*) barra "$n lendo do stdin" ;; -*c*) c=1 ;; esac ;;
           *) [ $c = 0 ] || { a="${a//$M/}"; analisa "${a//$NLM/$NL}" $((niv + 1)); return 0; }
-             reinstala "$a"; return 0 ;;
+             case "$a" in /dev/stdin|/dev/fd/*|/proc/*/fd/*) barra "$n lendo do stdin" ;; esac; reinstala "$a"; return 0 ;;
         esac
       done
       barra "$n lendo do stdin" ;;
@@ -138,7 +138,7 @@ verifica() {
   esac
   # Glob sem aspas vale o diretório dele: <dir>/* pela regra comum; diretório que contém o aceite barra.
   d="${a%%"$M"*}"; case "$d" in */*) d="${d%/*}" ;; *) d="" ;; esac
-  case "$lit" in /*) d="${d:-/}" ;; esac; d="$(guard_abs "$cwd" "${d:-.}")"
+  case "$lit" in *..*|*/.[*?[]*|.[*?[]*) barra "glob que pode subir com ..: $lit" ;; /*) d="${d:-/}" ;; esac; d="$(guard_abs "$cwd" "${d:-.}")"
   a="$(guard_campo "$rf" aceite)"; a="${a%%[*?[]*}"
   [ -n "$a" ] && case "$top/$a" in "${d%/}/"*) barra "$lit — tests/aceite é do Architect" ;; esac
   m="$(guard_alvo "$rf" "$top" "${d%/}/*")" || barra "$m"
