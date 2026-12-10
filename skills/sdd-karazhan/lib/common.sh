@@ -121,5 +121,5 @@ dias_desde() {
 tem_dry_run() {
   [ -f run.sh ] || return 1
   grep -q '^[^#]*--dry-run' run.sh && return 0
-  grep -q '^[^#]*"\$@"' run.sh && grep -q '^[^#]*--dry-run' *.py */*.py 2>/dev/null
+  grep -q '^[^#]*"\$@"' run.sh && grep -q '^[^#]*--dry-run' ./*.py ./*/*.py 2>/dev/null
 }

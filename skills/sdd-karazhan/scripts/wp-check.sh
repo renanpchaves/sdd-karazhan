@@ -140,14 +140,20 @@ roda() {
   saida="$("$@" 2>&1)" || rc=$?
 }
 
-# com_teto <s> <cmd...>: roda pelo timeout ou gtimeout; sem nenhum, sem limite e $cab ganha " (sem timeout)".
+# com_teto <s> <cmd...>: roda pelo timeout ou gtimeout com SIGKILL (teste que ignora TERM não passa do prazo);
+# estourou = 1 se o prazo cortou (exit 124 ou 137). Sem nenhum dos dois, sem limite e $cab ganha " (sem timeout)".
 com_teto() {
-  local s="$1"
+  local s="$1" to=""
   shift
+  estourou=0
   if command -v timeout >/dev/null 2>&1; then
-    roda timeout "$s" "$@"
+    to=timeout
   elif command -v gtimeout >/dev/null 2>&1; then
-    roda gtimeout "$s" "$@"
+    to=gtimeout
+  fi
+  if [ -n "$to" ]; then
+    roda "$to" -s KILL "$s" "$@"
+    case "$rc" in 124|137) estourou=1 ;; esac
   else
     roda "$@"
     cab="$cab (sem timeout)"
@@ -250,14 +256,24 @@ EOT
       cab=" ($wp${regressao:+; regressão: $regressao})"
     fi
   fi
+  # Teto total = teto por arquivo × arquivos que a etapa roda (no modo diretório, os test_*.py e *_test.py dele).
+  teto="${SDD_ACEITE_TETO:-120}"
+  case "$teto" in *[!0-9]*) teto=0 ;; *) teto=$((10#$teto)) ;; esac
+  narq=${#alvo[@]}
+  if [ "${alvo[0]:-}" = tests/aceite ]; then
+    narq=$(find tests/aceite -type f \( -name 'test_*.py' -o -name '*_test.py' \) | wc -l | tr -d ' ')
+    [ "$narq" -gt 0 ] || narq=1
+  fi
   if [ "${#alvo[@]}" -eq 0 ]; then
     etapa aceite falha "sem arquivo da WP (tests/aceite/test_wp${wp#[Ww][Pp]-}_*.py)"
+  elif [ "$teto" -le 0 ]; then
+    etapa aceite falha "SDD_ACEITE_TETO inválido: $SDD_ACEITE_TETO (esperado inteiro positivo, em segundos)" "$cab"
   else
-    teto=$((${SDD_ACEITE_TETO:-120} * ${#alvo[@]}))
+    teto=$((teto * narq))
     com_teto "$teto" "$pytest_bin" "${alvo[@]}" -rsx -p no:cacheprovider
     st=ok
     [ "$rc" -eq 0 ] || st=falha
-    if [ "$rc" -eq 124 ]; then saida="$saida
+    if [ "$estourou" -eq 1 ]; then saida="$saida
 teto de $teto s estourado"; fi
     if printf '%s\n' "$saida" | grep -Eq '^(SKIPPED|XFAIL)( |\[)'; then st=falha; fi
     etapa aceite "$st" "$saida" "$cab"
