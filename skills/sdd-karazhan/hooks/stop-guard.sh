@@ -10,29 +10,40 @@ jq -n . >/dev/null 2>&1 || exit 0
 
 entrada="$(cat)"
 [ "$(printf '%s' "$entrada" | jq -r '.stop_hook_active // false' 2>/dev/null)" = "true" ] && exit 0
-cwd="$(norm "$(printf '%s' "$entrada" | jq -r '.cwd // empty' 2>/dev/null | tr -d '\r')")"
+cwd="$(printf '%s' "$entrada" | jq -r '.cwd // empty' 2>/dev/null)"
+cwd="${cwd%$'\r'}"
+# A barra invertida é separador só em caminho com letra de unidade; fora dele é parte do nome.
+case "$cwd" in
+  [A-Za-z]:*) cwd="$(norm "$cwd")" ;;
+  *) while [ "${#cwd}" -gt 1 ] && [ "${cwd%/}" != "$cwd" ]; do cwd="${cwd%/}"; done ;;
+esac
 [ -n "$cwd" ] || exit 0
 top="$(guard_raiz "$cwd")"
 [ -n "$top" ] || exit 0
 rf="$(guard_papel "$top")"
 
-# Alterados: status (sem ignorados) mais o que a branch feat/<X>-WP-NN já commitou desde feat/<X>.
-lista="$(git -C "$top" status --porcelain=v1 -z --untracked-files=all --no-renames 2>/dev/null | tr '\0' '\n' | cut -c4-)"
-br="$(git -C "$top" symbolic-ref --short -q HEAD 2>/dev/null || true)"
-case "$br" in
-  feat/*-WP-[0-9]*)
-    base="${br%-WP-*}"
-    if git -C "$top" rev-parse --verify -q "refs/heads/$base" >/dev/null; then
-      lista="$lista
-$(git -C "$top" diff --name-only --no-renames "$base...HEAD" 2>/dev/null)"
-    fi
-    ;;
-esac
+# alterados: status (sem ignorados) mais o que a branch feat/<X>-WP-NN já commitou desde feat/<X>,
+# um nome por registro terminado em NUL (nome com quebra de linha ou aspas chega inteiro).
+alterados() {
+  local r br base
+  git -C "$top" status --porcelain=v1 -z --untracked-files=all --no-renames 2>/dev/null |
+    while IFS= read -r -d '' r; do printf '%s\0' "${r:3}"; done
+  # Ref completa: uma tag de mesmo nome não torna a branch ambígua.
+  br="$(git -C "$top" symbolic-ref -q HEAD 2>/dev/null || true)"
+  case "$br" in
+    refs/heads/feat/*-WP-[0-9]*)
+      base="${br%-WP-*}"
+      git -C "$top" rev-parse --verify -q "$base" >/dev/null &&
+        git -C "$top" diff --name-only -z --no-renames "$base...HEAD" -- 2>/dev/null
+      ;;
+  esac
+  return 0
+}
 
 role="$(guard_role "$rf")"
 fora=""
 n=0
-while IFS= read -r rel; do
+while IFS= read -r -d '' rel; do
   case "$rel" in
     ''|.claude/*|__pycache__/*|*/__pycache__/*|.pytest_cache/*|*/.pytest_cache/*|.ruff_cache/*|*/.ruff_cache/*|*.pyc) continue ;;
   esac
@@ -42,9 +53,7 @@ while IFS= read -r rel; do
   esac
   n=$((n + 1))
   [ "$n" -le 20 ] && fora="${fora:+$fora, }$rel"
-done <<EOT
-$(printf '%s\n' "$lista" | sort -u)
-EOT
+done < <(alterados | sort -zu)
 [ "$n" -gt 0 ] || exit 0
 [ "$n" -gt 20 ] && fora="$fora e mais $((n - 20))"
 
