@@ -49,7 +49,7 @@ BEGIN {
     if (c == "\n" || index(";&|()", c) && !(c == "&" && d == ">")) { flush(); print "S"; dbl = 0; cp = 1; i++; if (c == "\n" && nh) corpos(); continue }
     if (c == "&" || (c == ">" || c == "<") && !dbl) {  # dentro de [[ ]], > e < são comparação
       if (c != "&" && inw && !bq && buf ~ /^[0-9]+$/) { buf = ""; inw = 0 } else flush()  # N> e N<
-      if (c == "&") i++
+      if (c == "&") i++; cp = 0
       d = substr(s, ++i, 1)
       if (c == "<" && d == "<" && substr(s, ++i, 1) == "<") { i++; print "I"; pend = 2; continue }
       if (c == "<" && d == "<") { tab = (substr(s, i, 1) == "-"); i += tab; pend = 3; continue }
@@ -119,7 +119,7 @@ comando() {
         if [ $o = 1 ]; then o=0; continue; fi
         case "$a" in -o|+o) o=1 ;; --*) ;; [-+]*) case "$a" in *s*) barra "$n lendo do stdin" ;; -*c*) c=1 ;; esac ;;
           *) [ $c = 0 ] || { a="${a//$M/}"; analisa "${a//$NLM/$NL}" $((niv + 1)); return 0; }
-             case "$(canon "${a//$M/}")" in /dev/*|/proc/*) barra "$n lendo do stdin" ;; esac; reinstala "$a"; return 0 ;;
+             case "$(guard_abs "$cwd" "${a//$M/}")" in */dev/*|*/proc/*) barra "$n lendo do stdin" ;; esac; reinstala "$a"; return 0 ;;
         esac
       done
       barra "$n lendo do stdin" ;;
@@ -138,7 +138,7 @@ verifica() {
   esac
   # Glob sem aspas vale o diretório dele: <dir>/* pela regra comum; diretório que contém o aceite barra.
   d="${a%%"$M"*}"; case "$d" in */*) d="${d%/*}" ;; *) d="" ;; esac
-  case "$lit" in *..*|*/.[*?[]*|.[*?[]*|*[{,].*|*.[,}]*) barra "glob que pode subir com ..: $lit" ;; /*) d="${d:-/}" ;; esac; d="$(guard_abs "$cwd" "${d:-.}")"
+  case "$lit" in *..*|*/.[*?[]*|.[*?[]*|*[{,].*|*.[{,}]*) barra "glob que pode subir com ..: $lit" ;; /*) d="${d:-/}" ;; esac; d="$(guard_abs "$cwd" "${d:-.}")"
   a="$(guard_campo "$rf" aceite)"; a="${a%%[*?[]*}"
   [ -n "$a" ] && case "$top/$a" in "${d%/}/"*) barra "$lit — tests/aceite é do Architect" ;; esac
   m="$(guard_alvo "$rf" "$top" "${d%/}/*")" || barra "$m"
