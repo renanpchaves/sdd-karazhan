@@ -10,7 +10,7 @@ Endurecimento: o papel sai do alcance do agente, a guarda de Bash fica pequena e
 4. `.git` protegido para todo papel; o `pre-commit` barra o worktree marcado em `<git-common-dir>/sdd-guardados` que perdeu o papel.
 5. A barreira é a conferência: guarda de Bash pequena (no máximo 150 linhas, compostos, invólucros, `bash -c`, shell lendo do stdin), `stop-guard.sh` no `Stop`/`SubagentStop` e `guardrails.md` reescrito com franqueza.
 6. `onFailure: block` nas duas guardas de `PreToolUse` e teto de 64 alvos por comando.
-7. Revisão e merge pelo SHA aprovado, registrado na nota, nunca pela branch.
+7. Na revisão, o Git Manager faz checkout da branch da WP no worktree do Reviewer e devolve o SHA em revisão, que vai na nota; aprovada, o UIUX Reviewer revisa e o merge entra pelo SHA aprovado, nunca pela branch.
 8. `dry-run` só quando o `run.sh` passa a flag (`tem_dry_run`, em `lib/common.sh`), no `wp-check.sh` e no `inventario.sh`.
 9. Reviewer novo por WP; a rodada 2 da mesma WP vai ao mesmo worker.
 10. Oráculo conferido pelo Reviewer, até 60 s por arquivo no Architect e teto de 120 s por arquivo no `wp-check.sh` (`SDD_ACEITE_TETO`); a etapa `testes` roda `tests/run.sh` quando existe.

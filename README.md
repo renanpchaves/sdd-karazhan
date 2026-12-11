@@ -116,7 +116,7 @@ Projeto novo: duas folhas. A primeira (Git Manager faz `git init`, Architect esc
 
 1. Um dono por path. Worktree por WP. As guardas barram o acidente; a barreira é a conferência do estado: `stop-guard.sh` no fim do turno, `pre-commit` no commit e `wp-check` antes do merge.
 2. Git é só do Git Manager. `pre-commit` rejeita arquivo fora dos paths da WP.
-3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover os worktrees do andar (`rev` e `ui`), deletar nó do canvas. Exceção já autorizada: depois do pouso de cada WP, o Git Manager dispensa o Builder dela e remove o worktree e a branch da WP sem perguntar, com as exceções de [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §7 (a caracterização espera a WP seguinte do módulo).
+3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover os worktrees do andar (`rev` e `ui`), deletar nó do canvas. Exceção já autorizada: depois do pouso de cada WP, o Git Manager dispensa o Builder dela e remove o worktree e a branch da WP sem perguntar, com as exceções de [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §7 (a caracterização espera a WP seguinte do módulo). Também sai sem pedir ok o worker do Reviewer (e o do UIUX Reviewer) de uma WP terminada, quando a WP seguinte recruta um novo, conforme [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6.
 4. Handoff é por arquivo. Chat não é contrato.
 5. Quem produz não aprova. Reviewer em Codex, em outro terminal, lendo diff.
 6. Teste de aceite é do Architect, em `tests/aceite/`, um arquivo por WP. Builder não toca. Hook, `pre-commit` e `wp-check` garantem.
@@ -124,7 +124,7 @@ Projeto novo: duas folhas. A primeira (Git Manager faz `git init`, Architect esc
 ## Ciclo que não gera retrabalho
 
 - Reviewer só reprova por correção ou requisito. Estilo vai em `observações` e não reprova.
-- No máximo duas rodadas de revisão por WP, para código e UI; a segunda confere só o que reprovou, e depois dela a decisão é sua. Regra em [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6.
+- No máximo duas rodadas de revisão por WP, para código e UI. Regra em [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6.
 - Mesmo erro em duas features: vira teste, linha no `mapa-padrao.md` ou no `CLAUDE.md` do repo. Registrado como `lição`.
 - Cada WP deixa a branch mergeável. 30 a 90 minutos. Maior que isso, divide.
 - Antes de cada revisão, o Git Manager integra a feature na branch da WP. Regressão das WPs prontas roda no Reviewer.
