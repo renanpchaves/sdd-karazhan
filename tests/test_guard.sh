@@ -14,9 +14,12 @@ echo "# x" >> pkg/envio.py; git add pkg/envio.py
 assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t    # fora dos paths
 assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "bloqueado: pkg/envio.py fora dos paths da WP-01" "mensagem fora dos paths"
 git reset -q pkg/envio.py; git checkout -q pkg/envio.py
-# hook compartilhado e sem .sdd-role: no-op
+# spec 005, D1: checkout marcado em sdd-guardados e sem papel barra; desmarcado, o hook é no-op
 rm "$(papel)"
 echo "# y" >> pkg/envio.py; git add pkg/envio.py
+assert_exit 1 env SDD_GIT_MANAGER=1 git commit -qm t
+assert_contains "$(SDD_GIT_MANAGER=1 git commit -qm t 2>&1 || true)" "guard-install.sh" "guardado sem papel barra"
+rm "$(git rev-parse --git-common-dir)/sdd-guardados"
 assert_exit 0 git commit -qm t
 bash "$SK/scripts/guard-install.sh" . bld WP-01 "pkg/coleta.py,deploy/**" >/dev/null
 
@@ -124,6 +127,17 @@ assert_exit 0 env SDD_GIT_MANAGER=1 git commit -qm t
 cd "$R3"
 echo "# m" >> pkg/envio.py; git add pkg/envio.py
 assert_exit 0 git commit -qm t   # sem .sdd-role no worktree principal: no-op
+# só o marcador real é protegido; arquivo comum chamado sdd-guardados segue a regra normal
+bash "$SK/scripts/guard-install.sh" "$TMP/wt" bld WP-01 "**" >/dev/null
+mkdir -p "$TMP/outro"
+jw() { jq -nc --arg t "$1" --arg c "$TMP/wt" --arg f "$2" '{tool_name:$t,cwd:$c,tool_input:{file_path:$f}}' | bash "$H"; }
+jbw() { jq -nc --arg c "$TMP/wt" --arg x "$1" '{tool_name:"Bash",cwd:$c,tool_input:{command:$x}}' | bash "$SK/hooks/bash-guard.sh"; }
+assert_exit 0 jw Write "$TMP/wt/sdd-guardados"
+assert_exit 0 jw Write "$TMP/outro/sdd-guardados"
+assert_exit 0 jbw "echo x > '$TMP/wt/sdd-guardados'"
+assert_exit 0 jbw "echo x > '$TMP/outro/sdd-guardados'"
+assert_exit 2 jw Write "$(git -C "$R3" rev-parse --path-format=absolute --git-common-dir)/sdd-guardados"
+assert_exit 2 jbw "echo x > '$(git -C "$R3" rev-parse --path-format=absolute --git-common-dir)/SDD-guardados'"
 
 # --- tests/aceite é oráculo do Architect: o Builder não toca, mesmo com paths=tests/** ---
 cd "$R"

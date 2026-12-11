@@ -9,15 +9,17 @@ git worktree add -q .worktrees/WP-01 -b feat/001-x-WP-01 feat/001-x
 git worktree add -q --detach .worktrees/rev feat/001-x
 git worktree add -q --detach .worktrees/ui feat/001-x
 EXC="$(git rev-parse --git-path info/exclude)"
+papel() { cat "$(git -C "$1" rev-parse --absolute-git-dir)/sdd-role"; }  # spec 005, D1: papel no diretório git
 
 # guard-install garante .worktrees/ no exclude comum, uma só vez
 assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/WP-01 bld WP-01 "pkg/coleta.py"
 assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/WP-01 bld WP-01 "pkg/coleta.py"
 assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/rev rev WP-01 ""
 assert_exit 0 bash "$SK/scripts/guard-install.sh" .worktrees/ui ui - ""
-assert_contains "$(cat .worktrees/ui/.sdd-role)" "role=ui" ".sdd-role ui"
+assert_contains "$(papel .worktrees/ui)" "role=ui" "papel ui"
+[ ! -e .worktrees/ui/.sdd-role ] || fail ".sdd-role na árvore do worktree"
 assert_eq 1 "$(grep -cxF '.worktrees/' "$EXC")" ".worktrees/ uma vez no exclude"
-assert_eq 1 "$(grep -cxF '.sdd-role' "$EXC")" ".sdd-role uma vez no exclude"
+assert_eq 0 "$(grep -cxF '.sdd-role' "$EXC")" ".sdd-role fora do exclude"
 
 # o worktree principal não vê .worktrees/
 assert_eq "" "$(git status --porcelain)" "status limpo no principal"
@@ -102,10 +104,16 @@ R2=$(fixture_repo padrao); cd "$R2"
 mkdir -p .worktrees/WP-02
 assert_exit 2 bash "$SK/scripts/guard-install.sh" .worktrees/WP-02 bld WP-02 "pkg/coleta.py"
 [ ! -e .sdd-role ] || fail "guard-install gravou .sdd-role no principal"
+[ ! -e .git/sdd-role ] || fail "guard-install gravou o papel no principal"
 
 # exclude sem \n final: a linha nova não cola na última
 R3=$(fixture_repo padrao); cd "$R3"
 E3="$(git rev-parse --git-path info/exclude)"; mkdir -p "$(dirname "$E3")"; printf '*.log' > "$E3"
 assert_exit 0 bash "$SK/scripts/guard-install.sh" . bld WP-01 "pkg/coleta.py"
 assert_eq 1 "$(grep -cxF '*.log' "$E3")" "padrão do usuário preservado"
-assert_eq 1 "$(grep -cxF '.sdd-role' "$E3")" ".sdd-role em linha própria"
+assert_eq 1 "$(grep -cxF '.worktrees/' "$E3")" ".worktrees/ em linha própria"
+
+# CDPATH definido não suja o caminho do marcador (o cd para .git imprimiria uma linha)
+R4=$(fixture_repo padrao)
+assert_exit 0 env CDPATH=. bash -o pipefail "$SK/scripts/guard-install.sh" "$R4" bld WP-01 "**"
+assert_eq 1 "$(grep -cxF "$(git -C "$R4" rev-parse --absolute-git-dir)" "$(git -C "$R4" rev-parse --path-format=absolute --git-common-dir)/sdd-guardados")" "marcador com CDPATH=."
