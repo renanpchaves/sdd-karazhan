@@ -182,7 +182,7 @@ awk -v codigo="$CODIGO" '
 done > "$TMPD/codigo" || true
 if [ -s "$TMPD/codigo" ]; then
   # Lotes do xargs preservam a ordem da lista; o prefixo ./ (ou o / do absoluto) impede que o awk
-  # leia "a=b.py" como atribuição. Erro de leitura não derruba o veredito: as duas linhas saem sempre.
+  # leia "a=b.py" como atribuição. Erro de leitura não derruba o veredito: as três linhas saem sempre.
   xargs -0 awk -v q="[\"'\`]" '
     function modulo(m) { sub(/^[ \t(]+/, "", m); sub(/[ \t).,;].*$/, "", m); if (m != "") mods[m] = 1 }
     function importa(l,   n, i, partes) {
