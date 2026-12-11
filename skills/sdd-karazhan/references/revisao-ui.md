@@ -9,14 +9,16 @@ O Orchestrator decide sobre fatos: roda `<SK>/scripts/toca-ui.sh` na raiz do rep
 ```
 toca-ui.sh [--spec <spec.md>] [--tasks <tasks.md>] [--base <branch>]
 ui: sim
-motivos: e-mail HTML (MIMEText "html" em envio.py) · ext .j2 · palavra "relatório" na spec
+motivos: e-mail HTML (envio.py) · ext .j2
+indícios: relatório · e-mail
 ```
 
-- A primeira linha é `ui: sim` ou `ui: não`; a segunda, os motivos (ou `motivos: nenhum`).
-- Basta um sinal para `ui: sim`: relatório ou e-mail HTML (o sinal mais forte), arquivo de front-end ou de tela, uma palavra de UI na spec ou no pedido, ou a seção `## UI` na spec.
+- A primeira linha é `ui: sim` ou `ui: não`; a segunda, os motivos (ou `motivos: nenhum`); a terceira, sempre, os indícios (ou `indícios: nenhum`).
+- Basta um sinal de fato para `ui: sim`: relatório ou e-mail HTML (o sinal mais forte), arquivo de front-end ou de tela, ou a seção `## UI` na spec.
+- Palavra de UI na spec é indício, não sinal: sai em `indícios:` e não muda o veredito.
 - Saída de CLI e de log não conta. TUI conta quando usa `textual`.
 - Mudança de backend conta quando a spec diz que a tela, o relatório ou o e-mail muda.
-- Dúvida (só uma palavra solta, sem arquivo de UI): o Orchestrator pergunta ao usuário uma vez, na folha.
+- Indício sem sinal dá `ui: não`: o Orchestrator não convoca o UIUX Reviewer, não pergunta e não registra desvio. Se a mudança muda uma tela, o relatório HTML ou o e-mail HTML, a spec ganha a seção `## UI`.
 - `ui: sim` convoca o UIUX Reviewer sempre, além do Reviewer de código. O Orchestrator não pode dispensá-lo; só o usuário, com uma linha em `decisoes.md` ("usuário dispensou o UIUX Reviewer: <motivo>").
 - Na folha, o papel entra na linha `Terminais:` com o motivo, e a folha continua com sete linhas. Prefixo `ui`; `ui` exige `bld`, como `rev`. O UIUX Reviewer não é área nem Builder: não muda o tamanho do time.
 

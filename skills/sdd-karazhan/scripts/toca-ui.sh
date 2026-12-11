@@ -2,13 +2,14 @@
 # toca-ui.sh [--spec <spec.md>] [--tasks <tasks.md>] [--base <branch>]
 # Gatilho do UIUX Reviewer (spec 004, D1): diz se a mudança toca UI/UX, sobre fatos do repo.
 # Linha 1: "ui: sim" ou "ui: não". Linha 2: "motivos: <m1> · <m2> ...", ou "motivos: nenhum".
+# Linha 3, sempre: "indícios: <p1> · <p2> ...", ou "indícios: nenhum" (palavras da spec; não decidem).
 # Arquivos examinados: primeiro token de cada linha "- " da seção "## Dentro" de --spec; os itens
 # de cada linha "- Possui:" de --tasks (separados por vírgula, fora de comentários HTML); git diff
 # --name-only <base>...HEAD com --base. Sem nenhuma das três, git ls-files. Glob (*) vale pelos
 # arquivos rastreados que casam. O nome conta mesmo que o arquivo não exista; o conteúdo dos
 # arquivos de código só é lido se ele existe.
 # Sinais, na ordem dos rótulos: e-mail HTML, relatório HTML, ext, caminho, arquivo de sistema,
-# Python de tela, palavra na spec, seção ## UI na spec. Motivo repetido sai uma vez.
+# Python de tela, seção ## UI na spec. Motivo repetido sai uma vez.
 # Exit 0 em sim e em não; 2 em argumento inválido (nada no stdout). Executar na raiz do repo.
 . "$(dirname "$0")/../lib/common.sh"
 . "$ROOT/lib/tasks.sh"
@@ -130,6 +131,7 @@ while IFS= read -r it; do
 done < "$TMPD/itens"
 awk 'NF && !visto[$0]++' "$TMPD/arquivos" > "$TMPD/unicos"
 
+: > "$TMPD/indicios"
 # Motivos: "<grupo>\t<rótulo>", ordenados pelo grupo no fim.
 M="$TMPD/motivos"
 : > "$M"
@@ -219,7 +221,7 @@ if [ -s "$TMPD/codigo" ]; then
   ' < "$TMPD/codigo" >> "$M" || true
 fi
 
-# Grupos 7 e 8, pelo texto da spec. Palavras sem diferenciar maiúsculas e acento, palavra inteira.
+# Grupos 7 (indícios, fora do veredito) e 8, pelo texto da spec. Palavras sem diferenciar maiúsculas e acento, palavra inteira.
 if [ -n "$spec" ]; then
   # Acentos por sequência de bytes (UTF-8), sem depender do locale.
   LC_ALL=C sed \
@@ -232,7 +234,7 @@ if [ -n "$spec" ]; then
   while IFS='|' read -r norm exib; do
     [ -n "$norm" ] || continue
     if LC_ALL=C grep -qE "(^|[^a-z0-9_])${norm}([^a-z0-9_]|$)" "$TMPD/spec"; then
-      printf '7\tpalavra "%s" na spec\n' "$exib" >> "$M"
+      printf '%s\n' "$exib" >> "$TMPD/indicios"
     fi
   done <<'EOF'
 tela|tela
@@ -286,3 +288,5 @@ else
   echo "ui: não"
   echo "motivos: nenhum"
 fi
+indicios="$(awk 'NR > 1 { printf " · " } { printf "%s", $0 }' "$TMPD/indicios")"
+echo "indícios: ${indicios:-nenhum}"

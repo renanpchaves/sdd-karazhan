@@ -1,5 +1,5 @@
 . "$(dirname "$0")/lib.sh"; S=$PWD/skills/sdd-karazhan/scripts/toca-ui.sh
-# toca-ui.sh (spec 004, D1): ui: sim|não, motivos na ordem dos grupos, fontes e saídas de erro.
+# toca-ui.sh (spec 004, D1; 006): ui: sim|não, motivos na ordem dos grupos, indícios, fontes e saídas de erro.
 R=$(fixture_repo padrao); cd "$R"
 # --help e argumentos inválidos: 2 sem stdout
 assert_contains "$(bash $S --help)" "uso:" "--help"
@@ -15,7 +15,8 @@ inval --spec ""; inval --tasks ""; inval --base ""; inval --spec "" --tasks "$TM
 inval --spec --tasks "$TMP/t0.md"; inval --tasks --base main
 # sem opção: repo só Python sem tela dá não
 assert_eq "ui: não
-motivos: nenhum" "$(bash $S)" "repo só Python"
+motivos: nenhum
+indícios: nenhum" "$(bash $S)" "repo só Python"
 # e-mail HTML e relatório HTML pelo conteúdo, só de Python que existe
 printf 'from email.mime.text import MIMEText\nm = MIMEText(c, "html")\n' > pkg/envio.py
 printf 'from email.mime.text import MIMEText\nm = MIMEText(c, "plain")\n' > pkg/texto.py
@@ -35,7 +36,8 @@ cat > "$TMP/tasks.md" <<'EOF'
 EOF
 out=$(bash $S --tasks "$TMP/tasks.md")
 assert_eq "ui: sim
-motivos: e-mail HTML (pkg/envio.py) · relatório HTML (pkg/relatorio.py) · relatório HTML (pkg/jinja.py) · ext .tsx · Python de tela (streamlit)" "$out" "ordem dos grupos e motivo único"
+motivos: e-mail HTML (pkg/envio.py) · relatório HTML (pkg/relatorio.py) · relatório HTML (pkg/jinja.py) · ext .tsx · Python de tela (streamlit)
+indícios: nenhum" "$out" "ordem dos grupos e motivo único"
 case "$out" in *texto.py*|*comentado*|*dash*) fail "sinal indevido: $out" ;; esac
 # só texto puro: não
 printf -- '- Possui: pkg/texto.py\n' > "$TMP/t2.md"
@@ -51,13 +53,19 @@ rm package.json
 mkdir -p web; printf 'a {}\n' > web/a.scss; git add web/a.scss; git commit -qm scss
 printf -- '- Possui: web/**, outro/*.vue\n' > "$TMP/t4.md"
 assert_eq "motivos: ext .scss" "$(bash $S --tasks "$TMP/t4.md" | sed -n 2p)" "glob"
-# spec: Dentro, palavra sem acento e maiúsculas, seção ## UI
+# spec: Dentro, palavra sem acento e maiúsculas (indício, não motivo), seção ## UI
 printf '# Spec\n\n## Objetivo\n\nMudar o RELATORIO mensal.\n\n## Dentro\n\n- `pkg/cli.py`: entrada\n- pkg/estilos.LESS\n\n## Fora\n\n- web/x.vue\n' > "$TMP/spec.md"
-assert_eq 'motivos: ext .less · palavra "relatório" na spec' "$(bash $S --spec "$TMP/spec.md" | sed -n 2p)" "spec"
+out=$(bash $S --spec "$TMP/spec.md")
+assert_eq 'motivos: ext .less' "$(echo "$out" | sed -n 2p)" "spec"
+assert_eq 'indícios: relatório' "$(echo "$out" | sed -n 3p)" "palavra vira indício"
 printf '\n## UI\n\n- nada\n' >> "$TMP/spec.md"
 assert_contains "$(bash $S --spec "$TMP/spec.md")" "seção ## UI na spec" "## UI"
 printf '# Spec\n\n## Dentro\n\n- pkg/cli.py\n\nConstruir a Fortela sem uix.\n' > "$TMP/s2.md"
-assert_contains "$(bash $S --spec "$TMP/s2.md")" "ui: não" "palavra inteira"
+assert_eq "indícios: nenhum" "$(bash $S --spec "$TMP/s2.md" | sed -n 3p)" "palavra inteira"
+printf '# Spec\n\nMudar o botão e a tela.\n\n## Dentro\n\n- pkg/cli.py\n' > "$TMP/s3.md"
+assert_eq "ui: não
+motivos: nenhum
+indícios: tela · botão" "$(bash $S --spec "$TMP/s3.md")" "só palavra dá não"
 # --base lê só o diff
 git switch -qc feat/x; printf 'X = 1\n' > pkg/novo.py; git add pkg/novo.py; git commit -qm py
 assert_contains "$(bash $S --base main)" "ui: não" "diff só Python (web/a.scss fora do diff)"
@@ -129,7 +137,8 @@ done
 printf 'from email.mime.text import MIMEText\nm = MIMEText(body, "html")\n' > pkg/sender.py
 printf -- '- Possui: %s/pkg/sender.py, %s/pkg/sender.py\n' "$R" "$(cd "$R" && pwd -P)" > "$TMP/r32.md"
 assert_eq "ui: sim
-motivos: e-mail HTML (pkg/sender.py)" "$(bash $S --tasks "$TMP/r32.md")" "absoluto dentro do repo"
+motivos: e-mail HTML (pkg/sender.py)
+indícios: nenhum" "$(bash $S --tasks "$TMP/r32.md")" "absoluto dentro do repo"
 mkdir -p "$TMP/fora"; printf 'x = "text/html"\n' > "$TMP/fora/x.js"
 printf -- '- Possui: %s/fora/x.js\n' "$TMP" > "$TMP/r32b.md"
 assert_contains "$(bash $S --tasks "$TMP/r32b.md")" "e-mail HTML ($TMP/fora/x.js)" "absoluto fora do repo"
