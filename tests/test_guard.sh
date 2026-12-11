@@ -127,6 +127,17 @@ assert_exit 0 env SDD_GIT_MANAGER=1 git commit -qm t
 cd "$R3"
 echo "# m" >> pkg/envio.py; git add pkg/envio.py
 assert_exit 0 git commit -qm t   # sem .sdd-role no worktree principal: no-op
+# só o marcador real é protegido; arquivo comum chamado sdd-guardados segue a regra normal
+bash "$SK/scripts/guard-install.sh" "$TMP/wt" bld WP-01 "**" >/dev/null
+mkdir -p "$TMP/outro"
+jw() { jq -nc --arg t "$1" --arg c "$TMP/wt" --arg f "$2" '{tool_name:$t,cwd:$c,tool_input:{file_path:$f}}' | bash "$H"; }
+jbw() { jq -nc --arg c "$TMP/wt" --arg x "$1" '{tool_name:"Bash",cwd:$c,tool_input:{command:$x}}' | bash "$SK/hooks/bash-guard.sh"; }
+assert_exit 0 jw Write "$TMP/wt/sdd-guardados"
+assert_exit 0 jw Write "$TMP/outro/sdd-guardados"
+assert_exit 0 jbw "echo x > '$TMP/wt/sdd-guardados'"
+assert_exit 0 jbw "echo x > '$TMP/outro/sdd-guardados'"
+assert_exit 2 jw Write "$(git -C "$R3" rev-parse --path-format=absolute --git-common-dir)/sdd-guardados"
+assert_exit 2 jbw "echo x > '$(git -C "$R3" rev-parse --path-format=absolute --git-common-dir)/SDD-guardados'"
 
 # --- tests/aceite é oráculo do Architect: o Builder não toca, mesmo com paths=tests/** ---
 cd "$R"

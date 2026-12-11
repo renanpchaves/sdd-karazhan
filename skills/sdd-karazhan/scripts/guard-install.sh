@@ -61,7 +61,7 @@ add_line() {
   echo "$1" >> "$2"
 }
 add_line '.worktrees/' "$exclude"
-comum="$(cd "$worktree" && cd "$(git rev-parse --git-common-dir)" && pwd)"
+comum="$(git -C "$worktree" rev-parse --path-format=absolute --git-common-dir)"
 add_line "$gitdir" "$comum/sdd-guardados"
 
 echo "guarda instalada: $role $wp em $worktree"

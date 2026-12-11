@@ -112,3 +112,8 @@ E3="$(git rev-parse --git-path info/exclude)"; mkdir -p "$(dirname "$E3")"; prin
 assert_exit 0 bash "$SK/scripts/guard-install.sh" . bld WP-01 "pkg/coleta.py"
 assert_eq 1 "$(grep -cxF '*.log' "$E3")" "padrão do usuário preservado"
 assert_eq 1 "$(grep -cxF '.worktrees/' "$E3")" ".worktrees/ em linha própria"
+
+# CDPATH definido não suja o caminho do marcador (o cd para .git imprimiria uma linha)
+R4=$(fixture_repo padrao)
+assert_exit 0 env CDPATH=. bash -o pipefail "$SK/scripts/guard-install.sh" "$R4" bld WP-01 "**"
+assert_eq 1 "$(grep -cxF "$(git -C "$R4" rev-parse --absolute-git-dir)" "$(git -C "$R4" rev-parse --path-format=absolute --git-common-dir)/sdd-guardados")" "marcador com CDPATH=."
