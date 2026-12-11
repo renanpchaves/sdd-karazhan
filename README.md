@@ -90,7 +90,7 @@ Arquivos que precisam mudar juntos contam como uma área só, mesmo em módulos 
 
 Terminal quer dizer worker no Orca e aba no Maestri. Reviewer: sempre um, em Codex. Pequena = 2 terminais executores (Builder + Reviewer) mais o seu. Quem orquestra não implementa. Quem implementa não revisa.
 
-**UIUX Reviewer.** O `toca-ui.sh` diz se a mudança toca UI (`ui: sim` ou `ui: não`, com os motivos), olhando os arquivos da spec, do `tasks.md` ou do diff e as palavras da spec. E-mail e relatório HTML são o sinal mais forte: num `.py`, basta uma chamada de montagem de e-mail e um marcador de HTML no mesmo arquivo. Com `ui: sim`, o UIUX Reviewer entra sempre, e só você o dispensa. Ele dá conselho na spec, revisa cada WP de UI depois do Reviewer de código (a WP só fica `aprovado` com os dois `ok`) e confere a consistência no pouso do andar. Roda no worktree `ui` (`<repo>-NNN-slug-ui` no Orca), só de leitura. Rodadas: [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6. Detalhe em [`references/revisao-ui.md`](skills/sdd-karazhan/references/revisao-ui.md) e critérios em [`references/principios-ui.md`](skills/sdd-karazhan/references/principios-ui.md).
+**UIUX Reviewer.** O `toca-ui.sh` diz se a mudança toca UI (`ui: sim` ou `ui: não`, com os motivos), olhando os arquivos da spec, do `tasks.md` ou do diff e a seção `## UI` da spec. As palavras de UI na spec saem à parte, em `indícios:`, e não decidem. E-mail e relatório HTML são o sinal mais forte: num `.py`, basta uma chamada de montagem de e-mail e um marcador de HTML no mesmo arquivo. Com `ui: sim`, o UIUX Reviewer entra sempre, e só você o dispensa. Ele dá conselho na spec, revisa cada WP de UI depois do Reviewer de código (a WP só fica `aprovado` com os dois `ok`) e confere a consistência no pouso do andar. Roda no worktree `ui` (`<repo>-NNN-slug-ui` no Orca), só de leitura. Rodadas: [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6. Detalhe em [`references/revisao-ui.md`](skills/sdd-karazhan/references/revisao-ui.md) e critérios em [`references/principios-ui.md`](skills/sdd-karazhan/references/principios-ui.md).
 
 **Nível = o contrato.**
 
@@ -149,7 +149,7 @@ Por que assim: [`docs/pesquisa/2026-10-24-praticas-agentes.md`](docs/pesquisa/20
 | `donos.sh 003-slug` | Arquivo no escopo sem dono? Lista. |
 | `wp-check.sh WP-03` | Lint, pytest, `aceite` (oráculo da WP), `--dry-run` real, diff restrito aos paths, arquivo fora do path, `aceite-intacto`. `--regressao` soma o aceite das WPs prontas; `--tudo`, o `tests/aceite/` inteiro. |
 | `painel.sh 003-slug` | Gera o painel do `tasks.md`. Com `--publicar` no Orca, grava `.claude/specs/painel.md` e põe `003-slug: X/Y pronto` no card do worktree. |
-| `toca-ui.sh --spec s --tasks t` | Diz se a mudança toca UI: `ui: sim` ou `ui: não` e os motivos. Sem opção, olha os arquivos rastreados. |
+| `toca-ui.sh --spec s --tasks t` | Diz se a mudança toca UI: `ui: sim` ou `ui: não`, os motivos e os indícios (palavras da spec, que não decidem). Sem opção, olha os arquivos rastreados. |
 | `guard-install.sh` | Grava o papel em `<git-dir>/sdd-role`, fora da árvore, marca o worktree em `sdd-guardados` e instala o `pre-commit`. |
 
 ## Onde roda

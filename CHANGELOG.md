@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — 2026-12-11
+
+Palavra na spec deixa de decidir o gatilho de UI.
+
+1. `toca-ui.sh`: o veredito (`ui: sim|não`) sai só dos sinais de fato (e-mail e relatório HTML, extensão, caminho, arquivo de sistema, Python de tela) e da seção `## UI` na spec. A linha `motivos:` não traz mais `palavra "<p>" na spec`.
+2. As palavras da lista achadas na spec saem numa terceira linha, sempre: `indícios: <p1> · <p2>` ou `indícios: nenhum`. Indício sem sinal dá `ui: não`; o Orchestrator não convoca o UIUX Reviewer, não pergunta e não registra desvio. Mudança de tela, relatório HTML ou e-mail HTML sem arquivo de UI se declara com a seção `## UI`.
+3. `references/revisao-ui.md` e `README.md` dizem que palavra é indício e não decide.
+
 ## 0.4.0 — 2026-12-11
 
 Endurecimento: o papel sai do alcance do agente, a guarda de Bash fica pequena e contra acidente, e a barreira passa a ser a conferência do estado depois do fato. Uma regra só para as rodadas de revisão.
