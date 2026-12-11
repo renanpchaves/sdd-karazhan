@@ -2,6 +2,7 @@
 
   toca-ui.sh [--spec <spec.md>] [--tasks <tasks.md>] [--base <branch>]
 Roda na raiz do repo. Linha 1: `ui: sim|não`; linha 2: `motivos: ...` (`motivos: nenhum` no não).
+Linha 3 (006-gatilho-ui): `indícios: ...`; palavra na spec é indício, não motivo.
 Sai 0 nos dois casos, 2 em argumento inválido (sem stdout). Arquivos: `## Dentro` da spec, `Possui:`
 do tasks.md e `git diff --name-only <base>...HEAD`; sem opção, `git ls-files`.
 Repos de fixture em tmp; ambiente isolado de orca_falso.py (nenhum orca, maestri ou codex real).
@@ -156,11 +157,11 @@ def test_repo_so_python_sem_tela_da_nao(amb):
     nao(toca(amb, "--spec", str(spec(amb)), "--tasks", str(tasks(amb, ["pkg/sync.py"]))))
 
 
+# E1 da 006-gatilho-ui: palavra sozinha não decide mais (vira indício, linha 3).
 @pytest.mark.parametrize("palavra", PALAVRAS)
-def test_palavra_na_spec_da_sim(amb, palavra):
+def test_palavra_na_spec_sozinha_da_nao(amb, palavra):
     s = spec(amb, extra=f"\n## Nota\n\nO pedido cita {palavra} uma vez.\n")
-    l2 = sim(toca(amb, "--spec", str(s)))
-    assert "palavra" in l2, l2
+    nao(toca(amb, "--spec", str(s)))
 
 
 def test_secao_ui_na_spec_da_sim(amb):
