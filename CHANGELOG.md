@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.4.0 — 2026-12-11
+
+Endurecimento: o papel sai do alcance do agente, a guarda de Bash fica pequena e contra acidente, e a barreira passa a ser a conferência do estado depois do fato. Uma regra só para as rodadas de revisão.
+
+1. Papel em `<git-dir>/sdd-role`, fora da árvore: `git clean -fdx` não o alcança. Os hooks acham o papel subindo os diretórios, sem chamar o `git`; o `.sdd-role` antigo ainda é lido.
+2. A guarda de Bash barra `--no-verify`, `git commit -n`, `hookspath` e `git clean -x`/`-X`, para todo papel.
+3. `guard-install.sh` e `worktree.sh` barrados como programa, script de shell ou `source`.
+4. `.git` protegido para todo papel; o `pre-commit` barra o worktree marcado em `<git-common-dir>/sdd-guardados` que perdeu o papel.
+5. A barreira é a conferência: guarda de Bash pequena (no máximo 150 linhas, compostos, invólucros, `bash -c`, shell lendo do stdin), `stop-guard.sh` no `Stop`/`SubagentStop` e `guardrails.md` reescrito com franqueza.
+6. `onFailure: block` nas duas guardas de `PreToolUse` e teto de 64 alvos por comando.
+7. Revisão e merge pelo SHA aprovado, registrado na nota, nunca pela branch.
+8. `dry-run` só quando o `run.sh` passa a flag (`tem_dry_run`, em `lib/common.sh`), no `wp-check.sh` e no `inventario.sh`.
+9. Reviewer novo por WP; a rodada 2 da mesma WP vai ao mesmo worker.
+10. Oráculo conferido pelo Reviewer, até 60 s por arquivo no Architect e teto de 120 s por arquivo no `wp-check.sh` (`SDD_ACEITE_TETO`); a etapa `testes` roda `tests/run.sh` quando existe.
+11. `nota.sh` com `--sha`, `--rodada`, `--defeitos` e `--desde`.
+12. A seção da WP na nota termina na próxima linha `## `, qualquer que seja.
+13. A rodada 2 confere só os defeitos da rodada 1, com o `wp-check.sh --regressao` inteiro.
+14. Saem os tetos de palavras dos roles e da `SKILL.md` e o "Builder novo"; o `git-manager.md` e o `orchestrator.md` citam os caminhos completos.
+15. `inventario.sh`: spec com lane `aprovado…` ou `pronto…` conta como pronta.
+16. `inventario.sh`: `repo: novo` só sem git ou sem arquivo rastreado; `testes: sim` também com `scripts.test` no `package.json`.
+17. Um parser do `## Dentro` (`dentro_itens`, em `lib/tasks.sh`) para o `donos.sh` e o `toca-ui.sh`; `tests/aceite/` não conta como órfão.
+18. Prosa do Maestri em `references/maestri.md`, fora do caminho do Orca; `codex:` do inventário olha o PATH nos modos `orca` e `subagente`.
+19. Uma regra de alvo em `lib/guard.sh` para o `path-guard.sh` e o `bash-guard.sh`: temporário e caminho ignorado pelo git ficam livres.
+
+**Limites conhecidos**
+- A guarda de Bash é contra acidente, não é fronteira; a barreira é a conferência (`wp-check.sh`, `pre-commit`, `stop-guard.sh`). Ela não pega: glob que alcança nome protegido por prefixo (`rm pkg/.gi*`), `source -- <script>`, `bash -O <opção> -c`, `sed -i` com sufixo separado e operando depois de `--` no `sed`, opção global de `git` com valor antes do subcomando e operando depois de `--` em `git commit` e `git clean`, fallback sem `lib/` dentro de git aninhado, e `cp -- --target-directory=…`.
+- Dentro de `[[ … ]]` depois de `&&` ou `||`, e em `time [[ … ]]`, `>` e `<` ainda contam como redirecionamento: `[[ a && c > d ]]` é barrado por engano.
+- Um redirecionamento colado em `]]` (por exemplo `[[ a ]]>f`) passa sem checagem.
+- O arquivo do papel (`<git-dir>/sdd-role`) e o marcador (`<git-common-dir>/sdd-guardados`) são protegidos pelo caminho exato: apagar ou mover uma pasta acima deles, ou chegar por alias do sistema de arquivos, não é barrado pela guarda. Se o papel sumir e o marcador ficar, o `pre-commit` barra o commit.
+
+**Migração**
+- Rode `guard-install.sh` de novo em cada worktree aberto: ele grava o papel em `<git-dir>/sdd-role`, marca o worktree em `sdd-guardados` e apaga o `.sdd-role`. Até lá o worktree segue guardado pelo `.sdd-role`, mas exposto ao `git clean -fdx`.
+- O `onFailure: block` exige Claude Code 2.1.295 ou mais novo.
+
 ## 0.3.0 — 2026-12-09
 
 Papel novo: o **UIUX Reviewer**, obrigatório quando a mudança toca UI/UX, inclusive relatório e e-mail HTML. Ele revisa o que o usuário vê; o Reviewer de código continua revisando correção e requisito.
