@@ -22,15 +22,7 @@ tasks="$dir/tasks.md"
 [ -f "$spec" ] || die "spec não encontrado: $spec"
 [ -f "$tasks" ] || die "tasks não encontrado: $tasks"
 
-# Seção "## Dentro": itens "- path" até o próximo "## ", sem comentários HTML.
-dentro="$(tasks_sem_comentarios "$spec" | awk '
-  /^## / { em = ($0 ~ /^## Dentro[ \t]*$/); next }
-  em && /^- / {
-    v = substr($0, 3)
-    gsub(/^[ \t`]+|[ \t`]+$/, "", v)
-    if (v != "") print v
-  }')"
-
+dentro="$(dentro_itens "$spec")"
 [ -n "$dentro" ] || die "spec sem itens em ## Dentro: $spec"
 
 # WPs e seus globs (arrays paralelos; bash 3.2).
@@ -49,25 +41,18 @@ EOT
 # Candidatos: arquivos versionados que casam com cada entrada de Dentro. Entrada sem
 # metacaractere que não existe no git é arquivo planejado (entra na checagem e aparece
 # como órfão se nenhuma WP o possuir); com metacaractere e sem casamento, só avisa.
+# Entrada em tests/aceite/ é do Architect, não de WP: não conta.
 todos="$(git -c core.quotepath=off ls-files)"
 cand=""
 while IFS= read -r e; do
-  [ -n "$e" ] || continue
   e="${e#./}"
   e="${e#/}"
-  case "$e" in */) e="$e**" ;; esac
-  achou=0
-  while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    if glob_match "$e" "$f"; then
-      cand="$cand$f
+  case "$e" in ''|tests/aceite/*) continue ;; */) e="$e**" ;; esac
+  achou="$(printf '%s\n' "$todos" | grep -E -- "$(glob_re "$e")" || true)"
+  if [ -n "$achou" ]; then
+    cand="$cand$achou
 "
-      achou=1
-    fi
-  done <<EOT
-$todos
-EOT
-  if [ "$achou" -eq 0 ]; then
+  else
     case "$e" in
       *[*?]*) echo "aviso: nenhum arquivo casa $e" >&2 ;;
       *) cand="$cand$e

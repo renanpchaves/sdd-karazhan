@@ -7,7 +7,8 @@
 # aceite roda tests/aceite/test_wp<NN>_*.py da WP (sem nenhum test_wp*, tests/aceite inteiro);
 # --regressao soma os das WPs pronto, já integradas (Reviewer, após o merge de integração);
 # --tudo força o inteiro (pouso).
-# ruff e pytest vêm do .venv do repo, se existir; senão do PATH.
+# ruff e pytest vêm do .venv do repo, se existir; senão do PATH. Com tests/run.sh, a etapa testes roda ele.
+# aceite tem teto de $SDD_ACEITE_TETO s (padrão 120) por arquivo; dry-run só se o run.sh passa a flag (tem_dry_run).
 # Cada etapa imprime "== <etapa>", a saída (últimas 30 linhas) e "<etapa>: ok|falha|ausente";
 # o rodapé "== resumo" repete uma linha por etapa.
 # Exit 0 se nenhuma etapa falhou e nada está fora dos paths, 1 caso contrário,
@@ -139,6 +140,27 @@ roda() {
   saida="$("$@" 2>&1)" || rc=$?
 }
 
+# com_teto <s> <cmd...>: roda pelo timeout ou gtimeout com SIGKILL (teste que ignora TERM não passa do prazo);
+# estourou = 1 se o prazo cortou (exit 124 ou 137 depois de <s> s; antes, é SIGKILL de outra origem).
+# Sem nenhum dos dois, sem limite e $cab ganha " (sem timeout)".
+com_teto() {
+  local s="$1" to="" t0=$SECONDS
+  shift
+  estourou=0
+  if command -v timeout >/dev/null 2>&1; then
+    to=timeout
+  elif command -v gtimeout >/dev/null 2>&1; then
+    to=gtimeout
+  fi
+  if [ -n "$to" ]; then
+    roda "$to" -s KILL "$s" "$@"
+    case "$rc" in 124|137) [ $((SECONDS - t0)) -lt "$s" ] || estourou=1 ;; esac
+  else
+    roda "$@"
+    cab="$cab (sem timeout)"
+  fi
+}
+
 # ferramenta <nome>: a do .venv do repo, se existir; senão a do PATH; vazio se nenhuma.
 ferramenta() {
   if [ -x ".venv/bin/$1" ]; then
@@ -161,7 +183,10 @@ else
 fi
 
 # testes
-if [ -d tests ] && [ -n "$pytest_bin" ]; then
+if [ -f tests/run.sh ]; then
+  roda bash tests/run.sh
+  etapa testes "$([ "$rc" -eq 0 ] && echo ok || echo falha)" "$saida"
+elif [ -d tests ] && [ -n "$pytest_bin" ]; then
   # tests/aceite tem etapa própria, filtrada por WP.
   roda "$pytest_bin" -q --ignore=tests/aceite
   # exit 5 = nenhum teste coletado: não há evidência, não é falha.
@@ -232,12 +257,25 @@ EOT
       cab=" ($wp${regressao:+; regressão: $regressao})"
     fi
   fi
+  # Teto total = teto por arquivo × arquivos que a etapa roda (no modo diretório, os test_*.py e *_test.py dele).
+  teto="${SDD_ACEITE_TETO:-120}"
+  case "$teto" in *[!0-9]*) teto=0 ;; *) teto=$((10#$teto)) ;; esac
+  narq=${#alvo[@]}
+  if [ "${alvo[0]:-}" = tests/aceite ]; then
+    narq=$(find tests/aceite -type f \( -name 'test_*.py' -o -name '*_test.py' \) | wc -l | tr -d ' ')
+    [ "$narq" -gt 0 ] || narq=1
+  fi
   if [ "${#alvo[@]}" -eq 0 ]; then
     etapa aceite falha "sem arquivo da WP (tests/aceite/test_wp${wp#[Ww][Pp]-}_*.py)"
+  elif [ "$teto" -le 0 ]; then
+    etapa aceite falha "SDD_ACEITE_TETO inválido: $SDD_ACEITE_TETO (esperado inteiro positivo, em segundos)" "$cab"
   else
-    roda "$pytest_bin" "${alvo[@]}" -rsx -p no:cacheprovider
+    teto=$((teto * narq))
+    com_teto "$teto" "$pytest_bin" "${alvo[@]}" -rsx -p no:cacheprovider
     st=ok
     [ "$rc" -eq 0 ] || st=falha
+    if [ "$estourou" -eq 1 ]; then saida="$saida
+teto de $teto s estourado"; fi
     if printf '%s\n' "$saida" | grep -Eq '^(SKIPPED|XFAIL)( |\[)'; then st=falha; fi
     etapa aceite "$st" "$saida" "$cab"
   fi
@@ -248,17 +286,9 @@ else
 fi
 
 # dry-run
-if [ -f run.sh ] && grep -rq -- '--dry-run' run.sh *.py */*.py 2>/dev/null; then
-  # timeout (GNU), gtimeout (coreutils no macOS) ou sem limite, avisado no cabeçalho.
+if tem_dry_run; then
   cab=""
-  if command -v timeout >/dev/null 2>&1; then
-    roda timeout 120 ./run.sh --dry-run
-  elif command -v gtimeout >/dev/null 2>&1; then
-    roda gtimeout 120 ./run.sh --dry-run
-  else
-    roda ./run.sh --dry-run
-    cab=" (sem timeout)"
-  fi
+  com_teto 120 ./run.sh --dry-run
   etapa dry-run "$([ "$rc" -eq 0 ] && echo ok || echo falha)" "${saida:+$saida
 }exit=$rc" "$cab"
 else

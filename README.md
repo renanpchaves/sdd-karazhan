@@ -90,7 +90,7 @@ Arquivos que precisam mudar juntos contam como uma área só, mesmo em módulos 
 
 Terminal quer dizer worker no Orca e aba no Maestri. Reviewer: sempre um, em Codex. Pequena = 2 terminais executores (Builder + Reviewer) mais o seu. Quem orquestra não implementa. Quem implementa não revisa.
 
-**UIUX Reviewer.** O `toca-ui.sh` diz se a mudança toca UI (`ui: sim` ou `ui: não`, com os motivos), olhando os arquivos da spec, do `tasks.md` ou do diff e as palavras da spec. E-mail e relatório HTML são o sinal mais forte: num `.py`, basta uma chamada de montagem de e-mail e um marcador de HTML no mesmo arquivo. Com `ui: sim`, o UIUX Reviewer entra sempre, e só você o dispensa. Ele dá conselho na spec, revisa cada WP de UI depois do Reviewer de código (a WP só fica `aprovado` com os dois `ok`) e confere a consistência no pouso do andar. Roda no worktree `ui` (`<repo>-NNN-slug-ui` no Orca), só de leitura. Na nova rodada confere só o que reprovou; depois de duas rodadas sem resolver, a decisão volta para você. Detalhe em [`references/revisao-ui.md`](skills/sdd-karazhan/references/revisao-ui.md) e critérios em [`references/principios-ui.md`](skills/sdd-karazhan/references/principios-ui.md).
+**UIUX Reviewer.** O `toca-ui.sh` diz se a mudança toca UI (`ui: sim` ou `ui: não`, com os motivos), olhando os arquivos da spec, do `tasks.md` ou do diff e as palavras da spec. E-mail e relatório HTML são o sinal mais forte: num `.py`, basta uma chamada de montagem de e-mail e um marcador de HTML no mesmo arquivo. Com `ui: sim`, o UIUX Reviewer entra sempre, e só você o dispensa. Ele dá conselho na spec, revisa cada WP de UI depois do Reviewer de código (a WP só fica `aprovado` com os dois `ok`) e confere a consistência no pouso do andar. Roda no worktree `ui` (`<repo>-NNN-slug-ui` no Orca), só de leitura. Rodadas: [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6. Detalhe em [`references/revisao-ui.md`](skills/sdd-karazhan/references/revisao-ui.md) e critérios em [`references/principios-ui.md`](skills/sdd-karazhan/references/principios-ui.md).
 
 **Nível = o contrato.**
 
@@ -114,9 +114,9 @@ Projeto novo: duas folhas. A primeira (Git Manager faz `git init`, Architect esc
 
 ## Regras que não se negociam
 
-1. Um dono por path. Worktree por WP. Hook bloqueia o resto.
+1. Um dono por path. Worktree por WP. As guardas barram o acidente; a barreira é a conferência do estado: `stop-guard.sh` no fim do turno, `pre-commit` no commit e `wp-check` antes do merge.
 2. Git é só do Git Manager. `pre-commit` rejeita arquivo fora dos paths da WP.
-3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover os worktrees do andar (`rev` e `ui`), deletar nó do canvas. Exceção já autorizada: depois do pouso de cada WP, o Git Manager dispensa o Builder dela e remove o worktree e a branch da WP sem perguntar, com as exceções de [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §7 (a caracterização espera a WP seguinte do módulo).
+3. Nada destrutivo ou externo sem você dizer sim. Merge, deploy, PR, dispensar worker, remover os worktrees do andar (`rev` e `ui`), deletar nó do canvas. Exceção já autorizada: depois do pouso de cada WP, o Git Manager dispensa o Builder dela e remove o worktree e a branch da WP sem perguntar, com as exceções de [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §7 (a caracterização espera a WP seguinte do módulo). Também sai sem pedir ok o worker do Reviewer (e o do UIUX Reviewer) de uma WP terminada, quando a WP seguinte recruta um novo, conforme [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6.
 4. Handoff é por arquivo. Chat não é contrato.
 5. Quem produz não aprova. Reviewer em Codex, em outro terminal, lendo diff.
 6. Teste de aceite é do Architect, em `tests/aceite/`, um arquivo por WP. Builder não toca. Hook, `pre-commit` e `wp-check` garantem.
@@ -124,7 +124,7 @@ Projeto novo: duas folhas. A primeira (Git Manager faz `git init`, Architect esc
 ## Ciclo que não gera retrabalho
 
 - Reviewer só reprova por correção ou requisito. Estilo vai em `observações` e não reprova.
-- Segunda reprovação da mesma WP: Builder novo, contexto limpo.
+- No máximo duas rodadas de revisão por WP, para código e UI. Regra em [`references/ciclo.md`](skills/sdd-karazhan/references/ciclo.md) §6.
 - Mesmo erro em duas features: vira teste, linha no `mapa-padrao.md` ou no `CLAUDE.md` do repo. Registrado como `lição`.
 - Cada WP deixa a branch mergeável. 30 a 90 minutos. Maior que isso, divide.
 - Antes de cada revisão, o Git Manager integra a feature na branch da WP. Regressão das WPs prontas roda no Reviewer.
@@ -150,7 +150,7 @@ Por que assim: [`docs/pesquisa/2026-10-24-praticas-agentes.md`](docs/pesquisa/20
 | `wp-check.sh WP-03` | Lint, pytest, `aceite` (oráculo da WP), `--dry-run` real, diff restrito aos paths, arquivo fora do path, `aceite-intacto`. `--regressao` soma o aceite das WPs prontas; `--tudo`, o `tests/aceite/` inteiro. |
 | `painel.sh 003-slug` | Gera o painel do `tasks.md`. Com `--publicar` no Orca, grava `.claude/specs/painel.md` e põe `003-slug: X/Y pronto` no card do worktree. |
 | `toca-ui.sh --spec s --tasks t` | Diz se a mudança toca UI: `ui: sim` ou `ui: não` e os motivos. Sem opção, olha os arquivos rastreados. |
-| `guard-install.sh` | Instala `.sdd-role` e `pre-commit` no worktree. |
+| `guard-install.sh` | Grava o papel em `<git-dir>/sdd-role`, fora da árvore, marca o worktree em `sdd-guardados` e instala o `pre-commit`. |
 
 ## Onde roda
 
@@ -165,6 +165,7 @@ Nos três modos, o Git Manager é subagente do Orchestrator, em Haiku, sem aba n
 ## Requisitos
 
 - `git` e `jq`. `coreutils` no macOS (`brew install coreutils`) para o timeout.
+- Claude Code 2.1.295 ou mais novo, para o `onFailure: block` das guardas.
 - `orca` para o modo principal.
 - `maestri` para o modo legado.
 - `codex` para o Reviewer. Sem ele, o Orchestrator pergunta antes de pôr o Reviewer em Claude.
@@ -198,7 +199,7 @@ Ou, para Claude Code, Codex, Cursor e outros agentes:
 npx skills add renanpchaves/sdd-karazhan
 ```
 
-Instala a skill (roles, referências, scripts). Não registra os hooks `path-guard` e `bash-guard`: a guarda de paths fica só no `pre-commit` e no `wp-check`. Para o Reviewer em Codex é o caminho normal.
+Instala a skill (roles, referências, scripts). Não registra os hooks `path-guard`, `bash-guard` e `stop-guard`: a guarda de paths fica só no `pre-commit` e no `wp-check`. Para o Reviewer em Codex é o caminho normal.
 
 Requisitos de cada modo: seção [Requisitos](#requisitos).
 

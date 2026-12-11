@@ -83,8 +83,7 @@ def test_scaffold_cria_karazhan_json_com_orca(tmp_path):
     assert "presets" in kj, "chaves antigas continuam"
 
 
-def test_docs_e_suite_passam(tmp_path):
+def test_docs_passam(tmp_path):
+    # E3 da 005-endurecer: sem a suíte inteira aqui; ela roda na etapa testes do wp-check.sh.
     r = subprocess.run(["bash", "tests/test_docs.sh"], cwd=RAIZ, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
-    r = subprocess.run(["bash", "tests/run.sh"], cwd=RAIZ, capture_output=True, text=True, timeout=1200)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]

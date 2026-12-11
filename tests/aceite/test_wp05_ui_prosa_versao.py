@@ -114,9 +114,9 @@ def test_git_manager_worktree_ui_e_caminho_completo():
     assert "worktree.sh wp" in t
 
 
-def test_git_manager_cabe_e_cita_os_tres_modos():
+def test_git_manager_cita_os_tres_modos():
+    # E5 da 005-endurecer: saiu o teto de 250 palavras.
     t = ler(GM)
-    assert len(t.split()) <= 250
     for modo in ("Orca", "Maestri", "subagente"):
         assert modo in t, f"git-manager.md não cita {modo}"
     assert "references/orca.md" in t
@@ -137,9 +137,10 @@ def test_versao_nova_nos_manifests():
 def test_changelog_tem_a_versao_nova_no_topo_com_o_papel():
     v = json.loads(ler(RAIZ / ".claude-plugin" / "plugin.json"))["version"]
     t = ler(RAIZ / "CHANGELOG.md")
-    primeira = re.search(r"^## (\S+)", t, re.M)
-    assert primeira and primeira.group(1) == v, primeira and primeira.group(0)
-    secao = t.split(f"## {v}", 1)[1].split("\n## ", 1)[0]
+    # E7 da 005-endurecer: a 0.4.0 veio por cima; a seção da 0.3.0 continua com o papel.
+    assert versao(v) >= (0, 3, 0), v
+    assert re.search(r"^## 0\.3\.0\b", t, re.M), "CHANGELOG sem ## 0.3.0"
+    secao = t.split("## 0.3.0", 1)[1].split("\n## ", 1)[0]
     assert "UIUX Reviewer" in secao
 
 
@@ -147,6 +148,14 @@ def test_readme_cita_o_uiux_reviewer():
     assert "UIUX Reviewer" in ler(RAIZ / "README.md")
 
 
-def test_suite_passa():
-    r = subprocess.run(["bash", "tests/run.sh"], cwd=RAIZ, capture_output=True, text=True, timeout=1200)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+def test_suite_isolada():
+    # E3 da 005-endurecer: a suíte inteira roda na etapa testes do wp-check.sh (tests/run.sh), não
+    # dentro do oráculo. Aqui fica o que ela garantia além do exit 0, conferido no texto.
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    lib = (raiz / "tests" / "lib.sh").read_text()
+    assert 'SDD_SK_LINK="$TMP/' in lib, "tests/lib.sh sem o link da skill sob $TMP"
+    assert 'PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"' in lib, "tests/lib.sh sem orca e maestri falsos no PATH"
+    for t in ("run.sh",):
+        assert (raiz / "tests" / t).is_file(), t

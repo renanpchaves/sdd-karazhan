@@ -119,7 +119,40 @@ mv "$S" "$S.x"; f2 builder WP-01 --tasks "$T" --orch O --git G; mv "$S.x" "$S"
 f2 ui WP-01 --tasks "$T" --orch O --git G     # spec sem "## UI"
 f2 ui WP-02 --tasks "$TU" --orch O --git G    # WP fora do tasks.md
 
+# Spec 005, D13: --sha, rodada 2 e defeitos antes de Base; a seção da WP para em qualquer "## " (item 12)
+printf '%s\n' "- D1: falta." "" > "$TMP/def.md"
+assert_eq "$(bash $N builder WP-01 --tasks "$T" --orch O --git G)" "$(bash $N builder WP-01 --tasks "$T" --orch O --git G --rodada 1)" "rodada 1 igual"
+assert_contains "$(bash $N builder WP-01 --tasks "$T" --orch O --git G --sha abc)" "Commit em revisão: abc
+Base: feat/007-filtro" "builder com --sha"
+assert_contains "$(bash $N builder WP-01 --tasks "$T" --orch O --git G --rodada 2 --defeitos "$TMP/def.md")" "Rodada: 2 de 2
+Corrija só: os defeitos da rodada 1, abaixo. Não há rodada 3: reprovou de novo, a WP vai ao usuário.
+- D1: falta.
+Base: feat/007-filtro" "builder rodada 2"
+assert_contains "$(bash $N reviewer WP-01 --tasks "$T" --orch O --git G --sha abc --rodada 2 --defeitos "$TMP/def.md" --desde d0)" "Revisar: abc
+Diff da correção: git diff d0..abc
+Rodada: 2 de 2
+Confira só: os defeitos da rodada 1, abaixo, e a evidência automática. Nada novo reprova, salvo regressão no wp-check.sh.
+- D1: falta.
+Base: feat/007-filtro" "reviewer rodada 2"
+# nome de arquivo que o awk leria como atribuição (x=y): os defeitos têm de sair
+printf '%s\n' "- defeito" > "x=y"
+assert_contains "$(bash $N builder WP-01 --tasks "$T" --orch O --git G --rodada 2 --defeitos x=y </dev/null)" "- defeito
+Base: feat/007-filtro" "defeitos de arquivo x=y"
+rm "x=y"
+assert_contains "$(bash $N builder WP-010 --tasks "$T" --orch O --git G)" "- dez" "WP-010 antes de ## WP-01"
+printf '%s\n' "# Spec" "## WP-01 — filtro" "- a" "## Perguntas em aberto" "1. Algo?" > "$S.005"
+mv "$S" "$S.x"; mv "$S.005" "$S"
+case "$(bash $N builder WP-01 --tasks "$T" --orch O --git G)" in *Perguntas*|*Algo*) fail "seção vazou até ## Perguntas" ;; esac
+mv "$S.x" "$S"
+f2 builder WP-01 --tasks "$T" --orch O --git G --rodada 3 --defeitos "$TMP/def.md"
+assert_contains "$(bash $N builder WP-01 --tasks "$T" --orch O --git G --rodada 3 2>&1)" "usuário" "rodada 3 vai ao usuário"
+f2 builder WP-01 --tasks "$T" --orch O --git G --rodada 2
+f2 builder WP-01 --tasks "$T" --orch O --git G --rodada 2 --defeitos "$TMP/nao.md"
+f2 reviewer WP-01 --tasks "$T" --orch O --git G --rodada 2 --defeitos "$TMP/def.md"
+f2 pouso WP-01 --tasks "$T" --orch O --git G --sha abc
+
 assert_exit 0 bash $N --help
 assert_contains "$(bash $N --help)" "uso:" "help"
 assert_contains "$(bash $N --help)" "<builder|reviewer|ui|pouso>" "help lista ui"
+assert_contains "$(bash $N --help)" "[--sha <SHA>] [--rodada <1|2> --defeitos <arquivo>] [--desde <SHA>]" "help lista as opções novas"
 exit 0

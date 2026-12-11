@@ -115,3 +115,11 @@ dias_desde() {
   agora="$(date +%s)"
   echo $(((agora - ts) / 86400))
 }
+
+# tem_dry_run: 0 se o ./run.sh do cwd passa --dry-run (spec 005, D9): uma linha do run.sh cita
+# --dry-run fora de comentário, ou repassa "$@" e uma linha de *.py ou */*.py cita a flag fora de comentário.
+tem_dry_run() {
+  [ -f run.sh ] || return 1
+  grep -q '^[^#]*--dry-run' run.sh && return 0
+  grep -q '^[^#]*"\$@"' run.sh && grep -q '^[^#]*--dry-run' ./*.py ./*/*.py 2>/dev/null
+}

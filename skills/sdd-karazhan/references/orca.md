@@ -18,6 +18,10 @@ Retorno no Orca (o coordenador não vê este terminal; nada de pergunta local ne
 - Depois do worker_done, volte ao prompt e espere: nota nova chega como Task de continuação, no mesmo worktree.
 ```
 
+## Reviewer no Orca
+
+O Reviewer (e o UIUX Reviewer) é um worker novo por WP: a rodada 2 da mesma WP vai ao mesmo worker pelo `delegar.sh`; a WP seguinte recruta outro (`recrutar.sh`) e o anterior sai (`worker-stop`/`worker-release`) sem pedir ok, como o Builder de WP pousada. O worktree `rev` (e o `ui`) continua único no andar. Rodadas: `references/ciclo.md` §6.
+
 ## UIUX Reviewer no Orca
 
 Com `ui: sim`, o UIUX Reviewer é worker Claude (`capaz`, nunca Codex) no worktree `<repo>-NNN-slug-ui`, recrutado com `recrutar.sh uiux-reviewer` e nomeado "<Nome> · UIUX Reviewer". Devolve pelo bloco acima, com as linhas `defeitos:` e `observações:` do role. Para render e captura, o navegador embutido do Orca vem primeiro; o Playwright fica como alternativa (`references/revisao-ui.md`).

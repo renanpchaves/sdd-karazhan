@@ -61,13 +61,21 @@ wp_paths() {
   printf '%s\n' "$paths"
 }
 
-# glob_match <glob> <path>: exit 0 se casa, 1 se não. Relativo à raiz do repo.
+# dentro_itens <spec.md>: primeiro token de cada linha "- " da seção "## Dentro" (sem comentários
+# HTML), sem crases e sem pontuação final ":;,", um por linha.
+dentro_itens() {
+  tasks_sem_comentarios "$1" | awk '
+    /^## / { em = ($0 ~ /^## +Dentro[ \t]*$/); next }
+    em && /^- / { t = substr($0, 3); gsub(/`/, "", t); split(t, w, " "); t = w[1]; sub(/[:;,]+$/, "", t); if (t != "") print t }'
+}
+
+# glob_re <glob>: o glob traduzido para ERE ancorada (a tradução que glob_match usa).
 # "**" casa qualquer profundidade (inclusive zero): "pkg/**" casa pkg/a.py e pkg/s/b.py;
 # "**/x" casa x e a/b/x. "*" e "?" não atravessam "/".
-# "./" ou "/" iniciais são ignorados no glob e no path; glob terminado em "/" vale "<glob>/**".
-glob_match() {
-  local g="$1" p="$2" re="^" i=0 n c
-  g="${g#./}"; g="${g#/}"; p="${p#./}"; p="${p#/}"
+# "./" ou "/" iniciais são ignorados; glob terminado em "/" vale "<glob>/**".
+glob_re() {
+  local g="$1" re="^" i=0 n c
+  g="${g#./}"; g="${g#/}"
   case "$g" in */) g="$g**" ;; esac
   n=${#g}
   while [ "$i" -lt "$n" ]; do
@@ -75,32 +83,27 @@ glob_match() {
     case "$c" in
       '*')
         if [ "${g:$((i + 1)):1}" = '*' ]; then
-          if [ "${g:$((i + 2)):1}" = '/' ]; then
-            re="$re(.*/)?"
-            i=$((i + 2))
-          else
-            re="$re.*"
-            i=$((i + 1))
-          fi
+          if [ "${g:$((i + 2)):1}" = '/' ]; then re="$re(.*/)?"; i=$((i + 2)); else re="$re.*"; i=$((i + 1)); fi
         else
           re="$re[^/]*"
         fi
         ;;
-      '/')
-        if [ "${g:$i}" = '/**' ]; then
-          re="$re(/.*)?"
-          i=$n
-        else
-          re="$re/"
-        fi
-        ;;
+      '/') if [ "${g:$i}" = '/**' ]; then re="$re(/.*)?"; i=$n; else re="$re/"; fi ;;
       '?') re="$re[^/]" ;;
-      '^') re="$re\^" ;;
+      '^') re="$re\\^" ;;
       '.'|'+'|'('|')'|'['|']'|'{'|'}'|'|'|'$'|'\') re="$re[$c]" ;;
       *) re="$re$c" ;;
     esac
     i=$((i + 1))
   done
-  re="$re\$"
+  printf '%s$\n' "$re"
+}
+
+# glob_match <glob> <path>: exit 0 se casa, 1 se não. Relativo à raiz do repo; "./" ou "/"
+# iniciais do path são ignorados.
+glob_match() {
+  local p="$2" re
+  re="$(glob_re "$1")"
+  p="${p#./}"; p="${p#/}"
   [[ "$p" =~ $re ]]
 }

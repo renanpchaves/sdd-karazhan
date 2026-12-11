@@ -108,14 +108,14 @@ def test_pick_name_no_orca_le_worker_list_e_equipe(amb):
     assert amb.maestri() == [], "modo Orca não consulta o maestri"
 
 
-def test_suite_dentro_do_orca_nunca_chama_o_orca_real(tmp_path):
-    amb = Amb(tmp_path)
-    env = dict(amb.env)
-    env["PATH"] = str(amb.bin) + os.pathsep + os.environ.get("PATH", "")
-    env["ORCA_TERMINAL_HANDLE"] = "term_sessao_real"
-    env["ORCA_WORKSPACE_ID"] = "ws_real"
-    env["HOME"] = os.environ.get("HOME", str(amb.home))
-    r = subprocess.run(["bash", "tests/run.sh"], cwd=RAIZ, env=env, capture_output=True, text=True, timeout=1200)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    assert amb.orca() == [], "a suíte chamou o orca do PATH em vez do falso de tests/lib.sh"
-    assert amb.codex() == [], "a suíte chamou o codex do PATH em vez de um falso próprio"
+def test_suite_isolada_do_orca_real():
+    # E3 da 005-endurecer: a suíte inteira roda na etapa testes do wp-check.sh (tests/run.sh), não
+    # dentro do oráculo. Aqui fica o que ela garantia além do exit 0, conferido no texto.
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    lib = (raiz / "tests" / "lib.sh").read_text()
+    assert 'SDD_SK_LINK="$TMP/' in lib, "tests/lib.sh sem o link da skill sob $TMP"
+    assert 'PATH="$TMP/orca-falso:$TMP/maestri-falso:$PATH"' in lib, "tests/lib.sh sem orca e maestri falsos no PATH"
+    for t in ("run.sh",):
+        assert (raiz / "tests" / t).is_file(), t

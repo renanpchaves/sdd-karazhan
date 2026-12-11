@@ -62,7 +62,7 @@ def test_pick_name_ui_sorteia_dos_ancestrais(tmp_path):
 
 
 def worktree(tmp_path, role="ui", paths="src/**"):
-    """Repo git com um `.sdd-role` no formato do guard-install.sh."""
+    """Repo git com o papel no formato do guard-install.sh, nos dois lugares (E2 da 005)."""
     wt = tmp_path / "wt"
     (wt / "src").mkdir(parents=True)
     (wt / "src" / "a.py").write_text("a = 1\n")
@@ -72,8 +72,20 @@ def worktree(tmp_path, role="ui", paths="src/**"):
         subprocess.run([*g, "config", k, v], check=True)
     subprocess.run([*g, "add", "-A"], check=True)
     subprocess.run([*g, "commit", "-q", "-m", "inicial"], check=True)
-    (wt / ".sdd-role").write_text(f"role={role}\nwp=WP-01\npaths={paths}\nroot={SK}\naceite=tests/aceite/**\n")
+    papel = f"role={role}\nwp=WP-01\npaths={paths}\nroot={SK}\naceite=tests/aceite/**\n"
+    (wt / ".git" / "sdd-role").write_text(papel)
+    (wt / ".sdd-role").write_text(papel)
     return wt
+
+
+def papel_gravado(path):
+    """Papel que o guard-install.sh gravou: <git-dir>/sdd-role ou, se não existe, <worktree>/.sdd-role (E2 da 005)."""
+    gd = subprocess.run(["git", "-C", str(path), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True,
+                        check=True).stdout.strip()
+    f = Path(gd) / "sdd-role"
+    if not f.is_file():
+        f = Path(path) / ".sdd-role"
+    return dict(l.split("=", 1) for l in f.read_text().splitlines() if "=" in l)
 
 
 def hook(script, cwd, tool, tool_input):
@@ -87,7 +99,7 @@ def test_guard_install_aceita_ui(tmp_path):
     r = a.criar_repo()
     res = a.rodar(["bash", str(INSTALL), str(r), "ui", "-", ""])
     rc(res, 0)
-    sdd = dict(l.split("=", 1) for l in (r / ".sdd-role").read_text().splitlines() if "=" in l)
+    sdd = papel_gravado(r)
     assert sdd["role"] == "ui", sdd
 
 
@@ -264,8 +276,7 @@ def test_inventario_mostra_o_ancestral_como_uiux_reviewer(tmp_path):
 
 
 @pytest.mark.parametrize("nome", ["test_pick_name", "test_guard", "test_bash_guard", "test_nota", "test_inventario"])
-def test_testes_de_shell_da_wp_passam(nome):
+def test_testes_de_shell_da_wp_existem(nome):
+    # E4 da 005: os scripts rodam na etapa testes do wp-check.sh (tests/run.sh), não aqui.
     t = RAIZ / "tests" / f"{nome}.sh"
     assert t.is_file(), t
-    r = subprocess.run(["bash", str(t)], cwd=RAIZ, capture_output=True, text=True, timeout=600)
-    assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]

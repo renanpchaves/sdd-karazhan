@@ -22,29 +22,33 @@ norm() {
   printf '%s' "$p"
 }
 
-# guard_raiz <cwd normalizado>: raiz do worktree na mesma grafia do cwd
-# (cwd sem o prefixo de subdiretório devolvido pelo git).
-guard_raiz() {
-  local cwd="$1" prefixo top
-  prefixo="$(git -C "$cwd" rev-parse --show-prefix 2>/dev/null || true)"
-  prefixo="${prefixo%/}"
-  top="$cwd"
-  if [ -n "$prefixo" ] && [ "${cwd%"/$prefixo"}" != "$cwd" ]; then
-    top="${cwd%"/$prefixo"}"
-  fi
-  printf '%s' "$top"
+# guard_gitdir <D>: diretório git de D sem chamar o git (D/.git, ou o "gitdir:" do arquivo D/.git).
+guard_gitdir() {
+  local g
+  if [ -d "$1/.git" ]; then printf '%s' "$1/.git"; return 0; fi
+  [ -f "$1/.git" ] || return 1
+  g="$(sed -n 's/^gitdir: *//p' "$1/.git" | head -n 1 | tr -d '\r')"
+  [ -n "$g" ] || return 1
+  case "$g" in /*|[A-Za-z]:/*) ;; *) g="$1/$g" ;; esac
+  printf '%s' "$g"
 }
 
-# guard_sem_jq <nome>: sem jq não dá para ler o JSON. Bloqueia (exit 2) só se o cwd do
-# processo estiver num worktree guardado; senão sai 0. Sempre encerra o hook.
-guard_sem_jq() {
-  local top
-  top="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-  if [ -f "$PWD/.sdd-role" ] || { [ -n "$top" ] && [ -f "$top/.sdd-role" ]; }; then
-    echo "$1: jq ausente" >&2
-    exit 2
-  fi
-  exit 0
+# guard_papel <raiz>: arquivo do papel: <git-dir>/sdd-role, senão <raiz>/.sdd-role (legado); vazio sem papel.
+guard_papel() {
+  local g
+  if g="$(guard_gitdir "$1")" && [ -f "$g/sdd-role" ]; then printf '%s' "$g/sdd-role"; return 0; fi
+  if [ -f "$1/.sdd-role" ]; then printf '%s' "$1/.sdd-role"; fi
+  return 0
+}
+
+# guard_raiz <cwd normalizado>: sobe do cwd até / e devolve o primeiro diretório com papel;
+# vazio sem papel. Um .git sem papel (repo aninhado) não para a busca.
+guard_raiz() {
+  local d="$1"
+  while :; do
+    if [ -n "$(guard_papel "$d")" ]; then printf '%s' "$d"; return 0; fi
+    case "$d" in */*) d="${d%/*}" ;; *) return 0 ;; esac
+  done
 }
 
 # guard_campo <role_file> <chave>: valor da primeira linha "chave=", sem CR.
@@ -89,13 +93,15 @@ guard_dentro() {
 }
 
 # guard_regra_bld <role_file> <rel>: regras do Builder, na ordem do path-guard.
-# Retorna 0 (permitido), 1 (.sdd-role), 2 (tests/aceite) ou 3 (fora dos paths/worktree).
+# Retorna 0 (permitido), 1 (.git ou .sdd-role), 2 (tests/aceite) ou 3 (fora dos paths/worktree).
 guard_regra_bld() {
-  local rf="$1" rel="$2" aceite paths globs g
-  [ "$rel" != ".sdd-role" ] || return 1
+  local rf="$1" rel="$2" min aceite paths globs g
+  min="$(printf '%s' "$rel" | tr 'A-Z' 'a-z')"
+  # Em qualquer nível: um .sdd-role ou .git num subdiretório seria achado antes pela busca do papel.
+  case "$min" in .sdd-role|*/.sdd-role|.git|.git/*|*/.git|*/.git/*) return 1 ;; esac
   # tests/aceite é do Architect: o Builder não escreve ali, mesmo que paths case.
   aceite="$(guard_campo "$rf" aceite)"
-  if [ -n "$aceite" ] && glob_match "$(printf '%s' "$aceite" | tr 'A-Z' 'a-z')" "$(printf '%s' "$rel" | tr 'A-Z' 'a-z')"; then
+  if [ -n "$aceite" ] && glob_match "$(printf '%s' "$aceite" | tr 'A-Z' 'a-z')" "$min"; then
     return 2
   fi
   # Absoluto restante (fora do worktree) ou com ".." não é confiável.
@@ -109,4 +115,50 @@ guard_regra_bld() {
 $globs
 EOT
   return 3
+}
+
+# guard_sp <abs>: sem o componente /private do início (no macOS /private/var e /var são o mesmo lugar).
+guard_sp() { case "$1" in /private/*) printf '%s' "${1#/private}" ;; *) printf '%s' "$1" ;; esac; }
+
+# guard_tmp <abs>: 0 se está sob /tmp ou $TMPDIR (com ou sem /private) e não tem "..".
+guard_tmp() {
+  local a t
+  a="$(guard_sp "$1")"
+  case "/$1/" in */../*) return 1 ;; esac
+  t="$(norm "${TMPDIR:-/tmp}")"
+  t="$(guard_sp "$t")"
+  case "$a" in /tmp/*) return 0 ;; esac
+  [ -n "$t" ] && [ "$t" != "/" ] && case "$a" in "$t"/*) return 0 ;; esac
+  return 1
+}
+
+# guard_alvo <role_file> <raiz> <abs>: regra comum de alvo das duas guardas (spec D2).
+# 0 se pode escrever; senão 1, com o motivo no stdout.
+guard_alvo() {
+  local rf="$1" top="$2" abs="$3" rel rc=0 mk
+  case "$abs" in /dev/null|/dev/stdout|/dev/stderr|/dev/tty|/dev/fd/*) return 0 ;; esac
+  # O papel e o marcador moram no diretório git, que pode estar sob um temporário (spec D1).
+  mk="$(git -C "$top" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/sdd-guardados"
+  case "$(guard_sp "$abs" | tr 'A-Z' 'a-z')" in
+    "$(guard_sp "$rf" | tr 'A-Z' 'a-z')"|"$(guard_sp "$mk" | tr 'A-Z' 'a-z')") echo "o papel é protegido: $abs"; return 1 ;;
+  esac
+  # Sem o /private, um alvo dentro da raiz não passa como temporário.
+  rel="$(guard_rel "$(guard_sp "$abs")" "$(guard_sp "$top")")"
+  if ! guard_dentro "$rel"; then
+    guard_tmp "$abs" && return 0
+    echo "fora do worktree: $abs"; return 1
+  fi
+  guard_regra_bld "$rf" "$rel" || rc=$?
+  case "$rc" in
+    1) case "$(printf '%s' "$rel" | tr 'A-Z' 'a-z')" in *.sdd-role) echo ".sdd-role é protegido" ;; *) echo ".git é protegido" ;; esac
+       return 1 ;;
+    2) echo "$rel — tests/aceite é do Architect"; return 1 ;;
+  esac
+  git -C "$top" check-ignore -q -- "$rel" 2>/dev/null && return 0
+  case "$(guard_role "$rf")" in
+    rev) echo "Reviewer não edita arquivos"; return 1 ;;
+    ui) echo "UIUX Reviewer não edita arquivos"; return 1 ;;
+  esac
+  [ "$rc" -eq 0 ] && return 0
+  echo "fora dos paths da $(guard_campo "$rf" wp): $rel"; return 1
 }

@@ -31,8 +31,7 @@ def sem_acento(t):
 # --- role ---
 
 
-def test_role_cabe_no_limite_de_palavras():
-    assert len(ler(ROLE).split()) <= 250
+# E5 da 005-endurecer: sem teto de palavras no role (o test_docs.sh também deixou de exigir).
 
 
 def test_role_tem_retorno_com_observacoes():
